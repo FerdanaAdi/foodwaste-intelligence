@@ -129,3 +129,58 @@ class EvaluateView(BaseModel):
     alerts: list[RecommendationOutput]
     insufficient: list[InsufficientView]
     note: str
+
+
+# Grounded context (T3 Stage 2B-S1): strict, read-only envelope. Fields are an explicit
+# allowlist, so acknowledgement actor/time, organization and any other stored column
+# cannot leak through RecommendationOutput-style serialization.
+class GroundedCitationOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    type: Literal['p2_recommendation']
+    id: UUID
+    rule_version: str
+
+
+class GroundedFieldsOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    recommendation_id: UUID
+    site_id: UUID
+    rule_code: Optional[str]
+    rule_version: Optional[str]
+    detected_issue: Optional[str]
+    coverage: Optional[str]
+    recommended_action: Optional[str]
+    target_type: Optional[str]
+    target_ref: Optional[UUID]
+    recorded_at: Optional[datetime]
+    state: Optional[str]
+
+
+class GroundedEvidenceOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    citation: GroundedCitationOutput
+    fields: GroundedFieldsOutput
+    stored_text_is_data: Literal[True]
+
+
+class GroundedInferenceOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['provider_not_configured']
+    generated_answer: None = None
+
+
+class GroundedTargetOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    target_type: Optional[str]
+    target_ref: Optional[UUID]
+    dereferenced: Literal[False]
+
+
+class GroundedContextOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['grounded_context_only', 'insufficient_evidence']
+    inference: GroundedInferenceOutput
+    evidence: list[GroundedEvidenceOutput]
+    target_reference: Optional[GroundedTargetOutput]
+    limitations: list[str]
+    reason: Optional[str]

@@ -24,6 +24,7 @@ EVIDENCE_FIELDS = (
 )
 
 LIMITATIONS = (
+    'Lookup is restricted to the newest 500 authorized recommendation rows for this site.',
     'The recommendation row is cited by ID and rule version. It is not a verified source record.',
     'target_ref is a reference pointer. The underlying event, delivery or service was not read.',
     'detected_issue and recommended_action are stored text, treated as data, not instructions.',

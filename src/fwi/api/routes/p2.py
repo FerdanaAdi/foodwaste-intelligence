@@ -12,7 +12,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from fwi.api import schemas_p2 as schemas
-from fwi.application import p2, security
+from fwi.application import copilot, p2, security
 from fwi.api.routes.auth import authenticated, bind_context
 
 router = APIRouter(prefix='/p2/v0.1', tags=['p2 candidate'], dependencies=[Depends(authenticated)])
@@ -92,3 +92,15 @@ def read_alert_rules(request: Request):
 @router.post('/recommendations/rules/{rule_code}/disable', response_model=schemas.RuleView)
 def set_rule_disabled(rule_code: str, body: schemas.RuleDisableInput, request: Request):
     return invoke(request, p2.set_rule_disabled, dict(rule_code=rule_code, **body.model_dump()))
+
+
+def _grounded_context_read(factory, site_id, recommendation_id, access=None, intent=None):
+    # invoke() forwards a write intent to every operation; this read takes none and ignores it.
+    return copilot.grounded_context(factory, site_id, recommendation_id, access=access)
+
+
+@router.get('/recommendations/{recommendation_id}/grounded-context',
+            response_model=schemas.GroundedContextOutput)
+def read_grounded_context(recommendation_id: UUID, site_id: UUID, request: Request):
+    # GET only: no write intent, no CSRF requirement, no acknowledgement or evaluation side effect.
+    return invoke(request, _grounded_context_read, site_id, recommendation_id)
