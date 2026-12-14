@@ -75,6 +75,7 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
       `/demo/v0.1/evidence?target_kind=event&target_id=${target}`,
       `/demo/v0.1/reviews?target_kind=event&target_id=${target}`,
       `/demo/v0.1/export?site_id=${site}&dataset=events`,
+      `/p2/v0.1/recommendations/${target}/grounded-context?site_id=${site}`,
     ];
     for (const url of addedReads) assert.equal((await fetch(origin + url, { headers: jsonHeaders })).status, 200);
     for (const url of ["/demo/v0.1/evidence", "/demo/v0.1/reviews", "/auth/memberships", "/demo/v0.1/master/references", `/demo/v0.1/reviews/${target}/approval`]) {
@@ -170,7 +171,8 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   for (const path of [`/p1/v0.1/trends?site_id=${site}&date_from=2026-11-01&date_to=2026-11-09`,
     `/p1/v0.1/receipts?site_id=${site}`, '/p2/v0.1/recommendations/rules', '/p2/v0.1/kpi',
     `/demo/v0.1/events?site_id=${site}`,
-    `/demo/v0.1/data-quality?site_id=${site}&stage_code=preparation&operation_date_from=2026-11-04&operation_date_to=2026-11-05`]) {
+    `/demo/v0.1/data-quality?site_id=${site}&stage_code=preparation&operation_date_from=2026-11-04&operation_date_to=2026-11-05`,
+    `/p2/v0.1/recommendations/${site}/grounded-context?site_id=${site}`]) {
     assert.equal(new RegExp(key).test(path), true);
     assert.equal(probe(path), 503); // allowed route still cannot bypass TLS
   }
@@ -181,4 +183,14 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   assert.equal(probe('/p1/v0.1/receipts?unexpected=1'), 404);
   assert.equal(probe('/p2/v0.1/recommendations/rules?unexpected=1'), 404);
   assert.equal(probe('/p1/v0.1/receipts', 'DELETE'), 405);
+  // T3 Stage 2B grounded context: exact GET, UUID path id and only site_id=UUID.
+  const grounded = `/p2/v0.1/recommendations/${site}/grounded-context`;
+  assert.equal(probe(grounded), 404);
+  assert.equal(probe(`${grounded}?site_id=not-a-uuid`), 404);
+  assert.equal(probe(`${grounded}?site_id=${site}&state=open`), 404);
+  assert.equal(probe(`${grounded}?state=open&site_id=${site}`), 404);
+  assert.equal(probe(`/p2/v0.1/recommendations/not-a-uuid/grounded-context?site_id=${site}`), 404);
+  assert.equal(probe(`${grounded}/extra?site_id=${site}`), 404);
+  assert.equal(probe(`${grounded}?site_id=${site}`, 'POST'), 404);
+  assert.equal(probe(`${grounded}?site_id=${site}`, 'DELETE'), 405);
 });

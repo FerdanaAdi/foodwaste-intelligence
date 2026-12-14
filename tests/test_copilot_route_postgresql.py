@@ -246,3 +246,37 @@ def test_optional_grounded_fields_preserve_null():
     for name in ('rule_code', 'rule_version', 'detected_issue', 'coverage',
                  'recommended_action', 'target_type', 'target_ref', 'recorded_at', 'state'):
         assert values[name] is None
+
+
+def test_lookup_boundary_is_the_newest_500_rows_in_postgresql(database):
+    """Real boundary: row 500 (newest-first) is found, row 501 is insufficient evidence."""
+    from datetime import timedelta
+    newest = datetime(2026, 11, 20, 0, 0, tzinfo=timezone.utc)
+    ids = [uuid.uuid4() for _ in range(501)]  # ids[0] newest ... ids[500] oldest
+    with database() as session, session.begin():
+        for index, recommendation_id in enumerate(ids):
+            session.add(P2Recommendation(
+                recommendation_id=recommendation_id, organization_id=ORG, site_id=SITE_A,
+                rule_code='event_coverage_insufficient', rule_version='p2-rules-provisional-v0',
+                target_type='waste_event', target_ref=uuid.uuid4(),
+                detected_issue=f'Synthetic boundary row {index}.', coverage='partial',
+                recommended_action='Review the observations recorded for this event.',
+                state='open', recorded_at=newest - timedelta(minutes=index)))
+    before = recommendation_rows(database)
+    app = create_app()
+    try:
+        with TestClient(app) as client:
+            def read(recommendation_id):
+                return client.get(f'/p2/v0.1/recommendations/{recommendation_id}/grounded-context',
+                                  params={'site_id': str(SITE_A)})
+            inside, outside = read(ids[499]), read(ids[500])
+    finally:
+        close(app)
+    assert inside.status_code == 200 and outside.status_code == 200
+    assert inside.json()['status'] == 'grounded_context_only'
+    assert inside.json()['evidence'][0]['fields']['recommendation_id'] == str(ids[499])
+    body = outside.json()
+    assert body['status'] == 'insufficient_evidence'
+    assert body['evidence'] == [] and body['target_reference'] is None
+    assert str(ids[500]) not in outside.text and 'Synthetic boundary row 500' not in outside.text
+    assert recommendation_rows(database) == before  # reads mutate no recommendation

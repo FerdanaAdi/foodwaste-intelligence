@@ -1,6 +1,7 @@
 import { ALERT_MESSAGES, ALERT_STATUS_LABELS, ALERT_TARGET_LABELS, ALERT_COVERAGE_LABELS,
   ALERT_DISCLAIMER, alertMessageFor } from "@/components/alerts/alertMessages";
 import AlertSourcePanel from "@/components/alerts/AlertSourcePanel";
+import GroundedContextPanel from "@/components/alerts/GroundedContextPanel";
 import { alertContextKey } from "@/components/alerts/useAlertSource";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -316,6 +317,8 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
         const fallback = document.getElementById(`alert-source-trigger-${sourceSelection.alert.recommendation_id}`);
         (trigger?.isConnected ? trigger : fallback ?? alertHeading.current)?.focus();
       }} />}
+      {sourceSelection && <GroundedContextPanel key={`grounded:${alertContextKey(context)}:${sourceSelection.sequence}`}
+        recommendationId={sourceSelection.alert.recommendation_id} siteId={sourceSelection.alert.site_id} />}
       {evaluation && <div className="space-y-2 text-sm">
         <p>{evaluation.note} · {evaluation.rule_version}</p>
         {evaluation.insufficient.map(item => <p key={`${item.rule_code}:${item.target_ref}`}>
