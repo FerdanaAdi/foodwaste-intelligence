@@ -10,6 +10,8 @@ export default defineConfig({
     },
   },
   test: {
+    // Bound parallel jsdom workers to avoid resource contention without disabling isolation.
+    maxWorkers: 2,
     globals: true,
     environment: "jsdom",
     environmentOptions: { jsdom: { url: 'https://127.0.0.1:5173' } },
