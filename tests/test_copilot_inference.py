@@ -86,10 +86,14 @@ class FakeProvider:
 def ask(provider, *, rec=REC_A, rows=None, question=QUESTION, extra=(), timeout=1.0, reader=None, site=SITE_A):
     rows = rows if rows is not None else [recommendation(REC_A)]
     access, session = access_for(reader_membership(), rows)
-    options = {} if reader is None else {'reader': reader}
-    answer = asyncio.run(answer_for_recommendation(None, site, rec, question, access=access, provider=provider,
-                                                   extra_quantity_facts=extra, timeout=timeout, **options))
-    return answer, session
+    if reader is None and not extra:  # the real public entry point
+        coro = answer_for_recommendation(None, site, rec, question, access=access, provider=provider,
+                                         timeout=timeout)
+    else:  # internal test seam: tampered reader and fixture-only quantity facts
+        coro = copilot_inference._answer(None, site, rec, question, access=access, provider=provider,
+                                         timeout=timeout, reader=reader or copilot.grounded_context,
+                                         fixture_quantity_facts=extra)
+    return asyncio.run(coro), session
 
 
 def tampered(mutate):
@@ -184,7 +188,9 @@ class Scenarios:
                 await super().call(request)
                 return await super().call(request)
         monkeypatch.setattr(copilot_inference, 'SingleInvocation', Twice)
-        p = FakeProvider(); refused_with(p, Refusal.INVOCATION_LIMIT); return p
+        p = FakeProvider(); answer = refused_with(p, Refusal.INVOCATION_LIMIT)
+        assert answer.invocation_count == 1  # the blocked second attempt is not an invocation
+        return p
 
 
 SCENARIOS = {
@@ -228,7 +234,7 @@ def test_single_invocation_guard_blocks_a_second_call_directly():
     asyncio.run(guard.call(request))
     with pytest.raises(copilot_inference.InvocationLimitExceeded):
         asyncio.run(guard.call(request))
-    assert provider.calls == 1 and guard.count == 2
+    assert provider.calls == 1 and guard.invoked == 1 and guard.attempts == 2
 
 
 def test_refusal_text_never_echoes_provider_or_stored_text():
@@ -651,3 +657,95 @@ def test_answer_contract_carries_no_generated_prose_field_and_is_frozen():
     with pytest.raises(ValidationError):
         CopilotAnswer(status='answered', refusal=None, message='m', claims=(), snapshot_id=None,
                       invocation_count=1, generated_answer='prose')
+
+
+# ---------------------------------------------------------------- F01/F05 internal seams, F03 telemetry
+def test_public_entry_point_does_not_accept_a_reader_or_quantity_facts():
+    parameters = set(inspect.signature(answer_for_recommendation).parameters)
+    assert parameters == {'factory', 'site_id', 'recommendation_id', 'question', 'access', 'provider', 'timeout'}
+    with pytest.raises(TypeError):
+        asyncio.run(answer_for_recommendation(None, SITE_A, REC_A, QUESTION, access=None, reader=lambda *a, **k: {}))
+    with pytest.raises(TypeError):
+        asyncio.run(answer_for_recommendation(None, SITE_A, REC_A, QUESTION, access=None,
+                                              extra_quantity_facts=(qf(),)))
+    with pytest.raises(TypeError):
+        asyncio.run(answer_for_recommendation(None, SITE_A, REC_A, QUESTION, access=None,
+                                              fixture_quantity_facts=(qf(),)))
+
+
+def test_public_entry_point_never_places_a_quantity_fact_in_the_provider_request():
+    provider = FakeProvider()
+    ask(provider)  # public path
+    assert all(fact.kind != 'quantity' for fact in provider.requests[0].facts)
+
+
+def test_invocation_count_is_zero_when_no_provider_call_is_made():
+    for refusal in PRE_PROVIDER:
+        provider = SCENARIOS[refusal]()
+        assert provider.calls == 0
+    answers = [ask(FakeProvider(), rec=REC_B)[0], ask(None)[0], ask(FakeProvider(), question='')[0],
+               ask(FakeProvider(), reader=tampered(lambda e: e['evidence'][0]['citation'].update(id=str(REC_B))))[0]]
+    assert [a.invocation_count for a in answers] == [0, 0, 0, 0]
+
+
+def test_invocation_count_is_one_for_completion_exception_timeout_and_every_post_call_refusal():
+    cases = [(FakeProvider(), 'answered'), (FakeProvider(raises=RuntimeError('x')), Refusal.PROVIDER_ERROR),
+             (FakeProvider(delay=5), Refusal.PROVIDER_TIMEOUT), (FakeProvider(raises=asyncio.CancelledError()),
+                                                                 Refusal.PROVIDER_CANCELLED),
+             (FakeProvider(with_claims({'claim_type': 'state_statement', 'fact_id': 'E9'})), Refusal.UNKNOWN_FACT)]
+    for provider, expected in cases:
+        answer, _ = ask(provider, timeout=0.05)
+        assert answer.invocation_count == 1 and provider.calls == 1
+        assert (answer.status == 'answered') if expected == 'answered' else (answer.refusal is expected)
+
+
+def test_a_blocked_second_attempt_is_not_reported_as_a_second_invocation(monkeypatch):
+    class Twice(SingleInvocation):
+        async def call(self, request):
+            await super().call(request)
+            return await super().call(request)
+    monkeypatch.setattr(copilot_inference, 'SingleInvocation', Twice)
+    provider = FakeProvider()
+    answer, _ = ask(provider)
+    assert answer.refusal is Refusal.INVOCATION_LIMIT and answer.invocation_count == 1 and provider.calls == 1
+
+
+# ---------------------------------------------------------------- F04 quantity status matrix
+OBSERVATIONS = ('observed', 'measured_zero', 'missing', 'not_measured')
+VALID_COMBINATIONS = {
+    'value': {'observed'},
+    'verified_zero': {'measured_zero'},
+    'missing': {'missing', 'not_measured'},
+    'not_applicable': {'missing', 'not_measured'},
+    'not_computable': {'missing', 'not_measured', 'observed'},
+}
+
+
+def build_quantity(status, observation):
+    if status in ('value', 'verified_zero'):
+        return qf(status=status, value='2.500' if status == 'value' else '0.000', observation_status=observation)
+    return QuantityFact(fact_id='Q1', indicator='LOSS-RAW', status=status, provenance='synthetic scale log',
+                        observation_status=observation, source_ref='MSR-SYN-3')
+
+
+@pytest.mark.parametrize('status', sorted(VALID_COMBINATIONS))
+@pytest.mark.parametrize('observation', OBSERVATIONS)
+def test_every_quantity_status_and_observation_combination_is_decided_deterministically(status, observation):
+    if observation in VALID_COMBINATIONS[status]:
+        assert build_quantity(status, observation).status == status
+    else:
+        with pytest.raises(ValidationError):
+            build_quantity(status, observation)
+
+
+def test_missing_cannot_carry_measured_zero_and_legitimate_states_survive():
+    with pytest.raises(ValidationError):
+        missing_fact(observation_status='measured_zero')
+    for status in ('missing', 'not_applicable', 'not_computable'):
+        with pytest.raises(ValidationError):
+            build_quantity(status, 'measured_zero')
+    assert build_quantity('verified_zero', 'measured_zero').value == '0.000'
+    assert build_quantity('value', 'observed').value == '2.500'
+    assert build_quantity('missing', 'missing').value is None
+    assert build_quantity('not_applicable', 'not_measured').value is None
+    assert build_quantity('not_computable', 'observed').value is None

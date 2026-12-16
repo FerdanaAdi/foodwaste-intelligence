@@ -4,7 +4,10 @@ The provider never writes prose. It returns closed, typed claims that each name 
 server-built evidence snapshot. The server owns every identity, value, unit, mass basis,
 indicator, provenance and observation status, and renders the visible text itself.
 Structural verification here is not proof that a statement is scientifically or semantically
-true. Quantity facts are fixture-only in this slice: the grounded context exposes no measurements.
+true. Quantity facts are fixture-only in this slice: the grounded context exposes no measurements,
+and nothing here establishes production authorization for a quantity. Provider inputs are not
+anonymous (question, stored text and pointers can hold indirect identifiers); a privacy review is
+required before any live-provider decision.
 """
 import hashlib
 import json
@@ -93,6 +96,16 @@ class PointerFact(_Strict):
 
 QUANTITY_STATUSES = ('value', 'verified_zero', 'missing', 'not_applicable', 'not_computable')
 _DECIMAL = re.compile(r'^\d+(\.\d+)?$')
+# Which existing observation statuses may accompany each quantity status. No new vocabulary: a value
+# needs 'observed', a verified zero needs 'measured_zero', and a measured zero is never 'missing'.
+# Not-computable may follow observed inputs; the other value-less states carry no observation of a value.
+ALLOWED_OBSERVATION = {
+    'value': frozenset({'observed'}),
+    'verified_zero': frozenset({'measured_zero'}),
+    'missing': frozenset({'missing', 'not_measured'}),
+    'not_applicable': frozenset({'missing', 'not_measured'}),
+    'not_computable': frozenset({'missing', 'not_measured', 'observed'}),
+}
 
 
 class QuantityFact(_Strict):
@@ -117,6 +130,8 @@ class QuantityFact(_Strict):
 
     @model_validator(mode='after')
     def _binding(self):
+        if self.observation_status not in ALLOWED_OBSERVATION[self.status]:
+            raise ValueError('observation_status contradicts the quantity status')
         bound = (self.value, self.unit, self.mass_basis)
         if self.status in ('missing', 'not_applicable', 'not_computable'):
             if any(item is not None for item in bound):
@@ -225,5 +240,5 @@ class CopilotAnswer(_Strict):
     message: str                      # deterministic Indonesian text
     claims: tuple[Claim, ...]         # verified claims only (empty when refused)
     snapshot_id: Optional[str]
-    invocation_count: int             # 0 or 1; 2 only when the guard blocked a second call
+    invocation_count: int             # actual provider invocations: 0 or 1 (a blocked attempt is not counted)
     generated_answer: None = None     # the unrestricted-prose field stays null by design

@@ -3,6 +3,18 @@ call, closed-claim verification and deterministic Indonesian rendering (FWI-T3-C
 
 Read-only. No route, persistence, retry, tool, outbound call or live provider. Verification is
 structural; it does not prove that a rendered statement is scientifically or semantically true.
+
+Known limitations and gates that any future integration must close (not implemented here):
+* Quantity facts are fixture-only. The public entry point accepts none; only the internal seam
+  ``_answer`` takes them, so no caller-supplied quantity can reach a provider. Production quantity
+  facts need their own authorized measurement read bound to the same site and recommendation.
+* ``grounded_context`` uses synchronous SQLAlchemy. It runs inline here. A future caller must own the
+  database session, run the read in a worker thread or thread pool with a session that is not shared
+  across threads, and own the provider lifecycle (connections, shutdown).
+* Timeout and cancellation guarantees cover cooperative asyncio providers only. A provider that blocks
+  the event loop or ignores cancellation cannot be forcibly stopped; its late outcome is discarded.
+* Provider inputs (question, stored text, target pointers) can contain indirect identifiers and are not
+  anonymous. A privacy review is a prerequisite for any live-provider decision.
 """
 import asyncio
 import re
@@ -30,16 +42,21 @@ class InvocationLimitExceeded(Exception):
 
 
 class SingleInvocation:
-    """Allows exactly one call of the wrapped provider. No retry path exists."""
+    """Allows exactly one call of the wrapped provider. No retry path exists.
+
+    ``invoked`` counts calls that reached the provider (0 or 1). ``attempts`` also counts a blocked
+    second attempt and is telemetry only."""
 
     def __init__(self, provider):
         self._provider = provider
-        self.count = 0
+        self.invoked = 0
+        self.attempts = 0
 
     async def call(self, request):
-        self.count += 1
-        if self.count > 1:
+        self.attempts += 1
+        if self.invoked >= 1:
             raise InvocationLimitExceeded()
+        self.invoked += 1
         return await self._provider.generate(request)
 
 
@@ -47,7 +64,7 @@ def _same(left, right):
     return left is not None and str(left).lower() == str(right).lower()
 
 
-def build_snapshot(grounded, site_id, recommendation_id, extra_quantity_facts=()):
+def build_snapshot(grounded, site_id, recommendation_id, fixture_quantity_facts=()):
     """Build the frozen evidence snapshot from an authorized grounded-context envelope.
 
     Returns an EvidenceSnapshot, or raises _Refused(INSUFFICIENT_EVIDENCE or INELIGIBLE_EVIDENCE).
@@ -93,7 +110,7 @@ def build_snapshot(grounded, site_id, recommendation_id, extra_quantity_facts=()
         facts.append(PointerFact(fact_id='P1', target_type=pointer['target_type'],
                                  target_ref=pointer['target_ref']))
         shown, held, seen = list(facts), [], {fact.fact_id for fact in facts}
-        for fact in extra_quantity_facts:
+        for fact in fixture_quantity_facts:
             if not isinstance(fact, QuantityFact) or fact.fact_id in seen:
                 raise _Refused(Refusal.INELIGIBLE_EVIDENCE)
             seen.add(fact.fact_id)
@@ -249,21 +266,29 @@ def _question_ok(question):
 
 
 async def answer_for_recommendation(factory, site_id, recommendation_id, question, *, access,
-                                    provider=None, extra_quantity_facts=(),
-                                    timeout=DEFAULT_TIMEOUT_SECONDS, reader=copilot.grounded_context):
+                                    provider=None, timeout=DEFAULT_TIMEOUT_SECONDS):
     """Authorize, snapshot, call the provider at most once, verify and render.
 
     Authorization is the existing site check inside ``copilot.grounded_context``: ``access=None``
     and foreign sites raise ``security.Denied`` before any provider call and are not refusals.
     Malformed identifiers raise ValueError there as well. ``timeout`` is bounded by the contract.
     Caller cancellation cancels the provider task and then propagates ``CancelledError``.
+    The reader and quantity facts are deliberately not parameters of this public entry point.
     """
+    return await _answer(factory, site_id, recommendation_id, question, access=access, provider=provider,
+                         timeout=timeout, reader=copilot.grounded_context, fixture_quantity_facts=())
+
+
+async def _answer(factory, site_id, recommendation_id, question, *, access, provider, timeout, reader,
+                  fixture_quantity_facts):
+    """Internal seam. ``reader`` and ``fixture_quantity_facts`` exist for tests only; the public entry
+    point fixes them to the real grounded-context reader and no quantity facts."""
     if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
         raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
     site, recommendation = UUID(str(site_id)), UUID(str(recommendation_id))
     grounded = reader(factory, site, recommendation, access=access)
     try:
-        snapshot = build_snapshot(grounded, site, recommendation, extra_quantity_facts)
+        snapshot = build_snapshot(grounded, site, recommendation, fixture_quantity_facts)
     except _Refused as refused:
         return _refuse(refused.refusal)
     if not _question_ok(question):
@@ -279,6 +304,6 @@ async def answer_for_recommendation(factory, site_id, recommendation_id, questio
         result = await _invoke(guard, request, timeout)
         claims = verify_claims(result, snapshot)
     except _Refused as refused:
-        return _refuse(refused.refusal, snapshot.snapshot_id, guard.count)
+        return _refuse(refused.refusal, snapshot.snapshot_id, guard.invoked)
     return CopilotAnswer(status='answered', refusal=None, message=render(claims, snapshot), claims=claims,
-                         snapshot_id=snapshot.snapshot_id, invocation_count=guard.count)
+                         snapshot_id=snapshot.snapshot_id, invocation_count=guard.invoked)
