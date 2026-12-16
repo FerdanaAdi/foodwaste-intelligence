@@ -729,6 +729,83 @@ export async function acknowledgeBackendRecommendation(recommendationId: string,
     'alert.ack', { ...input }, parseRecommendation, null, 200);
 }
 
+/** Read-only grounded context (T3 Stage 2B). No provider: the server never returns a generated answer. */
+export type GroundedFields = { recommendation_id: string; site_id: string; rule_code: string | null;
+  rule_version: string | null; detected_issue: string | null; coverage: string | null;
+  recommended_action: string | null; target_type: string | null; target_ref: string | null;
+  recorded_at: string | null; state: string | null };
+export type GroundedContext = {
+  status: 'grounded_context_only' | 'insufficient_evidence';
+  inference: { status: 'provider_not_configured'; generated_answer: null };
+  evidence: { citation: { type: 'p2_recommendation'; id: string; rule_version: string };
+    fields: GroundedFields; stored_text_is_data: true }[];
+  target_reference: { target_type: string | null; target_ref: string | null; dereferenced: false } | null;
+  limitations: string[]; reason: string | null;
+};
+/** Identity of the alert row the user selected; the envelope must describe exactly this row. */
+export type GroundedExpected = { target_type: string; target_ref: string; rule_version: string };
+function parseGroundedContext(value: unknown, recommendationId: string, siteId: string,
+                              expected?: GroundedExpected): GroundedContext {
+  const record = recordOf(value);
+  const status = record.status;
+  requireValue(status === 'grounded_context_only' || status === 'insufficient_evidence');
+  const inference = recordOf(record.inference);
+  requireValue(inference.status === 'provider_not_configured' && inference.generated_answer === null);
+  const limitations = record.limitations;
+  requireValue(Array.isArray(limitations) && limitations.every(item => typeof item === 'string'));
+  const rawEvidence = record.evidence;
+  requireValue(Array.isArray(rawEvidence));
+  const evidence = rawEvidence.map(item => {
+    const entry = recordOf(item);
+    requireValue(entry.stored_text_is_data === true);
+    const citation = recordOf(entry.citation);
+    requireValue(citation.type === 'p2_recommendation');
+    const raw = recordOf(entry.fields);
+    const fields: GroundedFields = {
+      recommendation_id: uuidField(raw, 'recommendation_id'), site_id: uuidField(raw, 'site_id'),
+      rule_code: optionalString(raw, 'rule_code'), rule_version: optionalString(raw, 'rule_version'),
+      detected_issue: optionalString(raw, 'detected_issue'), coverage: optionalString(raw, 'coverage'),
+      recommended_action: optionalString(raw, 'recommended_action'),
+      target_type: optionalString(raw, 'target_type'), target_ref: optionalId(raw, 'target_ref'),
+      recorded_at: optionalString(raw, 'recorded_at'), state: optionalString(raw, 'state'),
+    };
+    // A response for another recommendation or site is a contract violation, never displayed.
+    requireValue(fields.recommendation_id === recommendationId && fields.site_id === siteId);
+    // The citation must cite this exact row and rule version, never a different record.
+    const cited = { type: 'p2_recommendation' as const, id: uuidField(citation, 'id'),
+      rule_version: stringField(citation, 'rule_version') };
+    requireValue(cited.id === fields.recommendation_id && cited.rule_version === fields.rule_version);
+    return { citation: cited, fields, stored_text_is_data: true as const };
+  });
+  let target: GroundedContext['target_reference'] = null;
+  if (record.target_reference !== null) {
+    const raw = recordOf(record.target_reference);
+    requireValue(raw.dereferenced === false);
+    target = { target_type: optionalString(raw, 'target_type'), target_ref: optionalId(raw, 'target_ref'),
+      dereferenced: false };
+  }
+  requireValue(status === 'grounded_context_only' ? evidence.length === 1 && target !== null
+    : evidence.length === 0 && target === null);
+  if (status === 'grounded_context_only' && target) {
+    const fields = evidence[0].fields;
+    // The pointer must be the evidence row's own target, and that row must be the selected alert.
+    requireValue(target.target_type === fields.target_type && target.target_ref === fields.target_ref);
+    if (expected) {
+      requireValue(target.target_type === expected.target_type && target.target_ref === expected.target_ref &&
+        evidence[0].citation.rule_version === expected.rule_version);
+    }
+  }
+  return { status, inference: { status: 'provider_not_configured', generated_answer: null }, evidence,
+    target_reference: target, limitations, reason: optionalString(record, 'reason') };
+}
+export async function readGroundedContext(recommendationId: string, siteId: string,
+                                          signal?: AbortSignal, expected?: GroundedExpected): Promise<GroundedContext> {
+  // Rejects (never throws synchronously) so callers' .catch handles malformed identifiers.
+  requireValue(isUUID(recommendationId) && isUUID(siteId));
+  return readJson(`/p2/v0.1/recommendations/${encodeURIComponent(recommendationId)}/grounded-context` +
+    `?site_id=${encodeURIComponent(siteId)}`,
+  value => parseGroundedContext(value, recommendationId, siteId, expected), signal);
+}
 export function readAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
   return readJson('/p2/v0.1/recommendations/rules', parseAlertRules, signal);
 }

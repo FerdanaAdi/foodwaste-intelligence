@@ -33,6 +33,16 @@ function install() {
 function deferred<T>() { let resolve!:(v:T)=>void;let reject!:(e:Error)=>void;
  const promise=new Promise<T>((a,b)=>{resolve=a;reject=b;});return {promise,resolve,reject}; }
 const page = () => <MemoryRouter><BackendInsightsPage /></MemoryRouter>;
+function groundedReply(url:string) {
+ const parsed=new URL(url,"https://127.0.0.1:5173");const id=parsed.pathname.split("/")[4];const site=parsed.searchParams.get("site_id");
+ const row=rows.find(r=>r.recommendation_id===id&&r.site_id===site);
+ const base={inference:{status:"provider_not_configured",generated_answer:null},limitations:["Synthetic limitation."]};
+ if(!row)return {...base,status:"insufficient_evidence",evidence:[],target_reference:null,reason:"Not in the authorized list."};
+ const {recommendation_id,site_id,rule_code,rule_version,detected_issue,coverage,recommended_action,target_type,target_ref,recorded_at,state}=row;
+ return {...base,status:"grounded_context_only",reason:null,target_reference:{target_type,target_ref,dereferenced:false},
+  evidence:[{citation:{type:"p2_recommendation",id:recommendation_id,rule_version},stored_text_is_data:true,
+   fields:{recommendation_id,site_id,rule_code,rule_version,detected_issue,coverage,recommended_action,target_type,target_ref,recorded_at,state}}]};
+}
 function defaultResponse(url:string,options?:RequestInit): Promise<Response> {
  const session=authSnapshot().session ?? sessionReply;
  if(url==="/auth/session")return Promise.resolve(authResponse(sessionReply,200,sessionReply));
@@ -44,6 +54,7 @@ function defaultResponse(url:string,options?:RequestInit): Promise<Response> {
  if(url===path)return postResult==="unknown"?Promise.reject(new TypeError("synthetic lost acknowledgement")):
   Promise.resolve(authResponse({...alert,state:JSON.parse(String(options?.body)).state,ack_reason:JSON.parse(String(options?.body)).reason,ack_actor:session.principal_id,ack_at:"2026-11-10T00:00:00Z"},200,session));
  if(url.startsWith("/p2/v0.1/recommendations?"))return Promise.resolve(authResponse(rows.filter(r=>r.site_id===new URL(url,"https://127.0.0.1:5173").searchParams.get("site_id")),200,session));
+ if(url.includes("/grounded-context?"))return Promise.resolve(authResponse(groundedReply(url),200,session));
  if(url===`/demo/v0.1/events/${EVENT}`)return Promise.resolve(authResponse(fixture.event,200,session));
  if(url===`/demo/v0.1/events/${EVENT}/measurements`)return Promise.resolve(authResponse([fixture.measurement],200,session));
  return Promise.resolve(authResponse({},404,session));
@@ -143,7 +154,7 @@ it("does not show a late evaluation after logout/login to a new session",async()
 it("keeps unsupported sources explicit and does not expose HELD KPI numbers",async()=>{
  rows=[{...alert,target_type:"disposition"}];render(page());await screen.findByText(alert.detected_issue);
  expect(screen.getByText(/Tampilan sumber belum tersedia/)).toBeVisible();
- await userEvent.click(screen.getByRole("button",{name:"Lihat sumber"}));expect(screen.getByRole("region")).toHaveTextContent("Tampilan sumber belum tersedia");
+ await userEvent.click(screen.getByRole("button",{name:"Lihat sumber"}));expect(screen.getByRole("region",{name:"Informasi sumber alert"})).toHaveTextContent("Tampilan sumber belum tersedia");
  expect(domainPosts()).toHaveLength(0);expect(reader.mock.calls.some(([u])=>String(u).startsWith("/p2/v0.1/kpi/"))).toBe(false);
 });
 
@@ -153,7 +164,7 @@ it("changes selected alert A to B to A without accepting the first A source",asy
  respond=(u,o)=>u===`/demo/v0.1/events/${EVENT}`&&++sourceReads===1?old.promise:defaultResponse(u,o);
  render(page());const user=userEvent.setup();const buttons=await screen.findAllByRole("button",{name:"Lihat sumber"});
  await user.click(buttons[0]);await waitFor(()=>expect(sourceReads).toBe(1));
- await user.click(buttons[1]);expect(screen.getByRole("region")).toHaveTextContent("Tampilan sumber belum tersedia");
+ await user.click(buttons[1]);expect(screen.getByRole("region",{name:"Informasi sumber alert"})).toHaveTextContent("Tampilan sumber belum tersedia");
  await user.click(buttons[0]);await screen.findByText(/1 kejadian · 1 observasi/);
  await act(async()=>old.resolve(authResponse({...fixture.event,recorded_at:"2020-01-01T00:00:00Z"},200,writer)));
  expect(screen.queryByText("2020-01-01T00:00:00Z")).not.toBeInTheDocument();expect(sourceReads).toBe(2);expect(domainPosts()).toHaveLength(0);
@@ -248,7 +259,7 @@ it("does zero additional network calls for a pre-existing pending acknowledgemen
 });
 it("shows the three v0.3 timestamp labels and exact no-snapshot warning without changing alert state",async()=>{
  render(page());await userEvent.click(await screen.findByRole("button",{name:"Lihat sumber"}));await screen.findByText(/1 kejadian · 1 observasi/);
- const region=screen.getByRole("region");
+ const region=screen.getByRole("region",{name:"Informasi sumber alert"});
  for(const label of ["Waktu pengukuran dicatat","Waktu pengukuran dilakukan"])expect(within(region).getByText(label)).toBeVisible();
  expect(within(region).getByText(/Waktu evaluasi yang mencatat alert/)).toBeVisible();
  expect(within(region).getByText("Urutan waktu pencatatan bukan bukti bahwa kondisi sumber berubah atau bahwa alert tidak berlaku. Sistem tidak menyimpan salinan kondisi sumber saat alert dibuat.")).toBeVisible();

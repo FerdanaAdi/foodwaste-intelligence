@@ -244,6 +244,20 @@ jobs:
             await new Promise(resolve => server.close(resolve));
           }
           JS
+      - name: W-25 scoped proxy over ephemeral TLS (must execute, no skip)
+        working-directory: frontend
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Uses the run-owned TLS files provisioned above; no bypass, assertions unchanged.
+          test -n "$FWI_TLS_CERTFILE" && test -n "$FWI_TLS_KEYFILE" && test -n "$FWI_BACKEND_CA_FILE"
+          test "${NODE_TLS_REJECT_UNAUTHORIZED:-}" != "0"
+          npm run test:proxy 2>&1 | tee "$RUNNER_TEMP/fwi-w25-proxy.log"
+          grep -Eq '^(# |ℹ )skipped 0$' "$RUNNER_TEMP/fwi-w25-proxy.log"
+          grep -Eq '^(# |ℹ )fail 0$' "$RUNNER_TEMP/fwi-w25-proxy.log"
+          grep -Eq '^(ok [0-9]+ - |✔ )W-25:' "$RUNNER_TEMP/fwi-w25-proxy.log"
+          if grep -Eq 'W-25.*# SKIP' "$RUNNER_TEMP/fwi-w25-proxy.log"; then exit 1; fi
+          echo 'W-25 executed over ephemeral TLS and passed.'
       - name: Linux Chromium Browser E2E (no retries, one worker)
         env:
           # Explicit supported synthetic persona; this step's UUID test schemas only.

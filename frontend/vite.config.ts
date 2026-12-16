@@ -51,7 +51,9 @@ const P2_GET = new RegExp(`^/p2/v0\\.1/kpi$|^/p2/v0\\.1/kpi/${KPI_CODE}/preview`
   `(?:\\?(?:numerator_basis=[a-z_]+&denominator_basis=[a-z_]+|numerator_basis=[a-z_]+|denominator_basis=[a-z_]+))?$` +
   `|^/p2/v0\\.1/cost-references/${UUID}(?:/valuation)?$` +
   `|^/p2/v0\\.1/recommendations/rules$` +
-  `|^/p2/v0\\.1/recommendations\\?site_id=${UUID}$`);
+  `|^/p2/v0\\.1/recommendations\\?site_id=${UUID}$` +
+  // T3 Stage 2B: exact read-only grounded context; one UUID path id and only site_id=UUID.
+  `|^/p2/v0\\.1/recommendations/${UUID}/grounded-context\\?site_id=${UUID}$`);
 const P1_POST = new RegExp(`^/p1/v0\\.1/(?:receipts|receipts/${UUID}/lots|lots/${UUID}/movements` +
   `|menus|recipes|batches|batches/${UUID}/io|runs|deliveries|deliveries/${UUID}/receiving` +
   `|services|links|dispositions)$`);
