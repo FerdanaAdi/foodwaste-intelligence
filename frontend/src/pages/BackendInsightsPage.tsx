@@ -318,7 +318,9 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
         (trigger?.isConnected ? trigger : fallback ?? alertHeading.current)?.focus();
       }} />}
       {sourceSelection && <GroundedContextPanel key={`grounded:${alertContextKey(context)}:${sourceSelection.sequence}`}
-        recommendationId={sourceSelection.alert.recommendation_id} siteId={sourceSelection.alert.site_id} />}
+        recommendationId={sourceSelection.alert.recommendation_id} siteId={sourceSelection.alert.site_id}
+        expected={{ target_type: sourceSelection.alert.target_type, target_ref: sourceSelection.alert.target_ref,
+          rule_version: sourceSelection.alert.rule_version }} />}
       {evaluation && <div className="space-y-2 text-sm">
         <p>{evaluation.note} · {evaluation.rule_version}</p>
         {evaluation.insufficient.map(item => <p key={`${item.rule_code}:${item.target_ref}`}>

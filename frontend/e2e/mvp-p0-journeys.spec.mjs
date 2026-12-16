@@ -637,7 +637,17 @@ test('M5 alerts: persisted site history, UTC/status filters and one audited ackn
   const filtered = page.waitForResponse(r => r.request().method()==='GET' && r.url().includes(`recorded_from=${date}`) && r.url().includes('state=open') && r.url().includes('rule_version='));
   await page.getByRole('button',{name:'Terapkan filter alert'}).click();
   expect((await filtered).status()).toBe(200);
+  const groundedRead = page.waitForResponse(r => r.request().method()==='GET' && r.url().includes('/grounded-context?site_id='));
   await choose.click();
+  // T3 Stage 2B-S2: read-only grounded context cites this exact alert and its unread target pointer.
+  expect((await groundedRead).status()).toBe(200);
+  const grounded = page.getByRole('region',{name:'Konteks bukti rekomendasi (grounded context)'});
+  await expect(grounded.getByText(/Penyedia model belum dikonfigurasi \(provider_not_configured\)/)).toBeVisible();
+  await expect(grounded.getByText(/Tidak ada jawaban AI yang dihasilkan/)).toBeVisible();
+  await expect(grounded.getByText(alert.recommendation_id)).toBeVisible();
+  await expect(grounded.getByText(delivery_id)).toBeVisible();
+  await expect(grounded.getByText(/dereferenced: false/)).toBeVisible();
+  await expect(grounded.getByRole('alert')).toHaveCount(0);
   await page.getByLabel('Alasan (wajib, tercatat)').fill('Synthetic review');
   await page.getByRole('button',{name:'Catat tindakan'}).click();
   await expect(page.getByRole('status').filter({hasText:/Tinjauan tercatat.*alasan tercatat/})).toBeVisible();
@@ -663,4 +673,7 @@ test('M5 alerts: persisted site history, UTC/status filters and one audited ackn
   await expect(page.getByText('Belum ada alert tersimpan untuk filter ini')).toBeVisible();
   const foreign = await page.request.get(`/p2/v0.1/recommendations?site_id=${SITE_A}&state=acknowledged`,{headers:{Origin:ORIGIN}});
   expect(foreign.status()).toBe(404);
+  const foreignGrounded = await page.request.get(`/p2/v0.1/recommendations/${saved.recommendation_id}/grounded-context?site_id=${SITE_A}`,{headers:{Origin:ORIGIN}});
+  expect(foreignGrounded.status()).toBe(404);
+  expect(await foreignGrounded.text()).not.toContain(saved.recommendation_id);
  });

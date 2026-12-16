@@ -52,9 +52,29 @@ it.each<[string, Mutate]>([
   ["another recommendation", b => { b.evidence[0].fields.recommendation_id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9"; }],
   ["an insufficient status carrying evidence", b => { b.status = "insufficient_evidence"; }],
   ["an unknown status", b => { b.status = "answered"; }],
+  ["a citation of another recommendation", b => { b.evidence[0].citation.id = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa9"; }],
+  ["a citation of another rule version", b => { b.evidence[0].citation.rule_version = "p2-rules-other"; }],
+  ["a target pointer differing from the evidence row", b => { b.target_reference.target_ref = "dddddddd-dddd-4ddd-8ddd-ddddddddddd9"; }],
+  ["a target type differing from the evidence row", b => { b.target_reference.target_type = "delivery"; }],
 ])("fails closed on %s", async (_label, mutate) => {
   const body = envelope() as Record<string, any>;
   mutate(body);
   reply = body;
   await expect(readGroundedContext(ID, SITE)).rejects.toThrow();
+});
+
+const EXPECTED = { target_type: "waste_event", target_ref: TARGET, rule_version: "p2-rules-provisional-v0" };
+it("accepts an envelope that matches the selected alert's target and rule version", async () => {
+  await expect(readGroundedContext(ID, SITE, undefined, EXPECTED)).resolves.toMatchObject({ status: "grounded_context_only" });
+});
+it.each<[string, Mutate]>([
+  ["the same pointer but another target than the selected alert", b => {
+    b.target_reference.target_ref = "dddddddd-dddd-4ddd-8ddd-ddddddddddd9"; b.evidence[0].fields.target_ref = "dddddddd-dddd-4ddd-8ddd-ddddddddddd9"; }],
+  ["another rule version than the selected alert", b => {
+    b.evidence[0].citation.rule_version = "p2-rules-other"; b.evidence[0].fields.rule_version = "p2-rules-other"; }],
+])("fails closed on %s", async (_label, mutate) => {
+  const body = envelope() as Record<string, any>;
+  mutate(body);
+  reply = body;
+  await expect(readGroundedContext(ID, SITE, undefined, EXPECTED)).rejects.toThrow();
 });

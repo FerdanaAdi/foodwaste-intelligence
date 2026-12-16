@@ -1,3 +1,4 @@
+import type { GroundedExpected } from "@/backend/p1";
 import { useGroundedContext } from "./useGroundedContext";
 
 const missing = "Belum dicatat (null)";
@@ -9,8 +10,9 @@ function Value({ value }: { value: string | null }) {
  * Read-only grounded context for one recommendation. Stored text is rendered as plain React
  * text (escaped, never HTML or instructions). No model provider exists, so no AI answer is shown.
  */
-export default function GroundedContextPanel({ recommendationId, siteId }: { recommendationId: string; siteId: string }) {
-  const view = useGroundedContext(recommendationId, siteId);
+export default function GroundedContextPanel({ recommendationId, siteId, expected }:
+  { recommendationId: string; siteId: string; expected: GroundedExpected }) {
+  const view = useGroundedContext(recommendationId, siteId, expected);
   return <section aria-label="Konteks bukti rekomendasi (grounded context)" className="min-w-0 space-y-3 rounded border p-3">
     <h3 className="font-semibold">Konteks bukti rekomendasi (grounded context)</h3>
     <p role="note" className="rounded border border-slate-300 bg-slate-50 p-2 text-sm">

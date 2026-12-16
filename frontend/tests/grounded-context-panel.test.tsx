@@ -27,7 +27,8 @@ const insufficient: GroundedContext = { ...base, limitations: [...base.limitatio
   evidence: [], target_reference: null, reason: "The recommendation is not available in the authorized list for this site." };
 function deferred<T>() { let resolve!: (v: T) => void; let reject!: (e: Error) => void;
   const promise = new Promise<T>((a, b) => { resolve = a; reject = b; }); return { promise, resolve, reject }; }
-const view = (id = A, site = SITE) => <GroundedContextPanel recommendationId={id} siteId={site} />;
+const EXPECTED = { target_type: "waste_event", target_ref: TARGET, rule_version: "p2-rules-provisional-v0" };
+const view = (id = A, site = SITE) => <GroundedContextPanel recommendationId={id} siteId={site} expected={EXPECTED} />;
 beforeEach(async () => { vi.resetAllMocks(); await prepareSession(owner); vi.mocked(readGroundedContext).mockResolvedValue(grounded(A)); });
 afterEach(() => { cleanup(); invalidateAuth(); });
 
@@ -41,7 +42,7 @@ it("shows evidence, rule version, unread source pointer and limitations, with no
   expect(screen.getByText(/dereferenced: false/)).toBeVisible();
   expect(screen.getByText(/newest 500 authorized/)).toBeVisible();
   expect(ui.container.textContent).not.toMatch(/OP-08|FI-02|NI-03/);
-  expect(readGroundedContext).toHaveBeenCalledWith(A, SITE, expect.any(AbortSignal));
+  expect(readGroundedContext).toHaveBeenCalledWith(A, SITE, expect.any(AbortSignal), EXPECTED);
 });
 it("renders hostile stored text as inert data, never markup", async () => {
   vi.mocked(readGroundedContext).mockResolvedValue(grounded(A, {
