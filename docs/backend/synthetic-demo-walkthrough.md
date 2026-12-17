@@ -1,3 +1,5 @@
+> **Current guide:** [FWI-FINAL-DEMO](../demo/FWI-FINAL-DEMO.md) (seeded scenario, authenticated, Copilot).
+
 # FWI-DEMO-001 — Demo sintetis lokal
 
 > **Historical pre-auth walkthrough.** On the current security task branch the
