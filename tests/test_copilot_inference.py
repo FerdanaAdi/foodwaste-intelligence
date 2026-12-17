@@ -252,7 +252,7 @@ def test_valid_answer_is_rendered_deterministically_from_server_values():
     assert first.status == 'answered' and first.refusal is None and first.invocation_count == 1
     assert first == second and first.message == second.message  # deterministic
     assert 'Status tersimpan: open.' in first.message
-    assert f'"{ISSUE}"' in first.message and 'Batasan: ' in first.message
+    assert f'"{ISSUE}"' in first.message and first.limitations and 'Batasan' not in first.message
     assert first.generated_answer is None and session.list_reads == 1
 
 

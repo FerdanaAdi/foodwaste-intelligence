@@ -3,12 +3,14 @@
 No response model in this module carries a numeric KPI or valuation result:
 HELD codes and unmet gates resolve to blocked statuses with reasons.
 """
+import re
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Annotated, Literal, Optional
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator
+from fwi.application.copilot_contract import Refusal
 
 from fwi.api.schemas_demo import Mass, Text
 
@@ -184,3 +186,53 @@ class GroundedContextOutput(BaseModel):
     target_reference: Optional[GroundedTargetOutput]
     limitations: list[str]
     reason: Optional[str]
+
+
+# T3 Copilot (deterministic local baseline). Request fields are an allowlist: provider, timeout, reader,
+# quantity facts and evidence identities are never client input.
+_QUESTION_CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
+
+
+class CopilotRequest(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    site_id: UUID
+    question: str = Field(min_length=1, max_length=500)
+
+    @field_validator('question')
+    @classmethod
+    def _plain_question(cls, value):
+        if not value.strip() or _QUESTION_CONTROL.search(value):
+            raise ValueError('question must be non-empty plain text')
+        return value
+
+
+class CopilotReferenceOutput(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    fact_id: str
+    claim_type: str
+    kind: Literal['text', 'enum', 'pointer', 'quantity']
+    field: str
+    span: Optional[str] = None
+
+
+class CopilotInferenceOutput(BaseModel):
+    """Truthful provenance: no external inference exists; unrestricted prose is always null."""
+    model_config = ConfigDict(extra='forbid')
+    mode: Literal['deterministic_local', 'none', 'unrecognized_provider']  # the last is never produced by default config
+    provider: Optional[str]
+    external_provider_status: Literal['provider_not_configured']
+    generated_answer: None = None
+    invocation_count: int = Field(ge=0, le=1)
+
+
+class CopilotResponse(BaseModel):
+    model_config = ConfigDict(extra='forbid')
+    status: Literal['answered', 'refused']
+    refusal: Optional[Refusal]
+    message: str
+    recommendation_id: Optional[UUID]
+    rule_version: Optional[str]
+    snapshot_id: Optional[str]
+    evidence: list[CopilotReferenceOutput]
+    limitations: list[str]
+    inference: CopilotInferenceOutput

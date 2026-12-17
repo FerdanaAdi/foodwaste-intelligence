@@ -3,16 +3,17 @@
 Every response is value-free by construction; HELD codes are disabled on every
 path. Route shapes are PROPOSED.
 """
+from contextlib import contextmanager
 from datetime import date
 from decimal import Decimal
 from typing import Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from fwi.api import schemas_p2 as schemas
-from fwi.application import copilot, p2, security
+from fwi.application import copilot, copilot_baseline, copilot_inference, p2, security
 from fwi.api.routes.auth import authenticated, bind_context
 
 router = APIRouter(prefix='/p2/v0.1', tags=['p2 candidate'], dependencies=[Depends(authenticated)])
@@ -104,3 +105,41 @@ def _grounded_context_read(factory, site_id, recommendation_id, access=None, int
 def read_grounded_context(recommendation_id: UUID, site_id: UUID, request: Request):
     # GET only: no write intent, no CSRF requirement, no acknowledgement or evaluation side effect.
     return invoke(request, _grounded_context_read, site_id, recommendation_id)
+
+
+def _copilot_response(answer, provider):
+    name = getattr(provider, 'name', None)
+    mode = 'none' if provider is None else ('deterministic_local' if name == copilot_baseline.NAME else 'unrecognized_provider')
+    return schemas.CopilotResponse(
+        status=answer.status, refusal=answer.refusal, message=answer.message,
+        recommendation_id=answer.recommendation_id, rule_version=answer.rule_version,
+        snapshot_id=answer.snapshot_id,
+        evidence=[schemas.CopilotReferenceOutput(**ref.model_dump()) for ref in answer.references],
+        limitations=list(answer.limitations),
+        inference=schemas.CopilotInferenceOutput(
+            mode=mode, provider=name,
+            external_provider_status='provider_not_configured', invocation_count=answer.invocation_count))
+
+
+@router.post('/recommendations/{recommendation_id}/copilot', response_model=schemas.CopilotResponse)
+async def ask_copilot(recommendation_id: UUID, body: schemas.CopilotRequest, request: Request, response: Response):
+    """Read-only, evidence-bound answer. POST only to keep the question out of URLs and logs; it needs the
+    session CSRF token but writes nothing and stores nothing. Provider, timeout, reader and quantity
+    facts are server configuration, never request input."""
+    response.headers['Cache-Control'] = 'no-store'
+    factory = request.app.state.session_factory
+    if factory is None:
+        raise HTTPException(503, 'p2 database not configured')
+    secret, csrf = request.cookies.get(security.SESSION_COOKIE), request.headers.get('x-csrf-token')
+
+    @contextmanager
+    def open_access():  # entered, used and closed inside the worker thread
+        with security.protected(factory, secret, csrf, write=True) as access:
+            bind_context(request, access)
+            yield access
+
+    provider = request.app.state.copilot_provider
+    answer = await copilot_inference.answer_authorized(
+        factory, open_access, body.site_id, recommendation_id, body.question, provider=provider,
+        timeout=request.app.state.copilot_timeout)
+    return _copilot_response(answer, provider)
