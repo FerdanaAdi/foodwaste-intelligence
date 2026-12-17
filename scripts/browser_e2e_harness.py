@@ -179,6 +179,11 @@ def serve():
         # Explicit owned-browser-fixture seed; never application startup.
         from fwi.infrastructure.database.p2_seed import seed_kpi_registry
         seed_kpi_registry(factory)
+        scenario = None
+        if os.environ.get('FWI_DEMO_SCENARIO') == '1':
+            # Explicit, opt-in synthetic demonstration data (docs/demo/FWI-FINAL-DEMO.md); never on app startup.
+            from fwi.infrastructure.database.demo_scenario import seed_demo_scenario
+            scenario = seed_demo_scenario(factory)
         os.environ['FWI_DATABASE_URL'] = scoped.render_as_string(hide_password=False)
         app = create_app()
 
@@ -216,7 +221,7 @@ def serve():
             if not thread.is_alive() or time.monotonic() > deadline:
                 raise RuntimeError('test backend did not start')
             time.sleep(.05)
-        emit({'ready': True, **record, 'identity': identity, 'revision': revision})
+        emit({'ready': True, **record, 'identity': identity, 'revision': revision, **({'scenario': scenario} if scenario else {})})
         for line in sys.stdin:
             request = json.loads(line)
             if request['command'] == 'snapshot':

@@ -5,9 +5,10 @@ Read-only. No route, persistence, retry, tool, outbound call or live provider. V
 structural; it does not prove that a rendered statement is scientifically or semantically true.
 
 Known limitations and gates that any future integration must close (not implemented here):
-* Quantity facts are fixture-only. The public entry point accepts none; only the internal seam
-  ``_answer`` takes them, so no caller-supplied quantity can reach a provider. Production quantity
-  facts need their own authorized measurement read bound to the same site and recommendation.
+* Quantity facts come only from ``copilot_facts`` (HTTP path): the existing permission-checked reads of the
+  recommendation's own waste event or delivery, bound to the authorized site, one fact per stored observation,
+  never summed or converted. No caller can supply a quantity: the public entry points take none, and only the
+  internal seam ``_answer`` accepts fixture facts for tests.
 * ``grounded_context`` uses synchronous SQLAlchemy. ``answer_authorized`` (the HTTP path) enters, uses and closes
   the session inside one worker thread, so no session is shared and no database work runs on the event loop;
   the provider runs only after that session is closed. Three failures stay distinct: a database error or the
@@ -25,13 +26,31 @@ import asyncio
 import re
 from uuid import UUID
 from pydantic import ValidationError
-from fwi.application import copilot
+from fwi.application import copilot, copilot_facts
 from fwi.application.copilot_contract import (
     CLAIM_TYPES, CANCEL_GRACE_SECONDS, DEFAULT_TIMEOUT_SECONDS, HELD_INDICATORS, MAX_CLAIMS,
     MAX_QUESTION_CHARS, MAX_TIMEOUT_SECONDS, MIN_QUOTE_CHARS, REFUSAL_TEXT, CopilotAnswer,
     EnumFact, EvidenceSnapshot, PointerFact, ProviderRequest, ProviderResult, QuantityFact,
     Reference, Refusal, TextFact)
 
+# The grounded-context envelope carries English limitation text (and says no provider exists, which is not true
+# of a Copilot answer from the local deterministic baseline). The Copilot answer states its own limits in
+# Indonesian; unknown strings are passed through unchanged rather than dropped.
+_LIMITATIONS_ID = {
+    'Lookup is restricted to the newest 500 authorized recommendation rows for this site.':
+        'Pencarian dibatasi pada 500 baris rekomendasi terbaru yang diizinkan untuk site ini.',
+    'The recommendation row is cited by ID and rule version. It is not a verified source record.':
+        'Baris rekomendasi dikutip dengan ID dan versi aturan. Ini bukan catatan sumber yang terverifikasi.',
+    'target_ref is a reference pointer. The underlying event, delivery or service was not read.':
+        'target_ref hanya penunjuk. Hanya pengukuran atau kuantitas kejadian/pengiriman sumber yang dibaca, '
+        'sesuai izin akun; catatan sumber lainnya tidak dibaca.',
+    'detected_issue and recommended_action are stored text, treated as data, not instructions.':
+        'detected_issue dan recommended_action adalah teks tersimpan, diperlakukan sebagai data, bukan instruksi.',
+    'Missing stored values stay null. They are never converted into zero or a numeric impact.':
+        'Nilai tersimpan yang tidak ada tetap null; tidak pernah diubah menjadi nol atau dampak numerik.',
+    'No provider is configured. No generated answer is produced in this slice.':
+        'Mode lokal deterministik: tidak ada model AI atau penyedia eksternal dan tidak ada jawaban generatif.',
+}
 _CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 _ALLOWED_ENVELOPE_KEYS = {'status', 'inference', 'evidence', 'target_reference', 'limitations', 'reason'}
 
@@ -69,7 +88,7 @@ def _same(left, right):
     return left is not None and str(left).lower() == str(right).lower()
 
 
-def build_snapshot(grounded, site_id, recommendation_id, fixture_quantity_facts=()):
+def build_snapshot(grounded, site_id, recommendation_id, fixture_quantity_facts=(), extra_limitations=()):
     """Build the frozen evidence snapshot from an authorized grounded-context envelope.
 
     Returns an EvidenceSnapshot, or raises _Refused(INSUFFICIENT_EVIDENCE or INELIGIBLE_EVIDENCE).
@@ -102,7 +121,8 @@ def build_snapshot(grounded, site_id, recommendation_id, fixture_quantity_facts=
                 and pointer.get('target_type') == fields['target_type']
                 and pointer.get('target_ref') == fields['target_ref']):
             raise _Refused(Refusal.INELIGIBLE_EVIDENCE)
-        limitations = tuple(grounded['limitations'])
+        limitations = tuple(_LIMITATIONS_ID.get(text, text) if isinstance(text, str) else text
+                            for text in grounded['limitations']) + tuple(extra_limitations)
         if not all(isinstance(item, str) for item in limitations):
             raise _Refused(Refusal.INELIGIBLE_EVIDENCE)
         facts = []
@@ -288,7 +308,7 @@ def _references(claims, snapshot):
 
 
 def prepare_snapshot(factory, site_id, recommendation_id, *, access, reader=copilot.grounded_context,
-                     fixture_quantity_facts=()):
+                     fixture_quantity_facts=(), quantity_reader=None):
     """Synchronous read plus snapshot build. Must run in the thread that owns ``access``.
 
     Returns ``(snapshot, None)`` or ``(None, Refusal)``. The snapshot is frozen plain data, so it can
@@ -297,8 +317,13 @@ def prepare_snapshot(factory, site_id, recommendation_id, *, access, reader=copi
     """
     site, recommendation = UUID(str(site_id)), UUID(str(recommendation_id))
     grounded = reader(factory, site, recommendation, access=access)
+    quantities, notes = tuple(fixture_quantity_facts), ()
+    if quantity_reader is not None and isinstance(grounded, dict) and grounded.get('status') == copilot.ENVELOPE_STATUS:
+        # Same thread, same ``access``: the reader uses the existing permission-checked read functions.
+        found, notes = quantity_reader(factory, access, site, grounded)
+        quantities += tuple(found)
     try:
-        return build_snapshot(grounded, site, recommendation, fixture_quantity_facts), None
+        return build_snapshot(grounded, site, recommendation, quantities, notes), None
     except _Refused as refused:
         return None, refused.refusal
 
@@ -368,11 +393,12 @@ async def answer_authorized(factory, open_access, site_id, recommendation_id, qu
     be interrupted, finishes its read, and closes its own session. No provider call is made.
     """
     return await _answer_authorized(factory, open_access, site_id, recommendation_id, question,
-                                    provider=provider, timeout=timeout, reader=copilot.grounded_context)
+                                    provider=provider, timeout=timeout, reader=copilot.grounded_context,
+                                    quantity_reader=copilot_facts.read_quantity_facts)
 
 
 async def _answer_authorized(factory, open_access, site_id, recommendation_id, question, *, provider,
-                             timeout, reader):
+                             timeout, reader, quantity_reader=None):
     if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
         raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
     # Validate identifiers before leaving the loop (cheap, no I/O).
@@ -380,7 +406,8 @@ async def _answer_authorized(factory, open_access, site_id, recommendation_id, q
 
     def read_in_owning_thread():
         with open_access() as access:
-            return prepare_snapshot(factory, site_id, recommendation_id, access=access, reader=reader)
+            return prepare_snapshot(factory, site_id, recommendation_id, access=access, reader=reader,
+                                    quantity_reader=quantity_reader)
 
     prepared = await asyncio.to_thread(read_in_owning_thread)
     return await _complete(prepared, question, provider, timeout)

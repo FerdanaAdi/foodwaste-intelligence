@@ -87,8 +87,15 @@ def transport(request, write=False):
         raise Denied(403)
 
 
+# Bounds for every protected transaction: lock waits and, separately, any single statement. A slow query can
+# therefore no longer hold a worker thread or a connection without limit (the HTTP request fails with 503).
+LOCK_TIMEOUT = '5s'
+STATEMENT_TIMEOUT = '30s'
+
+
 def transaction_settings(session):
-    session.execute(text("SET LOCAL lock_timeout = '5s'"))
+    session.execute(text(f"SET LOCAL lock_timeout = '{LOCK_TIMEOUT}'"))
+    session.execute(text(f"SET LOCAL statement_timeout = '{STATEMENT_TIMEOUT}'"))
 
 
 @dataclass
