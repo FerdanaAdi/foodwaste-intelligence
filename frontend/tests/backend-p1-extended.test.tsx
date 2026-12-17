@@ -70,6 +70,8 @@ vi.mock("@/backend/p1", () => ({
   acknowledgeBackendRecommendation: (...a: unknown[]) => acknowledgeBackendRecommendation(...a),
   readAlertRules: (...a: unknown[]) => readAlertRules(...a),
   readGroundedContext: () => new Promise(() => {}),
+  askCopilot: () => new Promise(() => {}),
+  COPILOT_QUESTION_MAX: 500,
 }));
 
 import BackendProductionPage from "@/pages/BackendProductionPage";

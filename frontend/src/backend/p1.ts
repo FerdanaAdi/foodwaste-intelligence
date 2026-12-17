@@ -806,6 +806,80 @@ export async function readGroundedContext(recommendationId: string, siteId: stri
     `?site_id=${encodeURIComponent(siteId)}`,
   value => parseGroundedContext(value, recommendationId, siteId, expected), signal);
 }
+/** Copilot (deterministic local baseline). The server decides mode, provider and timeout; none is sent. */
+export const COPILOT_REFUSALS = ['insufficient_evidence', 'provider_not_configured', 'ineligible_evidence',
+  'question_invalid', 'provider_timeout', 'provider_cancelled', 'provider_error', 'output_invalid',
+  'snapshot_mismatch', 'unknown_fact', 'claim_unsupported', 'citation_invalid', 'quantity_mismatch',
+  'held_indicator', 'invocation_limit'] as const;
+export type CopilotEvidence = { fact_id: string; claim_type: string; kind: 'text' | 'enum' | 'pointer' | 'quantity';
+  field: string; span: string | null };
+export type CopilotAnswer = {
+  status: 'answered' | 'refused'; refusal: (typeof COPILOT_REFUSALS)[number] | null; message: string;
+  recommendation_id: string | null; rule_version: string | null; snapshot_id: string | null;
+  evidence: CopilotEvidence[]; limitations: string[];
+  inference: { mode: 'deterministic_local' | 'none'; provider: string | null;
+    external_provider_status: 'provider_not_configured'; generated_answer: null; invocation_count: 0 | 1 };
+};
+export type CopilotExpected = { rule_version: string };
+export const COPILOT_QUESTION_MAX = 500;
+function parseCopilot(value: unknown, recommendationId: string, expected?: CopilotExpected): CopilotAnswer {
+  const record = recordOf(value);
+  const status = record.status;
+  requireValue(status === 'answered' || status === 'refused');
+  const refusal = record.refusal;
+  requireValue(refusal === null || (COPILOT_REFUSALS as readonly unknown[]).includes(refusal));
+  requireValue((status === 'answered') === (refusal === null));
+  const message = record.message;
+  requireValue(typeof message === 'string' && message.length > 0 && message.length <= 8000);
+  const limitations = record.limitations;
+  requireValue(Array.isArray(limitations) && limitations.length <= 20 &&
+    limitations.every(item => typeof item === 'string' && item.length <= 500));
+  const rawEvidence = record.evidence;
+  requireValue(Array.isArray(rawEvidence) && rawEvidence.length <= 8);
+  const evidence = rawEvidence.map((item): CopilotEvidence => {
+    const entry = recordOf(item);
+    const kind = entry.kind;
+    requireValue(kind === 'text' || kind === 'enum' || kind === 'pointer' || kind === 'quantity');
+    return { fact_id: stringField(entry, 'fact_id'), claim_type: stringField(entry, 'claim_type'), kind,
+      field: stringField(entry, 'field'), span: optionalString(entry, 'span') };
+  });
+  const inference = recordOf(record.inference);
+  const mode = inference.mode;
+  requireValue(mode === 'deterministic_local' || mode === 'none');
+  requireValue(inference.external_provider_status === 'provider_not_configured' && inference.generated_answer === null);
+  const count = inference.invocation_count;
+  requireValue(count === 0 || count === 1);
+  const provider = optionalString(inference, 'provider');
+  const recommendation = record.recommendation_id === null ? null : uuidField(record, 'recommendation_id');
+  const ruleVersion = optionalString(record, 'rule_version');
+  if (status === 'answered') {
+    // An answer must describe exactly the selected recommendation and rule version, and carry its evidence.
+    requireValue(recommendation === recommendationId && evidence.length > 0 && count === 1 && mode === 'deterministic_local');
+    if (expected) requireValue(ruleVersion === expected.rule_version);
+  } else {
+    requireValue(evidence.length === 0 && (recommendation === null || recommendation === recommendationId));
+  }
+  return { status, refusal: refusal as CopilotAnswer['refusal'], message, recommendation_id: recommendation,
+    rule_version: ruleVersion, snapshot_id: optionalString(record, 'snapshot_id'), evidence,
+    limitations: limitations as string[], inference: { mode, provider, external_provider_status: 'provider_not_configured',
+      generated_answer: null, invocation_count: count } };
+}
+/** Read-only POST (needs the session CSRF token, writes nothing, never retried). */
+export async function askCopilot(recommendationId: string, siteId: string, question: string,
+                                 signal?: AbortSignal, expected?: CopilotExpected): Promise<CopilotAnswer> {
+  requireValue(isUUID(recommendationId) && isUUID(siteId));
+  requireValue(typeof question === 'string' && question.trim().length > 0 && question.length <= COPILOT_QUESTION_MAX);
+  const auth = authSnapshot();
+  assertCurrent(auth);
+  requireValue(auth.site === siteId);
+  const { response, value } = await protectedJson(
+    `/p2/v0.1/recommendations/${encodeURIComponent(recommendationId)}/copilot`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ site_id: siteId, question }) }, signal);
+  assertCurrent(auth);
+  if (!response.ok) throw new Error(STATUS_DETAIL[response.status] ?? `HTTP ${response.status}; jawaban tidak ditampilkan.`);
+  return parseCopilot(value, recommendationId, expected);
+}
 export function readAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
   return readJson('/p2/v0.1/recommendations/rules', parseAlertRules, signal);
 }
