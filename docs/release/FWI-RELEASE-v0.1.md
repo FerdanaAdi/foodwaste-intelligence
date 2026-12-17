@@ -79,7 +79,10 @@ Log mentah: `D:\Projects\FWI_evidence\final-release-01\` (di luar repositori).
 `frontend/e2e/release-acceptance.spec.mjs` membuka 14 halaman pada lebar 1280 dan 390 px dengan data skenario sintetis
 dan memeriksa: tanpa gulir horizontal, tepat satu h1 per halaman, tautan "Lompat ke konten utama" (tab pertama, lalu
 fokus berikutnya masuk ke konten), semua kontrol terlihat punya nama aksesibel, tanpa galat konsol/halaman/HTTP ≥ 400
-setelah login, dan penelusuran tidak mengubah jumlah data. Semua lulus; tidak ada perbaikan UI yang diperlukan.
+setelah login, dan penelusuran tidak mengubah jumlah data. Semua lulus di Windows. CI Linux (run 50059462715, font
+berbeda) menemukan satu cacat nyata: `/backend-operations` meluap 7 px pada 390 px karena tabel Katalog KPI (hash
+`source_doc_revision` panjang). Perbaikan satu-satunya pada kode produk: tabel dibungkus `overflow-x-auto` dan sel sumber
+`break-all` (`BackendOperationsPage.tsx`). Vitest 619 dan typecheck tetap lulus.
 Tangkapan layar asli dari aplikasi berjalan ada di `docs/release/screenshots/` (`desktop-*.png`, `mobile-*.png`).
 Cara membuat ulang: set `FWI_RELEASE_SCREENSHOTS_DIR` lalu jalankan spec tersebut.
 
