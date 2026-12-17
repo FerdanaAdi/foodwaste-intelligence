@@ -18,8 +18,17 @@ $env:FWI_TEST_DATABASE_URL = 'postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_d
 $env:FWI_BROWSER_RUN_TOKEN = [guid]::NewGuid().ToString('N')
 .venv/Scripts/python.exe -u scripts/browser_e2e_harness.py serve
 # terminal kedua:
-npm --prefix frontend run dev -- --port 15173
+npm --prefix frontend run dev -- --port 5173
 ```
+
+Catatan prosedur (diverifikasi pada rilis v0.1.0):
+- `FWI_DEMO_SCENARIO=1` hanya berpengaruh lewat harness `serve` di atas. Harness mencetak JSON `ready` yang memuat
+  `scenario` (id 4 kejadian, pengiriman, 3 rekomendasi). Tanpa variabel itu aplikasi mulai kosong.
+- Password tiga akun demo dan `FWI_BROWSER_RUN_TOKEN` diisi sendiri (acak, tidak disimpan di repo). Demo memakai `site_a_writer`.
+- Jalur otomatis (Playwright) memakai `FWI_TEST_TEMPORARY_TLS=1` dan `ignoreHTTPSErrors`. Peramban manual harus
+  mempercayai CA yang menerbitkan sertifikat loopback Anda; repo tidak menyediakan CA.
+- Dua jurnal administrasi membership memerlukan `FWI_BROWSER_MEMBERSHIP_ADMIN=site_a_writer`.
+- Setelah proses dimatikan paksa, jalankan `python scripts/browser_e2e_harness.py cleanup` (hasil `cleanup_verified: true`).
 Skenario dibuat sekali per schema terisolasi lewat fungsi aplikasi sendiri (validasi dan audit berlaku) dan lewat
 evaluasi rekomendasi yang nyata. Menghentikan harness menghapus schema itu; tidak ada data yang tersisa.
 
@@ -43,6 +52,19 @@ evaluasi rekomendasi yang nyata. Menghentikan harness menghapus schema itu; tida
 6. Pilih alert kejadian 4, tanya "Mengapa rekomendasi ini muncul?": teks tersimpan dikutip sebagai data, batasan ditampilkan.
 7. Ganti ke `site_b_writer`: alert site A tidak terlihat (konsealmen lintas site).
 8. Tampilan ponsel (lebar 390 px) tetap terbaca tanpa gulir horizontal.
+
+### Naskah ringkas 5–8 menit
+| Menit | Halaman | Tunjukkan |
+|---|---|---|
+| 0:00 | Mulai | Prototipe sintetis independen, bukan sistem BGN; KPI OP-08, FI-02, NI-03 HELD |
+| 0:45 | Riwayat | 4 kejadian; kejadian 1 punya dua pengukuran, tetap satu kejadian |
+| 1:45 | Mutu Data | Nol terukur, tidak diukur, dan tanpa pengukuran dilaporkan terpisah |
+| 2:45 | Insight | 3 rekomendasi struktural; Lihat sumber pada alert pengiriman |
+| 3:30 | Copilot | Kirim 100,00 kg dan terima 95,00 kg terpisah; selisih tidak dihitung |
+| 4:30 | Copilot | Kejadian 3 "belum dicatat (missing); bukan nol"; kejadian 4 celah bukti |
+| 5:30 | Ganti akun | site_b_writer tidak melihat data site A |
+| 6:30 | Ponsel 390 px | Tanpa gulir horizontal |
+| 7:15 | Batas | Copilot bukan LLM dan tidak menulis data; bukan validasi lapangan; tanpa klaim penghematan |
 
 ## 4. Verifikasi otomatis
 `frontend/e2e/final-demo.spec.mjs` menjalankan alur ini pada Chrome nyata, proxy TLS, API dan PostgreSQL terisolasi,
