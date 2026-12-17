@@ -233,6 +233,15 @@ class ProviderResult(_Strict):
     claims: list[Claim] = Field(min_length=1, max_length=MAX_CLAIMS)
 
 
+class Reference(_Strict):
+    """A verified pointer from a rendered line to the snapshot fact that supports it."""
+    fact_id: str
+    claim_type: str
+    kind: Literal['text', 'enum', 'pointer', 'quantity']
+    field: str                        # field name, indicator code, or 'target_reference'
+    span: Optional[str] = None        # verbatim stored-text quote (data, never an instruction)
+
+
 class CopilotAnswer(_Strict):
     """Result of one inference request. Never persisted in this slice."""
     status: Literal['answered', 'refused']
@@ -242,3 +251,8 @@ class CopilotAnswer(_Strict):
     snapshot_id: Optional[str]
     invocation_count: int             # actual provider invocations: 0 or 1 (a blocked attempt is not counted)
     generated_answer: None = None     # the unrestricted-prose field stays null by design
+    recommendation_id: Optional[str] = None
+    rule_version: Optional[str] = None
+    references: tuple[Reference, ...] = ()
+    limitations: tuple[str, ...] = ()
+    provider_name: Optional[str] = None

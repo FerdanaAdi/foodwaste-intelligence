@@ -60,6 +60,8 @@ const P1_POST = new RegExp(`^/p1/v0\\.1/(?:receipts|receipts/${UUID}/lots|lots/$
 const P2_POST = new RegExp(`^/p2/v0\\.1/(?:cost-references` +
   `|recommendations/evaluate\\?site_id=${UUID}` +
   `|recommendations/${UUID}/acknowledge` +
+  // T3 Copilot: exact path, JSON body only; no query string, provider or timeout is client-controlled.
+  `|recommendations/${UUID}/copilot` +
   `|recommendations/rules/[a-z_]+/disable)$`);
 
 export default defineConfig({

@@ -2,6 +2,7 @@ import { ALERT_MESSAGES, ALERT_STATUS_LABELS, ALERT_TARGET_LABELS, ALERT_COVERAG
   ALERT_DISCLAIMER, alertMessageFor } from "@/components/alerts/alertMessages";
 import AlertSourcePanel from "@/components/alerts/AlertSourcePanel";
 import GroundedContextPanel from "@/components/alerts/GroundedContextPanel";
+import CopilotPanel from "@/components/alerts/CopilotPanel";
 import { alertContextKey } from "@/components/alerts/useAlertSource";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
@@ -321,6 +322,9 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
         recommendationId={sourceSelection.alert.recommendation_id} siteId={sourceSelection.alert.site_id}
         expected={{ target_type: sourceSelection.alert.target_type, target_ref: sourceSelection.alert.target_ref,
           rule_version: sourceSelection.alert.rule_version }} />}
+      {sourceSelection && <CopilotPanel key={`copilot:${alertContextKey(context)}:${sourceSelection.sequence}`}
+        recommendationId={sourceSelection.alert.recommendation_id} siteId={sourceSelection.alert.site_id}
+        expected={{ rule_version: sourceSelection.alert.rule_version }} />}
       {evaluation && <div className="space-y-2 text-sm">
         <p>{evaluation.note} · {evaluation.rule_version}</p>
         {evaluation.insufficient.map(item => <p key={`${item.rule_code}:${item.target_ref}`}>

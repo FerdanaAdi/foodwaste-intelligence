@@ -8,9 +8,14 @@ Known limitations and gates that any future integration must close (not implemen
 * Quantity facts are fixture-only. The public entry point accepts none; only the internal seam
   ``_answer`` takes them, so no caller-supplied quantity can reach a provider. Production quantity
   facts need their own authorized measurement read bound to the same site and recommendation.
-* ``grounded_context`` uses synchronous SQLAlchemy. It runs inline here. A future caller must own the
-  database session, run the read in a worker thread or thread pool with a session that is not shared
-  across threads, and own the provider lifecycle (connections, shutdown).
+* ``grounded_context`` uses synchronous SQLAlchemy. ``answer_authorized`` (the HTTP path) enters, uses and closes
+  the session inside one worker thread, so no session is shared and no database work runs on the event loop;
+  the provider runs only after that session is closed. Three failures stay distinct: a database error or the
+  existing 5 s ``lock_timeout`` raises ``SQLAlchemyError`` (HTTP 503, no provider call); a provider timeout is a
+  typed refusal (HTTP 200); caller cancellation propagates ``CancelledError`` and the worker thread, which cannot
+  be interrupted, finishes and closes its own session. There is no ``statement_timeout``: a slow query (as opposed
+  to a lock wait) is not bounded by this code. ``answer_for_recommendation`` is the inline variant for callers
+  that already hold a session on the current thread.
 * Timeout and cancellation guarantees cover cooperative asyncio providers only. A provider that blocks
   the event loop or ignores cancellation cannot be forcibly stopped; its late outcome is discarded.
 * Provider inputs (question, stored text, target pointers) can contain indirect identifiers and are not
@@ -25,7 +30,7 @@ from fwi.application.copilot_contract import (
     CLAIM_TYPES, CANCEL_GRACE_SECONDS, DEFAULT_TIMEOUT_SECONDS, HELD_INDICATORS, MAX_CLAIMS,
     MAX_QUESTION_CHARS, MAX_TIMEOUT_SECONDS, MIN_QUOTE_CHARS, REFUSAL_TEXT, CopilotAnswer,
     EnumFact, EvidenceSnapshot, PointerFact, ProviderRequest, ProviderResult, QuantityFact,
-    Refusal, TextFact)
+    Reference, Refusal, TextFact)
 
 _CONTROL = re.compile(r'[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]')
 _ALLOWED_ENVELOPE_KEYS = {'status', 'inference', 'evidence', 'target_reference', 'limitations', 'reason'}
@@ -195,7 +200,8 @@ _FIELD_LABEL = {'rule_code': 'Kode aturan', 'rule_version': 'Versi aturan',
 
 
 def render(claims, snapshot):
-    """Deterministic Indonesian text built only from server-owned fact values."""
+    """Deterministic Indonesian text built only from server-owned fact values. Limitations are returned in a
+    separate field (CopilotAnswer.limitations) and are not repeated in the text."""
     shown = {fact.fact_id: fact for fact in snapshot.facts}
     lines = ['Ringkasan terstruktur dari catatan tersimpan (bukan jawaban bebas dan bukan bukti '
              'kebenaran semantik; penyedia tidak menulis kalimat):']
@@ -217,7 +223,7 @@ def render(claims, snapshot):
                 lines.append(f'- {_FIELD_LABEL[fact.field]}: {_NULL}.')
         else:
             lines.append(f'- {_FIELD_LABEL[fact.field]}: {fact.value if fact.value is not None else _NULL}.')
-    lines.extend(f'Batasan: {text}' for text in snapshot.limitations)
+    lines.append('Tidak dapat disimpulkan dari konteks ini: penyebab, dampak biaya, dampak gizi, atau kondisi sumber saat ini.')
     return '\n'.join(lines)
 
 
@@ -255,9 +261,13 @@ async def _invoke(guard, request, timeout):
     return task.result()
 
 
-def _refuse(refusal, snapshot_id=None, count=0):
-    return CopilotAnswer(status='refused', refusal=refusal, message=REFUSAL_TEXT[refusal], claims=(),
-                         snapshot_id=snapshot_id, invocation_count=count)
+def _refuse(refusal, snapshot=None, count=0):
+    return CopilotAnswer(
+        status='refused', refusal=refusal, message=REFUSAL_TEXT[refusal], claims=(),
+        snapshot_id=snapshot.snapshot_id if snapshot else None, invocation_count=count,
+        recommendation_id=snapshot.recommendation_id if snapshot else None,
+        rule_version=snapshot.rule_version if snapshot else None,
+        limitations=snapshot.limitations if snapshot else ())
 
 
 def _question_ok(question):
@@ -265,36 +275,45 @@ def _question_ok(question):
             and not _CONTROL.search(question))
 
 
-async def answer_for_recommendation(factory, site_id, recommendation_id, question, *, access,
-                                    provider=None, timeout=DEFAULT_TIMEOUT_SECONDS):
-    """Authorize, snapshot, call the provider at most once, verify and render.
+def _references(claims, snapshot):
+    shown = {fact.fact_id: fact for fact in snapshot.facts}
+    references = []
+    for claim in claims:
+        fact = shown[claim.fact_id]
+        label = fact.indicator if fact.kind == 'quantity' else (
+            'target_reference' if fact.kind == 'pointer' else fact.field)
+        references.append(Reference(fact_id=fact.fact_id, claim_type=claim.claim_type, kind=fact.kind,
+                                    field=label, span=getattr(claim, 'span', None)))
+    return tuple(references)
 
-    Authorization is the existing site check inside ``copilot.grounded_context``: ``access=None``
-    and foreign sites raise ``security.Denied`` before any provider call and are not refusals.
-    Malformed identifiers raise ValueError there as well. ``timeout`` is bounded by the contract.
-    Caller cancellation cancels the provider task and then propagates ``CancelledError``.
-    The reader and quantity facts are deliberately not parameters of this public entry point.
+
+def prepare_snapshot(factory, site_id, recommendation_id, *, access, reader=copilot.grounded_context,
+                     fixture_quantity_facts=()):
+    """Synchronous read plus snapshot build. Must run in the thread that owns ``access``.
+
+    Returns ``(snapshot, None)`` or ``(None, Refusal)``. The snapshot is frozen plain data, so it can
+    leave the thread after the session is closed. Denials (``security.Denied``) and malformed
+    identifiers propagate unchanged; they are not refusals.
     """
-    return await _answer(factory, site_id, recommendation_id, question, access=access, provider=provider,
-                         timeout=timeout, reader=copilot.grounded_context, fixture_quantity_facts=())
-
-
-async def _answer(factory, site_id, recommendation_id, question, *, access, provider, timeout, reader,
-                  fixture_quantity_facts):
-    """Internal seam. ``reader`` and ``fixture_quantity_facts`` exist for tests only; the public entry
-    point fixes them to the real grounded-context reader and no quantity facts."""
-    if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
-        raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
     site, recommendation = UUID(str(site_id)), UUID(str(recommendation_id))
     grounded = reader(factory, site, recommendation, access=access)
     try:
-        snapshot = build_snapshot(grounded, site, recommendation, fixture_quantity_facts)
+        return build_snapshot(grounded, site, recommendation, fixture_quantity_facts), None
     except _Refused as refused:
-        return _refuse(refused.refusal)
+        return None, refused.refusal
+
+
+async def _complete(prepared, question, provider, timeout):
+    """Async phase: no database session exists here. Calls the provider at most once."""
+    if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
+        raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
+    snapshot, refusal = prepared
+    if snapshot is None:
+        return _refuse(refusal)
     if not _question_ok(question):
-        return _refuse(Refusal.QUESTION_INVALID, snapshot.snapshot_id)
+        return _refuse(Refusal.QUESTION_INVALID, snapshot)
     if provider is None:
-        return _refuse(Refusal.PROVIDER_NOT_CONFIGURED, snapshot.snapshot_id)
+        return _refuse(Refusal.PROVIDER_NOT_CONFIGURED, snapshot)
     # The provider gets deep copies: it cannot alter the server-held snapshot.
     request = ProviderRequest(snapshot_id=snapshot.snapshot_id, question=question.strip(),
                               facts=tuple(fact.model_copy(deep=True) for fact in snapshot.facts),
@@ -304,6 +323,64 @@ async def _answer(factory, site_id, recommendation_id, question, *, access, prov
         result = await _invoke(guard, request, timeout)
         claims = verify_claims(result, snapshot)
     except _Refused as refused:
-        return _refuse(refused.refusal, snapshot.snapshot_id, guard.invoked)
+        return _refuse(refused.refusal, snapshot, guard.invoked)
     return CopilotAnswer(status='answered', refusal=None, message=render(claims, snapshot), claims=claims,
-                         snapshot_id=snapshot.snapshot_id, invocation_count=guard.invoked)
+                         snapshot_id=snapshot.snapshot_id, invocation_count=guard.invoked,
+                         recommendation_id=snapshot.recommendation_id, rule_version=snapshot.rule_version,
+                         references=_references(claims, snapshot), limitations=snapshot.limitations,
+                         provider_name=getattr(provider, 'name', None))
+
+
+async def answer_for_recommendation(factory, site_id, recommendation_id, question, *, access,
+                                    provider=None, timeout=DEFAULT_TIMEOUT_SECONDS):
+    """Inline variant: the caller already holds ``access`` in the current thread.
+
+    The synchronous read runs on the calling thread, so do not use this from an event loop with a
+    session you cannot block on. The HTTP route uses ``answer_authorized`` instead.
+    Authorization is the existing site check inside ``copilot.grounded_context``. ``access=None`` and
+    foreign sites raise ``security.Denied`` before any provider call and are not refusals.
+    Caller cancellation cancels the provider task and then propagates ``CancelledError``.
+    The reader and quantity facts are deliberately not parameters of this public entry point.
+    """
+    return await _answer(factory, site_id, recommendation_id, question, access=access, provider=provider,
+                         timeout=timeout, reader=copilot.grounded_context, fixture_quantity_facts=())
+
+
+async def _answer(factory, site_id, recommendation_id, question, *, access, provider, timeout, reader,
+                  fixture_quantity_facts):
+    """Internal seam. ``reader`` and ``fixture_quantity_facts`` exist for tests only."""
+    if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
+        raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
+    prepared = prepare_snapshot(factory, site_id, recommendation_id, access=access, reader=reader,
+                                fixture_quantity_facts=fixture_quantity_facts)
+    return await _complete(prepared, question, provider, timeout)
+
+
+async def answer_authorized(factory, open_access, site_id, recommendation_id, question, *, provider=None,
+                            timeout=DEFAULT_TIMEOUT_SECONDS):
+    """Session-owning variant used by the HTTP route.
+
+    ``open_access`` is a zero-argument callable returning the existing ``security.protected(...)`` context
+    manager. It is entered, used and closed entirely inside one worker thread, so the SQLAlchemy session
+    is never shared across threads and no database work runs on the event loop. The provider runs only
+    after that thread has returned and the session is closed.
+    If the caller is cancelled during the read, ``CancelledError`` propagates; the worker thread cannot
+    be interrupted, finishes its read, and closes its own session. No provider call is made.
+    """
+    return await _answer_authorized(factory, open_access, site_id, recommendation_id, question,
+                                    provider=provider, timeout=timeout, reader=copilot.grounded_context)
+
+
+async def _answer_authorized(factory, open_access, site_id, recommendation_id, question, *, provider,
+                             timeout, reader):
+    if not 0 < timeout <= MAX_TIMEOUT_SECONDS:
+        raise ValueError('timeout must be positive and at most %s seconds' % MAX_TIMEOUT_SECONDS)
+    # Validate identifiers before leaving the loop (cheap, no I/O).
+    UUID(str(site_id)), UUID(str(recommendation_id))
+
+    def read_in_owning_thread():
+        with open_access() as access:
+            return prepare_snapshot(factory, site_id, recommendation_id, access=access, reader=reader)
+
+    prepared = await asyncio.to_thread(read_in_owning_thread)
+    return await _complete(prepared, question, provider, timeout)

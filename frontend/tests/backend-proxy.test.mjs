@@ -78,7 +78,8 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
       `/p2/v0.1/recommendations/${target}/grounded-context?site_id=${site}`,
     ];
     for (const url of addedReads) assert.equal((await fetch(origin + url, { headers: jsonHeaders })).status, 200);
-    for (const url of ["/demo/v0.1/evidence", "/demo/v0.1/reviews", "/auth/memberships", "/demo/v0.1/master/references", `/demo/v0.1/reviews/${target}/approval`]) {
+    const copilotPath = `/p2/v0.1/recommendations/${target}/copilot`;
+    for (const url of ["/demo/v0.1/evidence", "/demo/v0.1/reviews", "/auth/memberships", "/demo/v0.1/master/references", `/demo/v0.1/reviews/${target}/approval`, copilotPath]) {
       assert.equal((await fetch(origin + url, { method: "POST", headers: jsonHeaders, body: "{}" })).status, 200);
     }
     // New read routes do not grant arbitrary query keys or namespace/export writes.
@@ -100,9 +101,9 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
     assert.equal((await fetch(origin + path, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 404);
     assert.equal((await fetch(origin + "/demo/v0.1/events", { method: "POST", headers: { origin: 'https://127.0.0.1:5173' }, body: "{}" })).status, 415);
     assert.equal((await fetch(origin + "/demo/v0.1/events", { method: "POST", headers: { "content-type": "application/json", origin: "http://evil.example" }, body: "{}" })).status, 403);
-    assert.equal(received.length, 4 + addedReads.length + 5);
+    // Copilot: only the exact JSON POST forwards; query strings, GET, other paths and methods fail closed.
     assert.ok(received.every(r => (!r.headers.cookie || r.headers.cookie === '__Host-fwi-session=synthetic-test-only') && !r.headers.authorization && !r.headers["proxy-authorization"]));
-    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST"]);
+    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST", "POST"]);
   } finally {
     if (vite) await vite.close();
     backend.closeAllConnections();
@@ -183,6 +184,15 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   assert.equal(probe('/p1/v0.1/receipts?unexpected=1'), 404);
   assert.equal(probe('/p2/v0.1/recommendations/rules?unexpected=1'), 404);
   assert.equal(probe('/p1/v0.1/receipts', 'DELETE'), 405);
+  // T3 Copilot POST: exact UUID path, no query; reads and other paths stay closed.
+  const copilot = `/p2/v0.1/recommendations/${site}/copilot`;
+  assert.equal(probe(copilot, 'POST'), 503);
+  assert.equal(probe(copilot), 404);
+  assert.equal(probe(copilot, 'DELETE'), 405);
+  assert.equal(probe(`${copilot}?site_id=${site}`, 'POST'), 404);
+  assert.equal(probe(`${copilot}?provider=external`, 'POST'), 404);
+  assert.equal(probe('/p2/v0.1/recommendations/not-a-uuid/copilot', 'POST'), 404);
+  assert.equal(probe(`${copilot}/extra`, 'POST'), 404);
   // T3 Stage 2B grounded context: exact GET, UUID path id and only site_id=UUID.
   const grounded = `/p2/v0.1/recommendations/${site}/grounded-context`;
   assert.equal(probe(grounded), 404);

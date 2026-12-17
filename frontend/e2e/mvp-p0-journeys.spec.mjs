@@ -606,7 +606,7 @@ test('M3-02: stage-scoped CSV/JSON downloads invalidate old results and keep sou
     verified, records_unchanged: true }), contentType: 'application/json' });
 });
 
-test('M5 alerts: persisted site history, UTC/status filters and one audited acknowledgement', async ({ page, backend }) => {
+test('M5 alerts: persisted site history, UTC/status filters and one audited acknowledgement', async ({ page, backend }, testInfo) => {
   const api = async (path, data, site) => {
     const session = await (await page.request.get('/auth/session', {headers:{Origin:ORIGIN}})).json();
     const headers = {Origin:ORIGIN, 'x-csrf-token':session.csrf_token};
@@ -648,7 +648,43 @@ test('M5 alerts: persisted site history, UTC/status filters and one audited ackn
   await expect(grounded.getByText(delivery_id)).toBeVisible();
   await expect(grounded.getByText(/dereferenced: false/)).toBeVisible();
   await expect(grounded.getByRole('alert')).toHaveCount(0);
-  await page.getByLabel('Alasan (wajib, tercatat)').fill('Synthetic review');
+  // T3 Copilot (deterministic local baseline): read-only POST, evidence-bound answer, no persistence.
+  const copilot = page.getByRole('region',{name:'Tanya Copilot (mode lokal deterministik)'});
+  await expect(copilot.getByText(/Bukan chatbot AI dan tidak memakai penyedia eksternal/)).toBeVisible();
+  await expect(copilot.getByRole('button',{name:'Tanya',exact:true})).toBeDisabled();
+  const copilotPath = `/p2/v0.1/recommendations/${alert.recommendation_id}/copilot`;
+  const asked = page.waitForResponse(r => r.request().method()==='POST' && r.url().endsWith(copilotPath));
+  await copilot.getByLabel(/Pertanyaan/).fill('Mengapa rekomendasi ini muncul?');
+  await copilot.getByRole('button',{name:'Tanya',exact:true}).click();
+  const answeredResponse = await asked;
+  expect(answeredResponse.status()).toBe(200);
+  expect(answeredResponse.headers()['cache-control']).toBe('no-store');
+  const answeredBody = await answeredResponse.json();
+  expect(answeredBody).toMatchObject({status:'answered',refusal:null,recommendation_id:alert.recommendation_id,rule_version:alert.rule_version,
+    inference:{mode:'deterministic_local',external_provider_status:'provider_not_configured',generated_answer:null,invocation_count:1}});
+  await expect(copilot.getByRole('heading',{name:'Ringkasan bukti terverifikasi'})).toBeFocused();
+  await expect(copilot.getByTestId('copilot-provenance')).toContainText('deterministik lokal');
+  await expect(copilot.getByText('Referensi bukti')).toBeVisible();
+  await expect(copilot.getByText('Batasan',{exact:true})).toBeVisible();
+  await expect(copilot.getByRole('alert')).toHaveCount(0);
+  await testInfo.attach('copilot-desktop-answer', {body: await copilot.screenshot(), contentType: 'image/png'});
+  // Mobile layout: no horizontal overflow with the answer shown.
+  await page.setViewportSize({width:390,height:800});
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1)).toBe(true);
+  await expect(copilot.getByRole('button',{name:'Tanya',exact:true})).toBeVisible();
+  await testInfo.attach('copilot-mobile-answer-390px', {body: await copilot.screenshot(), contentType: 'image/png'});
+  await page.setViewportSize({width:1280,height:720});
+  // Keyboard path: focus the field, type, Tab to the submit control, activate with Enter; the old answer is replaced.
+  await copilot.getByLabel(/Pertanyaan/).focus();
+  await page.keyboard.press('Control+A');
+  await page.keyboard.type('Apa tindakan yang disarankan?');
+  await page.keyboard.press('Tab');
+  await expect(copilot.getByRole('button',{name:'Tanya',exact:true})).toBeFocused();
+  const askedAgain = page.waitForResponse(r => r.request().method()==='POST' && r.url().endsWith(copilotPath));
+  await page.keyboard.press('Enter');
+  expect((await askedAgain).status()).toBe(200);
+  await expect(copilot.getByRole('heading',{name:'Ringkasan bukti terverifikasi'})).toBeFocused();
+  await expect(copilot.getByText(/Rekomendasi .* versi aturan/)).toBeVisible();  await page.getByLabel('Alasan (wajib, tercatat)').fill('Synthetic review');
   await page.getByRole('button',{name:'Catat tindakan'}).click();
   await expect(page.getByRole('status').filter({hasText:/Tinjauan tercatat.*alasan tercatat/})).toBeVisible();
   await expect(choose).toHaveCount(0);

@@ -15,6 +15,8 @@ from sqlalchemy.exc import SQLAlchemyError
 from fwi import __version__
 from fwi.api.routes import auth, demo, health, p1, p2, completion
 from fwi.application import security
+from fwi.application.copilot_baseline import DeterministicBaselineProvider
+from fwi.application.copilot_contract import DEFAULT_TIMEOUT_SECONDS
 from fwi.infrastructure.database.session import (
     create_session_factory,
     database_url_from_environment,
@@ -37,6 +39,9 @@ def create_app() -> FastAPI:
         create_session_factory(database_url) if database_url else None
     )
 
+    # Server-side Copilot configuration. None means no provider; tests may replace these. Never request input.
+    app.state.copilot_provider = DeterministicBaselineProvider()
+    app.state.copilot_timeout = DEFAULT_TIMEOUT_SECONDS
     app.include_router(health.router)
     app.include_router(auth.router)
     app.include_router(demo.router)

@@ -806,6 +806,121 @@ export async function readGroundedContext(recommendationId: string, siteId: stri
     `?site_id=${encodeURIComponent(siteId)}`,
   value => parseGroundedContext(value, recommendationId, siteId, expected), signal);
 }
+/** Copilot (deterministic local baseline). The server decides mode, provider and timeout; none is sent. */
+export const COPILOT_REFUSALS = ['insufficient_evidence', 'provider_not_configured', 'ineligible_evidence',
+  'question_invalid', 'provider_timeout', 'provider_cancelled', 'provider_error', 'output_invalid',
+  'snapshot_mismatch', 'unknown_fact', 'claim_unsupported', 'citation_invalid', 'quantity_mismatch',
+  'held_indicator', 'invocation_limit'] as const;
+export type CopilotEvidence = { fact_id: string; claim_type: string; kind: 'text' | 'enum' | 'pointer' | 'quantity';
+  field: string; span: string | null };
+export type CopilotAnswer = {
+  status: 'answered' | 'refused'; refusal: (typeof COPILOT_REFUSALS)[number] | null; message: string;
+  recommendation_id: string | null; rule_version: string | null; snapshot_id: string | null;
+  evidence: CopilotEvidence[]; limitations: string[];
+  inference: { mode: 'deterministic_local' | 'none'; provider: string | null;
+    external_provider_status: 'provider_not_configured'; generated_answer: null; invocation_count: 0 | 1 };
+};
+export type CopilotExpected = { rule_version: string };
+export const COPILOT_QUESTION_MAX = 500;
+// Refusals decided before any snapshot exists (no recommendation identity can be reported).
+const COPILOT_PRE_SNAPSHOT = ['insufficient_evidence', 'ineligible_evidence'];
+// Refusals decided before the provider is called (invocation_count must be 0).
+const COPILOT_NO_PROVIDER_CALL = ['insufficient_evidence', 'ineligible_evidence', 'question_invalid', 'provider_not_configured'];
+const ENUM_FIELDS = ['rule_code', 'rule_version', 'coverage', 'state', 'recorded_at'];
+// claim type -> permitted fact kind, fields and fact-id prefix (mirrors the server's claim/fact compatibility).
+const COPILOT_CLAIMS: Record<string, { kind: string; fields: string[] | null; prefix: string; span: boolean }> = {
+  state_statement: { kind: 'enum', fields: ['state'], prefix: 'E', span: false },
+  coverage_statement: { kind: 'enum', fields: ['coverage'], prefix: 'E', span: false },
+  rule_statement: { kind: 'enum', fields: ['rule_code', 'rule_version'], prefix: 'E', span: false },
+  target_pointer_statement: { kind: 'pointer', fields: ['target_reference'], prefix: 'P', span: false },
+  stored_text_quote: { kind: 'text', fields: ['detected_issue', 'recommended_action'], prefix: 'T', span: true },
+  quantity_statement: { kind: 'quantity', fields: null, prefix: 'Q', span: false },
+  not_available_statement: { kind: 'enum|quantity', fields: null, prefix: 'E|Q', span: false },
+};
+function parseCopilotEvidence(item: unknown): CopilotEvidence {
+  const entry = recordOf(item);
+  const kind = entry.kind;
+  requireValue(kind === 'text' || kind === 'enum' || kind === 'pointer' || kind === 'quantity');
+  const evidence: CopilotEvidence = { fact_id: stringField(entry, 'fact_id'), claim_type: stringField(entry, 'claim_type'),
+    kind, field: stringField(entry, 'field'), span: optionalString(entry, 'span') };
+  const shape = COPILOT_CLAIMS[evidence.claim_type];
+  requireValue(shape !== undefined && Object.hasOwn(COPILOT_CLAIMS, evidence.claim_type));
+  requireValue(shape.kind.split('|').includes(kind));
+  requireValue(new RegExp(`^(?:${shape.prefix})[1-9][0-9]?$`).test(evidence.fact_id));
+  requireValue(evidence.fact_id[0] === { text: 'T', enum: 'E', pointer: 'P', quantity: 'Q' }[kind]);
+  if (shape.fields) requireValue(shape.fields.includes(evidence.field));
+  if (evidence.claim_type === 'not_available_statement' && kind === 'enum') requireValue(ENUM_FIELDS.includes(evidence.field));
+  // A verbatim quote is the only claim that carries text, and it must carry some.
+  requireValue(shape.span ? evidence.span !== null && evidence.span.length > 0 && evidence.span.length <= 300
+    : evidence.span === null);
+  return evidence;
+}
+function parseCopilot(value: unknown, recommendationId: string, expected?: CopilotExpected): CopilotAnswer {
+  const record = recordOf(value);
+  const status = record.status;
+  requireValue(status === 'answered' || status === 'refused');
+  const refusal = record.refusal;
+  requireValue(refusal === null || (COPILOT_REFUSALS as readonly unknown[]).includes(refusal));
+  requireValue((status === 'answered') === (refusal === null));
+  const message = record.message;
+  requireValue(typeof message === 'string' && message.length > 0 && message.length <= 8000);
+  const limitations = record.limitations;
+  requireValue(Array.isArray(limitations) && limitations.length <= 20 &&
+    limitations.every(item => typeof item === 'string' && item.length <= 500));
+  const rawEvidence = record.evidence;
+  requireValue(Array.isArray(rawEvidence) && rawEvidence.length <= 8);
+  const evidence = rawEvidence.map(parseCopilotEvidence);
+  requireValue(new Set(evidence.map(item => item.fact_id)).size === evidence.length);  // one claim per fact
+  const inference = recordOf(record.inference);
+  const mode = inference.mode;
+  requireValue(mode === 'deterministic_local' || mode === 'none');
+  requireValue(inference.external_provider_status === 'provider_not_configured' && inference.generated_answer === null);
+  const count = inference.invocation_count;
+  requireValue(count === 0 || count === 1);
+  const provider = optionalString(inference, 'provider');
+  const recommendation = record.recommendation_id === null ? null : uuidField(record, 'recommendation_id');
+  const ruleVersion = optionalString(record, 'rule_version');
+  const snapshotId = optionalString(record, 'snapshot_id');
+  requireValue(snapshotId === null || /^S-[0-9a-f]{20}$/.test(snapshotId));
+  const code = refusal as string | null;
+  // Mode, provider identity and invocation count must agree with each other and with the outcome.
+  if (mode === 'none') {
+    requireValue(provider === null && count === 0 && status === 'refused' && code !== null &&
+      COPILOT_NO_PROVIDER_CALL.includes(code));
+  } else {
+    requireValue(provider !== null && provider.length > 0 && code !== 'provider_not_configured');
+  }
+  const calledProvider = status === 'answered' || !COPILOT_NO_PROVIDER_CALL.includes(code!);
+  requireValue((count === 1) === calledProvider);
+  if (code !== null && COPILOT_PRE_SNAPSHOT.includes(code)) {
+    requireValue(recommendation === null && ruleVersion === null && snapshotId === null && evidence.length === 0 &&
+      limitations.length === 0);
+  } else {
+    // Answered, or refused after the snapshot was built: the identity must be the selected recommendation's.
+    requireValue(recommendation === recommendationId && snapshotId !== null && ruleVersion !== null);
+    if (expected) requireValue(ruleVersion === expected.rule_version);
+    requireValue(status === 'answered' ? evidence.length > 0 : evidence.length === 0);
+  }
+  return { status, refusal: refusal as CopilotAnswer['refusal'], message, recommendation_id: recommendation,
+    rule_version: ruleVersion, snapshot_id: snapshotId, evidence, limitations: limitations as string[],
+    inference: { mode, provider, external_provider_status: 'provider_not_configured', generated_answer: null,
+      invocation_count: count } };
+}/** Read-only POST (needs the session CSRF token, writes nothing, never retried). */
+export async function askCopilot(recommendationId: string, siteId: string, question: string,
+                                 signal?: AbortSignal, expected?: CopilotExpected): Promise<CopilotAnswer> {
+  requireValue(isUUID(recommendationId) && isUUID(siteId));
+  requireValue(typeof question === 'string' && question.trim().length > 0 && question.length <= COPILOT_QUESTION_MAX);
+  const auth = authSnapshot();
+  assertCurrent(auth);
+  requireValue(auth.site === siteId);
+  const { response, value } = await protectedJson(
+    `/p2/v0.1/recommendations/${encodeURIComponent(recommendationId)}/copilot`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ site_id: siteId, question }) }, signal);
+  assertCurrent(auth);
+  if (!response.ok) throw new Error(STATUS_DETAIL[response.status] ?? `HTTP ${response.status}; jawaban tidak ditampilkan.`);
+  return parseCopilot(value, recommendationId, expected);
+}
 export function readAlertRules(signal?: AbortSignal): Promise<AlertRule[]> {
   return readJson('/p2/v0.1/recommendations/rules', parseAlertRules, signal);
 }
