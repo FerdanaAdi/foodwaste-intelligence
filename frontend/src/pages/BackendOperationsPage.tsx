@@ -283,7 +283,7 @@ function KpiCatalogueSection() {
     {loading && <LoadingState label="Memuat katalog…" />}
     {!loading && error && <ServiceUnavailableState detail={error} onRetry={() => window.location.reload()} />}
     {!loading && !error && entries?.length === 0 && <EmptyState title="Katalog kosong" description="Registry belum di-seed pada database uji; tidak ada KPI dianggap siap." />}
-    {!loading && !error && entries && entries.length > 0 && <table className="w-full text-sm">
+    {!loading && !error && entries && entries.length > 0 && <div className="overflow-x-auto"><table className="w-full text-sm">
       <caption className="sr-only">Katalog KPI: kode, status desain, dan prasyarat</caption>
       <thead><tr><th scope="col" className="text-left">Kode</th><th scope="col" className="text-left">Status desain</th><th scope="col" className="text-left">Sumber</th><th scope="col" className="text-left">Aksi</th></tr></thead>
       <tbody>{entries.map(entry => <tr key={entry.kpi_code} className="border-t border-slate-200">
@@ -292,11 +292,11 @@ function KpiCatalogueSection() {
           ? <span className="rounded bg-red-100 px-2 py-1 font-semibold text-red-900">HELD — dihitung dinonaktifkan</span>
           : entry.design_status === "design_pass" ? <span className="rounded bg-sky-100 px-2 py-1 text-sky-900">lulus desain rumus; belum tervalidasi operasional</span>
           : <span className="rounded bg-slate-100 px-2 py-1 text-slate-700">conditional</span>}</td>
-        <td className="py-2 text-xs">{entry.source_doc_revision}</td>
+        <td className="py-2 text-xs break-all">{entry.source_doc_revision}</td>
         <td className="py-2"><button type="button" disabled={previewBusy} className="rounded border px-2 py-1 text-xs disabled:opacity-50"
           onClick={() => { void requestPreview(entry.kpi_code); }}>Minta status preview</button></td>
       </tr>)}</tbody>
-    </table>}
+    </table></div>}
     {previewBusy && <LoadingState label="Meminta status preview…" />}
     {preview && <div role="status" className="rounded border border-slate-300 bg-slate-50 p-3 text-sm">
       <p><span className="font-mono">{preview.kpi_code}</span> · status: <strong>{preview.status}</strong></p>
