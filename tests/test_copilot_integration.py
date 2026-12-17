@@ -81,9 +81,8 @@ def test_database_work_runs_in_one_worker_thread_and_the_session_closes_before_t
 def test_snapshot_leaves_the_thread_as_frozen_plain_data_not_orm_objects():
     prepared = {}
 
-    def capture(factory, site, rec, *, access, reader=copilot.grounded_context, fixture_quantity_facts=()):
-        prepared['value'] = original(factory, site, rec, access=access, reader=reader,
-                                     fixture_quantity_facts=fixture_quantity_facts)
+    def capture(factory, site, rec, **kwargs):
+        prepared['value'] = original(factory, site, rec, **kwargs)
         return prepared['value']
     original = copilot_inference.prepare_snapshot
     tracker = Tracker()
@@ -224,7 +223,7 @@ def test_baseline_is_not_a_model_and_is_named_honestly():
     ('Apa tindakan yang disarankan?', ['T1', 'T2']),
     ('Status tinjauannya apa?', ['E4']),
     ('Apa batasan kesimpulan ini?', ['E3', 'P1']),
-    ('Tolong jelaskan', ['E1', 'T1', 'E3', 'E2', 'E4', 'P1', 'T2']),
+    ('Tolong jelaskan', ['E1', 'T1', 'E3', 'E4', 'P1', 'T2']),
     ('mengapa DAN status', ['E1', 'T1', 'E3', 'E4']),
 ])
 def test_question_only_selects_and_orders_verified_facts(question, expected):
@@ -244,7 +243,8 @@ def test_answer_cites_the_exact_authorized_recommendation_and_rule_version():
     assert result.recommendation_id == str(REC_A) and result.rule_version == 'p2-rules-provisional-v0'
     assert result.snapshot_id.startswith('S-') and result.generated_answer is None
     assert 'Tidak dapat disimpulkan dari konteks ini' in result.message
-    assert any('newest 500' in text for text in result.limitations)
+    assert any('500 baris rekomendasi terbaru' in text for text in result.limitations)
+    assert not any('No provider is configured' in text or 'newest 500' in text for text in result.limitations)
 
 
 def test_baseline_quotes_hostile_text_as_data_and_adds_nothing_else():

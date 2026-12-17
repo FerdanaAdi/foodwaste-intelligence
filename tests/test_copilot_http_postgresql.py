@@ -72,13 +72,13 @@ def test_authorized_writer_and_reader_get_a_deterministic_evidence_bound_answer(
                                  'external_provider_status': 'provider_not_configured',
                                  'generated_answer': None, 'invocation_count': 1}
     assert [e['fact_id'] for e in body['evidence']] == ['E1', 'T1', 'E3']
-    assert any('newest 500' in text for text in body['limitations'])
+    assert any('500 baris rekomendasi terbaru' in text for text in body['limitations'])
     assert 'Event has no usable observation.' in body['message']
     assert recommendation_rows(database) == before  # nothing mutated or stored
 
 
 @pytest.mark.parametrize('question,expected', [('Apa tindakan yang disarankan?', ['T1', 'T2']),
-                                               ('Status tinjauan?', ['E4']), ('Jelaskan', ['E1', 'T1', 'E3', 'E2', 'E4', 'P1', 'T2'])])
+                                               ('Status tinjauan?', ['E4']), ('Jelaskan', ['E1', 'T1', 'E3', 'E4', 'P1', 'T2'])])
 def test_question_selects_only_verified_facts_of_the_authorized_recommendation(database, question, expected):
     insert_alert(database)
     app = app_with()

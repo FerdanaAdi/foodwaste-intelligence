@@ -14,7 +14,8 @@ export const test = base.extend({
     const passwords = Object.fromEntries(['site_a_writer', 'site_a_reader', 'site_b_writer'].map(name => [name, randomBytes(32).toString('hex')]));
     const credentials = Object.fromEntries(Object.entries(passwords).map(([name, value]) => ['FWI_BROWSER_' + name.toUpperCase(), value]));
     const child = spawn('python', ['-u', '../scripts/browser_e2e_harness.py', 'serve'], {
-      stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, ...credentials, ...(testInfo.title.startsWith('P0 completion:') ? {FWI_BROWSER_MASTER_HISTORY:'1'} : {}) },
+      stdio: ['pipe', 'pipe', 'inherit'], env: { ...process.env, ...credentials, ...(testInfo.title.startsWith('P0 completion:') ? {FWI_BROWSER_MASTER_HISTORY:'1'} : {}),
+        ...(testInfo.title.startsWith('DEMO scenario:') ? {FWI_DEMO_SCENARIO:'1'} : {}) },
     });
     const queue = [], readers = [];
     let exitError;

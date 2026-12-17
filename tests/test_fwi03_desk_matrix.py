@@ -7,22 +7,21 @@ Source of truth (verbatim transcription, not re-invented):
   Extraction: document.xml table 43, 2026-11-09 (unmodified text; note the
   source uses ASCII comma decimals and × for multiplication).
 
-Honest status vocabulary (PRD v0.3 §14.3; reconciled with the Codex preflight
-finding that the previous AUTOMATED count overstated coverage):
-  PASS     — the full original scenario (formula AND preconditions) is proven
-             by an executable test. None qualify: the P0 PRD forbids a KPI
-             engine, so no desk formula is computed anywhere in the app.
-  PARTIAL  — a related app-level invariant or guardrail is automated (evidence
-             path below), but the scenario's own formula/inputs (lot traces,
-             yield mappings, served-meal denominators, schedules) are not
-             modeled in P0. A related invariant is NOT full verification.
-  N/A      — the scenario is outside P0 scope entirely (feature/model absent
-             by accepted scope decision); reason stated per row. T30's empty-
-             DQ test does NOT prove scale-check scheduling and stays N/A.
-
+Disposition vocabulary (identical to docs/testing/FWI-03-desk-regression.md, the maintained record):
+  PASS GUARD      - a related protective guard is proven by an executable test (e.g. no numeric result,
+                    BLOCK on mixed basis). The scenario's own KPI formula is still not implemented, so this is
+                    NOT a full scenario PASS.
+  PARTIAL         - a related invariant is automated; the scenario's formula/inputs are not modeled.
+  BLOCKED         - the product deliberately blocks the scenario (no approved conversion/cost/held KPI).
+  NOT IMPLEMENTED - the model or calculation is absent; nothing is inferred from absent records.
+There is no full PASS: the P0 scope has no KPI engine. Statuses here must equal the document row for row
+(test_matrix_agrees_with_the_maintained_desk_regression_document); changing one without the other fails CI.
 No methodological expectation is modified; OP-08, FI-02 and NI-03 stay HELD.
 """
 
+import re
+from collections import Counter
+from pathlib import Path
 import pytest
 
 from fwi.application.dataquality import DataQualityFilters, build_data_quality_view
@@ -62,43 +61,44 @@ SCENARIO_TABLE = [
     ("T30", "No scale checks due this period", "No active scale-check event has due_at within period", "N/A", "N/A", "DQ-04 is not 100%; no denominator events."),
 ]
 
-# Per-scenario status and evidence path. Statuses: PARTIAL / N/A only (PASS
-# would require the scenario's own formula to be computed and proven; the P0
-# app computes none of them by accepted scope).
+# Per-scenario disposition (status must equal the maintained document) and the reason in short form.
+STATUSES = ('PASS GUARD', 'PARTIAL', 'BLOCKED', 'NOT IMPLEMENTED')
 MATRIX = {
-    "T01": ("N/A", "reject/inspected ratio; receiving KPI not modeled in P0 (PRD §13: no KPI engine)"),
-    "T02": ("N/A", "needs lot/inventory traces; inventory is OUT of P0 scope"),
-    "T03": ("N/A", "edible-loss ratio; denominator model absent in P0"),
-    "T04": ("N/A", "inedible/trim share; trim classification not modeled in P0"),
-    "T05": ("N/A", "yield factor needs recipe/batch boundary; batch linkage is P1 (EVT-006)"),
-    "T06": ("N/A", "raw-equivalent conversion needs approved yield mapping; MEA-006 forbids it"),
-    "T07": ("N/A", "production overrun vs plan; no plan data model in P0"),
-    "T08": ("N/A", "surplus ratio; served-available denominator not modeled"),
-    "T09": ("N/A", "plate waste ratio; served-mass denominator not modeled"),
-    "T10": ("N/A", "g/meal ratio; meal count model absent in P0"),
-    "T11": ("N/A", "material value; FI computations are P2 and never in P0 output"),
-    "T12": ("N/A", "energy conversion; nutrition math absent and HELD-adjacent"),
-    "T13": ("N/A", "failed batch ratio; batch linkage is P1"),
-    "T14": ("N/A", "mass balance closure; no boundary/accounting model in P0"),
-    "T15": ("PARTIAL", "invariant automated: duplicate identity rejected (DB unique PK; tests/test_ledger_postgresql.py) and DQ counts never multiply; the 50% duplicate-rate FORMULA is not computed (no such DQ metric in P0)"),
-    "T16": ("PARTIAL", "invariant automated: missing ≠ zero and unmeasured events counted separately (tests/test_dq_live_postgresql.py); the scheduled-opportunities coverage FORMULA is not computed (no scheduling model)"),
-    "T17": ("N/A", "no ratio engine exists to divide by zero; absence is by accepted scope, not a testable P0 behavior"),
-    "T18": ("PARTIAL", "guardrail automated: rows keep per-row mass_basis and no cross-basis sum/ratio column exists (tests/test_export_postgresql.py + matrix guardrail test); the BLOCK outcome is achieved by absence of a ratio engine, not by a ratio module"),
-    "T19": ("PARTIAL", "invariant automated: one event stays one with repeated observations (tests/test_dq_live_postgresql.py::test_one_event_two_measurements_counts_1_and_2); disposition transfer itself is P1"),
-    "T20": ("N/A", "BDD nutrient math; no nutrient engine and never in P0 output"),
-    "T21": ("N/A", "FI cost pools are P2; no cost model exists"),
-    "T22": ("N/A", "batch-specific yield; MEA-006 forbids borrowing conversions"),
-    "T23": ("N/A", "DQ-04 due-event compliance; no check-scheduling model in P0"),
-    "T24": ("N/A", "inventory residual is descriptive; no inventory model in P0"),
-    "T25": ("PARTIAL", "guardrail automated: unknown stays unknown — DQ/UI report 'belum dinilai', never 0 issues (DQ-003/DQ-008; matrix guardrail test)"),
-    "T26": ("PARTIAL", "guardrail automated: at_risk_surplus is never actual discard — separate event_type, no discard aggregation in DQ/export (DR-10, AC-08); the 8% surplus FORMULA is not computed"),
-    "T27": ("N/A", "process balance with documented additions; no boundary model in P0"),
-    "T28": ("PARTIAL", "guardrail automated: unknown loss never plugged as waste — missing/unknown statuses distinct, unmeasured events reported separately (matrix guardrail test)"),
-    "T29": ("PARTIAL", "guardrail automated: no cross-component conversion — export/DQ keep original basis/unit per row (MEA-006; matrix guardrail test); component-level yield allocation is not modeled"),
-    "T30": ("N/A", "no scale-check scheduling model exists in P0; the empty-scope DQ test does NOT prove this scenario (per Codex preflight)"),
+    "T01": ("NOT IMPLEMENTED", "receiving rejection numerator/denominator calculator absent"),
+    "T02": ("NOT IMPLEMENTED", "inventory-period denominator policy remains provisional"),
+    "T03": ("NOT IMPLEMENTED", "no approved edible-loss numerator/denominator API"),
+    "T04": ("NOT IMPLEMENTED", "separate trim fractions/denominator not implemented"),
+    "T05": ("BLOCKED", "same-basis-only contract blocks cross-basis yield (test_p1_domain)"),
+    "T06": ("BLOCKED", "no authorized raw-equivalent conversion"),
+    "T07": ("NOT IMPLEMENTED", "no production-overrun calculation with an accepted plan scope"),
+    "T08": ("NOT IMPLEMENTED", "no surplus-ratio denominator"),
+    "T09": ("NOT IMPLEMENTED", "no approved plate-waste denominator/sampling implementation"),
+    "T10": ("NOT IMPLEMENTED", "no sampled-denominator extrapolation"),
+    "T11": ("BLOCKED", "cost_valuation always blocks until cost ownership/source/allocation is approved"),
+    "T12": ("NOT IMPLEMENTED", "no nutrient/recipe-composition mapping"),
+    "T13": ("NOT IMPLEMENTED", "failed-batch subset and denominator contract absent"),
+    "T14": ("NOT IMPLEMENTED", "no complete-boundary balance calculator; no zero residual inferred"),
+    "T15": ("NOT IMPLEMENTED", "identity constraints exist; confirmed-duplicate review rate does not"),
+    "T16": ("PARTIAL", "missing is not measured-zero guard automated; scheduled-opportunity coverage absent"),
+    "T17": ("PASS GUARD", "five over zero has no numeric result (test_fwi03_desk_guards)"),
+    "T18": ("PASS GUARD", "raw over cooked is blocked, no conversion (test_fwi03_desk_guards)"),
+    "T19": ("PARTIAL", "one event stays one with a disposition link; transfer accounting not modeled"),
+    "T20": ("NOT IMPLEMENTED", "no nutrient/BDD conversion"),
+    "T21": ("BLOCKED", "FI-02 HELD; valuations blocked; held KPI never numeric"),
+    "T22": ("BLOCKED", "no accepted raw-equivalent mapping; no borrowed yield"),
+    "T23": ("NOT IMPLEMENTED", "due-check scheduling and compliance reducer absent"),
+    "T24": ("NOT IMPLEMENTED", "no accepted complete inventory-profile balance"),
+    "T25": ("NOT IMPLEMENTED", "complete-boundary/outflow metadata absent; related guards do not prove it"),
+    "T26": ("PARTIAL", "at-risk events and dispositions stay distinct; surplus-ratio formula absent"),
+    "T27": ("NOT IMPLEMENTED", "no process-addition/evaporation boundary model"),
+    "T28": ("NOT IMPLEMENTED", "unknown-vapor boundary contract/calculator absent"),
+    "T29": ("BLOCKED", "no approved component/recipe allocation; mixed-dish conversion unavailable"),
+    "T30": ("NOT IMPLEMENTED", "scheduling denominator and DQ-04 reducer absent; empty-scope DQ does not prove it"),
 }
-
-
+EXPECTED_COUNTS = {'PASS GUARD': 2, 'PARTIAL': 3, 'BLOCKED': 6, 'NOT IMPLEMENTED': 19}
+DOCUMENT = Path(__file__).resolve().parents[1] / 'docs' / 'testing' / 'FWI-03-desk-regression.md'
+TESTS_DIR = Path(__file__).resolve().parent
+SRC_DIR = TESTS_DIR.parent / 'src' / 'fwi'
 def _event(event_id, **changes):
     from datetime import datetime, timezone
     row = dict(event_id=event_id, organization_id='11111111-1111-4111-8111-111111111111',
@@ -121,30 +121,77 @@ def _measurement(measurement_id, event_id, status='observed', basis='cooked', **
     return row
 
 
+def _document_rows():
+    """Rows of the maintained document: {id: (status, full_row_text)}. Parsed, never copied."""
+    rows = {}
+    for line in DOCUMENT.read_text(encoding='utf-8').splitlines():
+        match = re.match(r'^\| (T\d\d) \|(.*)\|\s*$', line)
+        if match:
+            cells = [cell.strip() for cell in line.strip().strip('|').split('|')]
+            assert match.group(1) not in rows, f'duplicate document row {match.group(1)}'
+            rows[match.group(1)] = (cells[3], line)
+    return rows
+
+
 def test_matrix_covers_all_thirty_scenarios_with_honest_status():
     assert len(SCENARIO_TABLE) == 30
     assert {row[0] for row in SCENARIO_TABLE} == set(MATRIX) == {f'T{i:02d}' for i in range(1, 31)}
-    for scenario_id, (status, _evidence) in MATRIX.items():
-        assert status in ('PASS', 'PARTIAL', 'NOT RUN', 'N/A')
-    # Honest totals: PASS 0 (no KPI engine), NOT RUN 0; PARTIAL = invariant/
-    # guardrail automated only; everything else out of P0 scope with a reason.
-    counts = {}
-    for status, _evidence in MATRIX.values():
-        counts[status] = counts.get(status, 0) + 1
-    assert counts == {'PARTIAL': 8, 'N/A': 22}
-    assert MATRIX['T30'][0] == 'N/A'  # empty-DQ test must not claim this scenario
+    for scenario_id, (status, reason) in MATRIX.items():
+        assert status in STATUSES and reason
+    assert dict(Counter(status for status, _ in MATRIX.values())) == EXPECTED_COUNTS
+    # No scenario is a full PASS; blocked and not-implemented scenarios never read as passing.
+    assert 'PASS' not in {status for status, _ in MATRIX.values()}
+    assert all(MATRIX[i][0] == 'BLOCKED' for i in ('T05', 'T06', 'T11', 'T21', 'T22', 'T29'))
+    assert MATRIX['T30'][0] == 'NOT IMPLEMENTED'  # empty-DQ test must not claim this scenario
 
+
+def test_matrix_agrees_with_the_maintained_desk_regression_document():
+    """The document is the maintained record; this test fails whenever either side changes alone."""
+    rows = _document_rows()
+    assert set(rows) == set(MATRIX), 'document and test must list exactly T01-T30'
+    for scenario_id, (document_status, _line) in rows.items():
+        assert document_status in STATUSES, f'{scenario_id}: unknown disposition {document_status!r}'
+        assert document_status == MATRIX[scenario_id][0], (
+            f'{scenario_id}: document says {document_status}, test matrix says {MATRIX[scenario_id][0]}')
+    derived = dict(Counter(status for status, _ in rows.values()))
+    text = DOCUMENT.read_text(encoding='utf-8')
+    summary = re.search(r'Coverage disposition: \*\*(.+?)\*\*', text)
+    assert summary, 'document must keep its "Coverage disposition" summary line'
+    stated = {name: int(count) for count, name in re.findall(r'(\d+)\s*(PASS GUARD|PARTIAL|BLOCKED|NOT IMPLEMENTED)', summary.group(1))}
+    assert stated == derived == EXPECTED_COUNTS, f'summary {stated} vs rows {derived}'
+    assert re.search(r'not\s*30\s*passing implementation tests', text)  # the document must not overclaim
+
+
+def test_document_evidence_references_resolve_to_real_test_or_source_functions():
+    """Every `file.py::function` cited in a row exists, and guard/partial rows cite at least one."""
+    for scenario_id, (status, line) in _document_rows().items():
+        refs = re.findall(r'([A-Za-z0-9_/]+\.py)::([A-Za-z0-9_]+)', line)
+        for name, function in refs:
+            name = name.removeprefix('tests/')
+            candidates = [TESTS_DIR / name, SRC_DIR / name, SRC_DIR / 'application' / name]
+            path = next((c for c in candidates if c.is_file()), None)
+            assert path is not None, f'{scenario_id}: {name} not found'
+            assert re.search(rf'def {function}\b', path.read_text(encoding='utf-8')), f'{scenario_id}: {name}::{function} missing'
+        if status in ('PASS GUARD', 'PARTIAL'):
+            assert refs, f'{scenario_id}: a {status} row must cite an executable test'
+
+
+def test_blocked_and_not_implemented_rows_never_claim_a_passing_scenario():
+    for scenario_id, (status, line) in _document_rows().items():
+        if status in ('BLOCKED', 'NOT IMPLEMENTED'):
+            evidence = [cell.strip() for cell in line.strip().strip('|').split('|')][4]
+            assert not re.match(r'(?i)pass', evidence), f'{scenario_id}: {status} row reads as passing'
 
 @pytest.mark.parametrize('scenario_id,kase,input_hypothetis,aturan,hasil,catatan', SCENARIO_TABLE)
 def test_scenario_verbatim_source_preserved(scenario_id, kase, input_hypothetis, aturan, hasil, catatan):
     """Every embedded row matches its verbatim transcription; nothing invented."""
     status, evidence = MATRIX[scenario_id]
-    assert status in ('PASS', 'PARTIAL', 'NOT RUN', 'N/A')
+    assert status in STATUSES
     assert evidence  # every row carries a reason/evidence path
 
 
 def test_guardrail_no_ratio_or_mass_aggregation_anywhere_in_outputs():
-    """T17/T18/T24/T25/T26/T28/T29 guardrails: count-only DQ, per-row export."""
+    """Related guardrails (T17/T18/T26 and others): count-only DQ, per-row export. They are not full scenarios."""
     events = [_event('33333333-3333-4333-8333-333333333301'),
               _event('33333333-3333-4333-8333-333333333302', event_type='actual_loss_discard')]
     measurements = [_measurement('44444444-4444-4444-8444-444444444401', events[0]['event_id'], basis='cooked'),
@@ -183,7 +230,7 @@ def test_guardrail_held_kpis_never_appear_as_output():
 
 
 def test_guardrail_unknown_and_incomplete_boundary_stay_blocked_not_zero():
-    """T25/T28: unknown outflow is never inferred as zero or waste."""
+    """Related guard for T25/T28 (both NOT IMPLEMENTED): unknown is never imputed as zero or waste."""
     events = [_event('33333333-3333-4333-8333-333333333301')]
     view = build_data_quality_view(events, [], DataQualityFilters())
     assert view.summary.unmeasured_event_count == 1  # reported, not imputed 0 kg

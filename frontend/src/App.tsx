@@ -22,6 +22,7 @@ import BackendOperationsPage from "./pages/BackendOperationsPage";
 import BackendProductionPage from "./pages/BackendProductionPage";
 import BackendDistributionPage from "./pages/BackendDistributionPage";
 import BackendInsightsPage from "./pages/BackendInsightsPage";
+import BackendStartPage from "./pages/BackendStartPage";
 import BackendAuthBoundary from "./components/layout/BackendAuthBoundary";
 import { DataQualityDashboard } from "./components/dataquality/DataQualityDashboard";
 import { dqFixtures } from "./data/dataquality/fixtures";
@@ -37,6 +38,7 @@ export default function App() {
       <Routes>
         <Route element={<AppLayout />}>
           <Route element={<BackendAuthBoundary />}>
+            <Route path="/backend-start" element={<BackendStartPage />} />
             <Route path="/backend-demo" element={<BackendEventDetailPage />} />
             <Route path="/backend-demo/ledger" element={<BackendLedgerPage />} />
             <Route path="/backend-demo/data-quality" element={<BackendDataQualityPage />} />
