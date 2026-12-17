@@ -41,6 +41,11 @@ This maps source desk cases to **actual product capability**, not just to the ex
 
 Coverage disposition: **2 PASS GUARD,3 PARTIAL,6 BLOCKED,19 NOT IMPLEMENTED**. All30 source cases mapped; this is not30 passing implementation tests. No full FWI-03, M6, field or production acceptance is claimed. Final integrator must map any later accepted features and preserve this distinction. OP-08/FI-02/NI-03 remain HELD.
 
+## Maintenance and vocabulary
+- `tests/test_fwi03_desk_matrix.py::test_matrix_agrees_with_the_maintained_desk_regression_document` parses this table and fails CI when a row, a status or the summary line above disagrees with the test matrix, when an evidence reference (`file.py::function`) no longer resolves, or when a PASS GUARD/PARTIAL row cites no executable test. Change this document and the test matrix together, deliberately.
+- The four dispositions are this record's vocabulary. PASS GUARD is a protective guard only, never a full scenario PASS; no scenario is a full PASS because the prototype has no KPI engine. Mapping to the PRD's PASS/FAIL/NOT TESTED/NOT APPLICABLE terms is a methodology decision that has not been taken, so none is implied.
+- BLOCKED and NOT IMPLEMENTED scenarios are not passing and must not be reported as passing. OP-08, FI-02 and NI-03 stay HELD; no KPI formula is added by this record.
+
 ## FWI-09A-F01 protective boundary
 
 - `migrations/env.py` denies ordinary Alembic downgrade before `run_migrations`; no existing revision/history/auth_0007 is rewritten. Pinned Alembic1.20.1 command callback classification is covered by actual command.downgrade tests. Offline downgrade is denied; no environment string or ordinary CLI flag grants permission. This is a controlled migration-execution safety boundary, not protection against a database owner intentionally issuing raw SQL or executing arbitrary trusted Python.

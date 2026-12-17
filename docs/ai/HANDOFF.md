@@ -4,6 +4,7 @@
 - Added: reproducible demonstration scenario (`demo_scenario.py`, `FWI_DEMO_SCENARIO=1` in the harness), start page `/backend-start`, `docs/demo/FWI-FINAL-DEMO.md`, Chromium journey `final-demo.spec.mjs`.
 - Added: `statement_timeout = 30s` next to the 5 s `lock_timeout` for every protected transaction.
 - Not done / deferred: automated accessibility scan (no dependency added), static-demo build and Scenario Lab integration (separate unmerged branches, provenance not established), live provider, methodology document retrieval, KPI values (OP-08, FI-02, NI-03 stay HELD), service (meal) quantities in Copilot.
+- FWI-03 desk regression: the maintained record `docs/testing/FWI-03-desk-regression.md` states 2 PASS GUARD, 3 PARTIAL, 6 BLOCKED, 19 NOT IMPLEMENTED (30 source cases, no full scenario PASS). `tests/test_fwi03_desk_matrix.py` now parses that document and fails CI on any disagreement; it replaces the older 8 PARTIAL / 22 N/A assertion. No blocked or not-implemented scenario was converted to passing; no KPI formula was added; OP-08, FI-02, NI-03 stay HELD.
 - Limits: synthetic data only; no field validation and no production-readiness claim; not an official BGN system.
 ## Previous entry
 # T2-S1-A v0.3 conformance follow-up — 16 November 2026
