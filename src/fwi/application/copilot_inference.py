@@ -8,9 +8,14 @@ Known limitations and gates that any future integration must close (not implemen
 * Quantity facts are fixture-only. The public entry point accepts none; only the internal seam
   ``_answer`` takes them, so no caller-supplied quantity can reach a provider. Production quantity
   facts need their own authorized measurement read bound to the same site and recommendation.
-* ``grounded_context`` uses synchronous SQLAlchemy. It runs inline here. A future caller must own the
-  database session, run the read in a worker thread or thread pool with a session that is not shared
-  across threads, and own the provider lifecycle (connections, shutdown).
+* ``grounded_context`` uses synchronous SQLAlchemy. ``answer_authorized`` (the HTTP path) enters, uses and closes
+  the session inside one worker thread, so no session is shared and no database work runs on the event loop;
+  the provider runs only after that session is closed. Three failures stay distinct: a database error or the
+  existing 5 s ``lock_timeout`` raises ``SQLAlchemyError`` (HTTP 503, no provider call); a provider timeout is a
+  typed refusal (HTTP 200); caller cancellation propagates ``CancelledError`` and the worker thread, which cannot
+  be interrupted, finishes and closes its own session. There is no ``statement_timeout``: a slow query (as opposed
+  to a lock wait) is not bounded by this code. ``answer_for_recommendation`` is the inline variant for callers
+  that already hold a session on the current thread.
 * Timeout and cancellation guarantees cover cooperative asyncio providers only. A provider that blocks
   the event loop or ignores cancellation cannot be forcibly stopped; its late outcome is discarded.
 * Provider inputs (question, stored text, target pointers) can contain indirect identifiers and are not

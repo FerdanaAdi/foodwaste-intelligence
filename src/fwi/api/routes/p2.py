@@ -134,7 +134,9 @@ async def ask_copilot(recommendation_id: UUID, body: schemas.CopilotRequest, req
 
     @contextmanager
     def open_access():  # entered, used and closed inside the worker thread
-        with security.protected(factory, secret, csrf, write=True) as access:
+        # activity=False: a read-only question must not refresh the session's last_seen_at (the router-level
+        # `authenticated` dependency already does the same). CSRF, row locks and site checks are unchanged.
+        with security.protected(factory, secret, csrf, write=True, activity=False) as access:
             bind_context(request, access)
             yield access
 

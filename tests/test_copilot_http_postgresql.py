@@ -7,13 +7,13 @@ import uuid
 from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient as RawClient
-from sqlalchemy import select
+from sqlalchemy import func, select
 from auth_support import TestClient, login_client
 from test_demo_postgresql import database  # noqa: F401  (shared isolated schema fixture)
 from test_copilot_route_postgresql import ALERT_ID, ORG, RECORDED, SITE_A, SITE_B, close, insert_alert, recommendation_rows
 from fwi.api.app import create_app
-from fwi.application import copilot_baseline
-from fwi.infrastructure.database.models import AuthSession, Principal
+from fwi.application import copilot, copilot_baseline
+from fwi.infrastructure.database.models import AuditEvent, AuthSession, Measurement, Membership, Principal, WasteEvent
 from fwi.infrastructure.database.models_p1 import P2Recommendation
 
 ROUTE = f'/p2/v0.1/recommendations/{ALERT_ID}/copilot'
@@ -299,3 +299,119 @@ def test_database_absent_returns_503_without_any_database(monkeypatch):
                        client=('127.0.0.1', 50000))
     response = client.post(ROUTE, json={'site_id': str(SITE_A), 'question': 'ok'})
     assert response.status_code in (401, 503) and response.headers['cache-control'] == 'no-store'
+
+
+def read_only_state(database):
+    """Everything a read-only request must leave untouched: session activity metadata and business rows."""
+    with database() as session:
+        sessions = sorted((str(r.session_id), r.last_seen_at, r.expires_at, r.revoked)
+                          for r in session.scalars(select(AuthSession)))
+        counts = {model.__name__: session.scalar(select(func.count()).select_from(model))
+                  for model in (AuditEvent, P2Recommendation, WasteEvent, Measurement)}
+    return sessions, counts
+
+
+def test_copilot_requests_do_not_touch_session_activity_or_any_business_record(database):
+    insert_alert(database)
+    app = app_with()
+    try:
+        with TestClient(app) as client:
+            before = read_only_state(database)
+            recommendations = recommendation_rows(database)
+            answered = post(client)
+            refused = post(client, url=f'/p2/v0.1/recommendations/{uuid.uuid4()}/copilot')
+            after = read_only_state(database)
+            assert recommendation_rows(database) == recommendations
+    finally:
+        close(app)
+    assert answered.status_code == 200 and refused.status_code == 200
+    assert after[0] == before[0]  # last_seen_at, expiry and revocation unchanged
+    assert after[1] == before[1]  # no audit, recommendation, event or measurement rows added or removed
+
+
+def checked_out(app):
+    return app.state.session_factory.kw['bind'].pool.checkedout()
+
+
+class PoolProbeProvider:
+    """Records how many database connections are checked out at the moment the provider is invoked."""
+    name = 'pool-probe-test-provider'
+
+    def __init__(self, app):
+        self.app, self.seen, self.calls = app, [], 0
+
+    async def generate(self, request):
+        self.calls += 1
+        self.seen.append(checked_out(self.app))
+        return await copilot_baseline.DeterministicBaselineProvider().generate(request)
+
+
+def test_the_database_session_is_closed_before_the_provider_runs_and_after_every_outcome(database):
+    insert_alert(database)
+    app = app_with()
+    probe = PoolProbeProvider(app)
+    app.state.copilot_provider = probe
+    try:
+        with TestClient(app) as client:
+            baseline_connections = checked_out(app)
+            first = post(client)
+            slow = CountingProvider('slow')
+            app.state.copilot_provider, app.state.copilot_timeout = slow, 0.1
+            timed_out = post(client)
+            app.state.copilot_provider, app.state.copilot_timeout = CountingProvider('raise'), 1.0
+            failed = post(client)
+            after = checked_out(app)
+    finally:
+        close(app)
+    assert first.status_code == timed_out.status_code == failed.status_code == 200
+    assert probe.seen == [baseline_connections] and probe.calls == 1  # nothing extra held during inference
+    assert after == baseline_connections                             # and nothing leaked after timeout or error
+    assert timed_out.json()['refusal'] == 'provider_timeout' and failed.json()['refusal'] == 'provider_error'
+
+
+def test_a_database_error_is_a_503_not_a_provider_refusal_and_releases_the_connection(database, monkeypatch):
+    insert_alert(database)
+    app = app_with()
+    provider = CountingProvider()
+    app.state.copilot_provider = provider
+    from sqlalchemy.exc import OperationalError
+
+    def failing(factory, site, rec, access=None):
+        raise OperationalError('select 1', {}, Exception('SECRET_DB_DETAIL_CANARY'))
+    try:
+        with TestClient(app) as client:
+            baseline_connections = checked_out(app)
+            monkeypatch.setattr(copilot, 'grounded_context', failing)
+            response = post(client)
+            after = checked_out(app)
+    finally:
+        close(app)
+    assert response.status_code == 503 and response.json() == {'detail': 'service unavailable'}
+    assert response.headers['cache-control'] == 'no-store' and 'SECRET_DB_DETAIL_CANARY' not in response.text
+    assert provider.calls == 0 and after == baseline_connections
+
+
+def test_a_real_lock_timeout_in_the_worker_thread_is_a_503_and_leaves_no_session_behind(database):
+    """The membership row is locked by another transaction; the worker thread waits for the existing
+    5 second lock_timeout, fails, closes its own session, and a later request succeeds."""
+    insert_alert(database)
+    app = app_with()
+    provider = CountingProvider()
+    app.state.copilot_provider = provider
+    try:
+        with TestClient(app) as client:
+            baseline_connections = checked_out(app)
+            with database() as blocker, blocker.begin():
+                pid = blocker.scalar(select(Principal.principal_id).where(Principal.username == 'site_a_writer'))
+                blocker.scalar(select(Membership).where(Membership.principal_id == pid,
+                                                        Membership.site_id == SITE_A).with_for_update())
+                blocked = post(client)
+                calls_while_blocked = provider.calls
+            recovered = post(client)
+            after = checked_out(app)
+    finally:
+        close(app)
+    assert blocked.status_code == 503 and blocked.json() == {'detail': 'service unavailable'}
+    assert calls_while_blocked == 0 and 'lock' not in blocked.text.lower()  # the provider was never reached
+    assert recovered.status_code == 200 and recovered.json()['status'] == 'answered' and provider.calls == 1
+    assert after == baseline_connections
