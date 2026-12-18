@@ -287,6 +287,7 @@ test('J-07: ambiguous evidence POST stays LOCKED; GET success never unlocks', as
   await expect(page.getByRole('button', { name: 'Simpan metadata bukti' })).toBeDisabled();
   // A successful GET (even of the very record that was committed) NEVER unlocks:
   // no manual acknowledgement control exists at all.
+  await page.getByText('Pencarian ID manual untuk kejadian atau pengukuran', { exact: true }).click();
   await page.getByLabel(/UUID target \(baca\)/).fill(eventId);
   await page.getByRole('button', { name: 'Baca daftar bukti (GET)' }).click();
   await expect(page.getByText(/Catatan UNKNOWN guard/)).toBeVisible();

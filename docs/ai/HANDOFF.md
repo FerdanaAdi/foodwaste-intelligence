@@ -1,3 +1,10 @@
+# FWI-PRODUCT-EXPERIENCE-01 — authenticated verification closure, 2026-12-18
+- Sourcef2809a6; backend121 PASS/88warnings; TLSproxy4 PASS/0skip; first Chrome26 PASS/2fail, corrected disclosure-navigation steps only, final full Chrome28 PASS/0fail/0skip/0retry.52 actual authenticated views at4widths; source/API/dependency/methodology unchanged.
+- Cleanup verified56 owned browser schemas across2runs, preexisting53 namespace OIDs/owners unchanged, no additional schema and both private temporary TLS directories removed. Historical UAT/resources untouched. No OS trust modification.
+- Procedural exception: keyword exclusion missed one historical migration test with an unrelated name; its guarded auth_0002→demo_0001 downgrade ran only in a new disposable UUID schema. Disclosed to Owner; future runner explicitly deselects it. Do not claim upgrade-only execution for that first pytest run.
+- READY FOR OWNER REVIEW WITH CONDITIONS, not deployed/production accepted. Earlier backend-permission blocker is superseded by explicit Owner authorization and actual results. Frontend-only4301 preview remains separate; disposable HTTPS backend was stopped by guarded fixture teardown. HeldKPIs/methodologyOPEN unchanged. No push/merge/deploy.
+- See current PRODUCT_EXPERIENCE_REPORT.md, TOOLCHAIN_USAGE.md and AUTHENTICATED_VERIFICATION.json; raw failures/warnings retained. Approval for publication/deployment remains separate.
+
 # FWI-PRODUCT-EXPERIENCE-01 Owner review revision — local frontend candidate
 - Component/workflow changes: authorized overview/action queue, URL period scope, ledger search/sort/actions, event picker for evidence/review, capture context/history, production task tabs and guarded lineage inspector, compact session/login composition.
 - Full629 PASS/41 files; final UI refinements51 targeted PASS; typecheck/build PASS. Final browser contract fixture48views/4widths,0pageerrors/overflow/unmatched/POST; before24views use same fixture. Not backend acceptance.

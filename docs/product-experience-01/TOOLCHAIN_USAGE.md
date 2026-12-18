@@ -45,3 +45,18 @@ Professional references actually inspected: Winnow solutions (site-oriented capt
 Public product references inspected via browser: Leanpath `/products/` (tracking-to-action task workflow), FoodDocs homepage (site monitoring/traceability), Winnow `/solutions` (capture/report tasks), Stripe Dashboard search documentation (resource search/drill-down). Linear command-menu, Attio views and one Odoo inventory URL returned inaccessible; no access or usage claimed for those pages. Earlier Odoo dashboard document remains the verified reference. These inform interaction structure only, not food-safety policy or product outcome claims.
 
 No new dependency, API provider, paid service, telemetry setup or OS trust modification. Test interception never ships as data fallback. Current actual verification is in the revised PRODUCT_EXPERIENCE_REPORT.md.
+
+## Current closure — supersedes earlier NOT_NEEDED/BLOCKED statuses
+
+| Resource | Actual use and contribution |
+|---|---|
+| FWI domain/review + Superpowers verification/debugging | USED. Loaded installed skills; checked actual database identity, UUID/OID/search_path/owner guards, investigated hidden-disclosure failures, preserved assertions, distinguished tests from methodology acceptance. Disclosed the historical-test selection exception above. |
+| Playwright1.65.0 / existing Chrome | USED. Final28 genuine HTTPS/PostgreSQL journeys,52 screenshots at4widths, no retry/skip, existing temporary-certificate profile, backend CA verification and sandbox enabled. No OS trust change. |
+| Graphify0.9.130 | USED. Local `graphify update <four-copied-source-pilot> --no-cluster`:37 ASTnodes/63edges. Cross-checked openLineage L211 and EventPicker L8 against source. No external inference/network/watch. Pilot outside application repository. |
+| RTK1.3.0 | USED explicit `rtk git diff --stat` and raw/RTK git-log comparison. Same commits/exit0; raw217 versus RTK294 characters because of its no-hook warning. No token/credit savings claimed; no hooks installed. |
+| Caveman skill | USED installed SKILL.md for concise Indonesian evidence reporting, preserving failures/warnings/permission limits. No runtime proxy, telemetry or model substitution. |
+| UI UX Pro Max / Anthropic frontend-design / shadcn / Lucide / Context7 | Previous actual design/component/documentation contributions retained above; no unnecessary new invocation or install for a test-only closure. |
+| TanStack / xyflow / Tremor / ECC | REFERENCE_ONLY, no dependency falsely claimed. Existing compatible components meet the bounded current interactions. |
+| Repomix / ui-styling | SECURITY_HOLD. Not invoked; no security hold lifted to increase tool count. |
+
+Graph pilot and detailed utilization closure are retained in the task-owned Codex visualizations directory. External spendUSD0. No backend/application/dependency/methodology edits, protected-worktree mutation, push, merge or deploy.

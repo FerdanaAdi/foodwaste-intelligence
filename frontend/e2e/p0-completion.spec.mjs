@@ -184,7 +184,10 @@ test('P0 completion: explicit master/reviewer and private evidence remain separa
  const metadata=await page.request.post('/demo/v0.1/evidence',{headers,data:{target_kind:'event',target_id:event.event_id,kind:'attachment',source:'synthetic',title:'Private synthetic PDF',recorded_at:'2026-11-13T08:00:00+08:00'}});expect(metadata.status()).toBe(201);const evidence=await metadata.json();
  const beforeProposal=await backend.snapshot();
  const proposed=await page.request.post('/demo/v0.1/reviews',{headers,data:{target_kind:'event',target_id:event.event_id,reason:'synthetic proposal',source:'synthetic',provenance:'synthetic browser',proposed_values:{occurred_at:'2026-11-13T09:00:00+08:00'}}});expect(proposed.status()).toBe(201);const proposal=(await proposed.json()).correction_proposal;
- await page.goto('/backend-demo/evidence');await page.getByLabel('UUID target (baca)',{exact:true}).fill(event.event_id);await page.getByRole('button',{name:'Baca daftar bukti (GET)',exact:true}).click();
+ await page.goto('/backend-demo/evidence');
+ await page.getByText('Pencarian ID manual untuk kejadian atau pengukuran',{exact:true}).click();
+ await page.getByLabel('UUID target (baca)',{exact:true}).fill(event.event_id);await page.getByRole('button',{name:'Baca daftar bukti (GET)',exact:true}).click();
+ await page.getByText('Private synthetic PDF',{exact:true}).click();
  await page.getByText('Berkas bukti privat',{exact:true}).click();
  await page.getByLabel('Berkas sintetis',{exact:true}).setInputFiles({name:'synthetic.pdf',mimeType:'application/pdf',buffer:Buffer.from('%PDF-1.7 synthetic browser only')});
  const upload=page.waitForResponse(r=>r.url().endsWith('/'+evidence.evidence_id+'/content')&&r.request().method()==='POST');
