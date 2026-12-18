@@ -30,7 +30,7 @@ it("states the research limits: synthetic, not BGN, HELD indicators, missing is 
 it("lists the start page, quality and Copilot entries in the primary navigation, start first", () => {
   render(page());
   const nav = screen.getByRole("navigation", { name: "Navigasi utama" });
-  const labels = within(nav).getAllByRole("link").map(link => link.textContent?.replace(/^\S+\s*/, "").trim());
+  const labels = within(nav).getAllByRole("link").map(link => link.textContent?.trim());
   expect(labels[0]).toMatch(/Mulai \(panduan demo\)/);
   expect(labels.join("|")).toMatch(/Mutu Data/);
   expect(labels.join("|")).toMatch(/Insight & Copilot/);

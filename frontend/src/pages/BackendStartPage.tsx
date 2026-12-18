@@ -23,9 +23,9 @@ export default function BackendStartPage() {
       <h1 className="text-2xl font-bold">Mulai: alur demonstrasi FWI</h1>
       <p>FWI adalah prototipe riset independen dengan data sintetis. Ini bukan sistem resmi BGN, belum tervalidasi di lapangan, dan bukan layanan produksi.</p>
     </header>
-    <section aria-labelledby="start-steps" className="space-y-3">
+    <section className="product-start-intro"><div><h2>Catatan yang jelas. Tindakan yang dapat ditelusuri.</h2><p>Mulai dari kejadian, lengkapi pengukurannya, lalu telusuri sumber dan tindak lanjut pada lokasi yang Anda pilih.</p><div className="product-start-actions"><Link to="/backend-demo/capture">Catat kejadian</Link><Link to="/backend-demo/ledger">Buka riwayat</Link></div></div><aside className="product-start-note"><strong>Satu kejadian. Seluruh observasinya.</strong><p>Pengukuran ulang tetap melekat pada kejadian asal. Nilai kosong, tidak diukur dan nol terukur ditampilkan terpisah. Ringkasan mutu memakai data lokasi yang sedang diizinkan.</p><Link className="underline" to="/backend-demo/data-quality">Lihat mutu data lokasi</Link></aside></section><section aria-labelledby="start-steps" className="space-y-3">
       <h2 id="start-steps" className="text-lg font-semibold">Enam langkah</h2>
-      <ol className="space-y-3">
+      <ol className="product-step-grid">
         {STEPS.map(step => <li key={step.to} className="rounded border bg-white p-3">
           <Link className="font-semibold underline" to={step.to}>{step.title}</Link>
           <p className="mt-1 text-sm">{step.body}</p>

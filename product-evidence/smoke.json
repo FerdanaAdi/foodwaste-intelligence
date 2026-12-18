@@ -1,0 +1,152 @@
+{
+  "checks": [
+    {
+      "width": 1440,
+      "name": "overview",
+      "heading": "Dashboard Mutu Data",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "name": "events",
+      "heading": "Ledger Event",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "name": "capture",
+      "heading": "Capture Cepat",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "name": "review",
+      "heading": "Pratinjau Review & Audit",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "name": "evidence",
+      "heading": "Bukti & provenance — fixture sintetis",
+      "overflow": false
+    },
+    {
+      "width": 1440,
+      "name": "login",
+      "heading": "Masuk ke FWI",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "overview",
+      "heading": "Dashboard Mutu Data",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "events",
+      "heading": "Ledger Event",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "capture",
+      "heading": "Capture Cepat",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "review",
+      "heading": "Pratinjau Review & Audit",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "evidence",
+      "heading": "Bukti & provenance — fixture sintetis",
+      "overflow": false
+    },
+    {
+      "width": 1280,
+      "name": "login",
+      "heading": "Masuk ke FWI",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "overview",
+      "heading": "Dashboard Mutu Data",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "events",
+      "heading": "Ledger Event",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "capture",
+      "heading": "Capture Cepat",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "review",
+      "heading": "Pratinjau Review & Audit",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "evidence",
+      "heading": "Bukti & provenance — fixture sintetis",
+      "overflow": false
+    },
+    {
+      "width": 768,
+      "name": "login",
+      "heading": "Masuk ke FWI",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "overview",
+      "heading": "Dashboard Mutu Data",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "events",
+      "heading": "Ledger Event",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "capture",
+      "heading": "Capture Cepat",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "review",
+      "heading": "Pratinjau Review & Audit",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "evidence",
+      "heading": "Bukti & provenance — fixture sintetis",
+      "overflow": false
+    },
+    {
+      "width": 390,
+      "name": "login",
+      "heading": "Masuk ke FWI",
+      "overflow": false
+    }
+  ],
+  "pageErrors": [],
+  "mobileFocus": "PASS",
+  "command": "PASS",
+  "backend": "BLOCKED: unrelated services occupy 5173/8000; this is frontend-only preview"
+}

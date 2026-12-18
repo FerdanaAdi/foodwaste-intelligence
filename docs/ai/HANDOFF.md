@@ -1,3 +1,9 @@
+# FWI-PRODUCT-EXPERIENCE-01 — local candidate, acceptance BLOCKED
+- Base remote main verified a4dcc71627d22867593587af208431607a6cb168; isolated codex/fwi-product-experience-01. Real React shell/navigation/command/mobile and shared presentation implemented; APIs/auth/domain unchanged.
+- Typecheck/build PASS; full frontend 619 PASS in first complete run; final evidence and four-width actual Chrome smoke in docs/product-experience-01 and product-evidence. Proxy TLS 4 PASS, no skip.
+- Authenticated candidate E2E not executed: other checkout's Vite PID24148/harness PID35196 owns5173/8000. Do not stop/reuse those services/schema without Owner coordination. No candidate DB schema created.
+- Frontend-only build preview127.0.0.1:4301 (PID20096) available; backend login intentionally unavailable there. Not full milestone/product acceptance. Held KPIs and methodology unchanged.
+- Unused product-experience scaffold remains untracked/preserved after Owner specification superseded the earlier prototype brief. No push/merge/deploy; see scoped report for exact limitations and next action.
 # FWI-FINAL-RELEASE-01 release acceptance — 14 November 2026
 - Baseline `main` 2557401 (PR #36); baseline CI dispatch run 50053948297 success. Branch `kiro/fwi-final-release`; handoff branch `docs/fwi-handoff-pr33` untouched.
 - Added: `docs/release/FWI-RELEASE-v0.1.md` (version info, capability inventory, 18-group PRD matrix: 13 COMPLETE / 4 PARTIAL / 1 BLOCKED, research traceability, evidence, limitations), 28 real screenshots in `docs/release/screenshots/`, `frontend/e2e/release-acceptance.spec.mjs` (14 pages x 1280/390 px), demo doc startup notes and timed script. Only product change: KPI catalogue table on `/backend-operations` wrapped in `overflow-x-auto` with `break-all` source cell (CI Linux fonts overflowed 7 px at 390 px; Windows did not).
