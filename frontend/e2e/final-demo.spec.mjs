@@ -12,7 +12,8 @@ test('DEMO scenario: start guide, quality, delivery discrepancy and Copilot answ
 
   await login(page, backend, 'site_a_writer');
   await page.goto('/backend-start');
-  await expect(page.getByRole('heading', { level: 1, name: /Mulai: alur demonstrasi FWI/ })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /Ringkasan dapur/ })).toBeVisible();
+  await page.getByText('Panduan memulai dan batas pemakaian').click();
   await expect(page.getByRole('region', { name: 'Enam langkah' }).getByRole('link')).toHaveCount(6);
   await expect(page.locator('#main-content').getByText(/KPI OP-08, FI-02, NI-03 tetap HELD dan tidak dihitung/)).toBeVisible();
 

@@ -212,7 +212,7 @@ function DispositionSection({ eventId }: { eventId: string }) {
     && (form.outcome_type === "animal_feed" || form.outcome_type === "redistribution_handover");
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Disposisi &amp; safety gate (FR-105 kandidat)</h2>
+    <h2 className="text-lg font-semibold">Penanganan akhir pangan</h2>
     <p className="text-sm">Disposisi mencatat akhir material dari event yang sama — bukan event baru. Rescue/redistribusi memerlukan food safety <code>assessed_safe</code>; tidak ada endpoint eksekusi rescue.</p>
     {!canWrite && <p className="text-sm text-slate-600">Anda tidak memiliki izin pencatatan disposisi; formulir disembunyikan.</p>}
     {canWrite && <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3" noValidate>
@@ -278,7 +278,7 @@ function KpiCatalogueSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Katalog KPI terkontrol (FR-201 kandidat)</h2>
+    <h2 className="text-lg font-semibold">Status indikator operasional</h2>
     <p className="text-sm">Status desain FWI-03; lulus desain rumus ≠ tervalidasi operasional. KPI HELD tidak memiliki nilai numerik di UI, API, maupun ekspor.</p>
     {loading && <LoadingState label="Memuat katalog…" />}
     {!loading && error && <ServiceUnavailableState detail={error} onRetry={() => window.location.reload()} />}
@@ -325,7 +325,7 @@ function TrendsSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Tren operasional deskriptif (FR-106 kandidat)</h2>
+    <h2 className="text-lg font-semibold">Perbandingan catatan operasional</h2>
     <p className="text-sm">Per basis dan status, tanpa rasio campuran; residual delivery adalah selisih deskriptif untuk direview, bukan waste otomatis.</p>
     <form onSubmit={load} className="flex flex-wrap items-end gap-2" noValidate>
       <label className="block">Dari<input className={field} value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="2026-11-04" /></label>
@@ -371,10 +371,10 @@ export default function BackendOperationsPage() {
   }
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Operasi P1 — kandidat terisolasi</h1>
-      <p>Kandidat P1 PRD extension (PROPOSED): penerimaan/lot/mutasi, disposisi dengan safety gate, katalog KPI, tren deskriptif. Semua tulisan memakai intent sekali pakai dan tidak pernah retry otomatis.</p>
+      <h1 className="text-2xl font-bold">Penerimaan dan persediaan</h1>
+      <p>Telusuri penerimaan dan lot, catat perpindahan bahan, lalu periksa penanganan akhirnya. Pilih langkah kerja dari catatan yang tersedia.</p><details className="ux-technical"><summary>Status implementasi dan pengaman</summary><p>Kandidat P1 PRD extension (PROPOSED): penerimaan/lot/mutasi, disposisi dengan safety gate, katalog KPI, tren deskriptif. Semua tulisan memakai intent sekali pakai dan tidak pernah retry otomatis.</p></details>
       <p className="text-sm text-amber-800">Data sintetis saja. Bukan sistem resmi BGN; tidak ada KPI HELD yang dihitung; tidak ada keputusan otomatis keamanan pangan.</p>
-    </header>
+    </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
     <ReceivingSection />
     <DispositionSection key={eventId} eventId={eventId} />
     <KpiCatalogueSection />

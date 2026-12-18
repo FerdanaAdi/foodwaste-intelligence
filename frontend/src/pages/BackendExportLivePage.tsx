@@ -1,3 +1,4 @@
+import {useSearchParams} from 'react-router';
 import { useState } from "react";
 import { downloadExport, fetchAuthorizedExport, EXPORT_DATASETS,
          type ExportDataset, type ExportDelivery, type ExportFilters } from "@/backend/export-live";
@@ -8,9 +9,10 @@ const field = "w-full rounded border border-slate-300 bg-white p-2";
 
 /** Live authorized CSV/JSON export (FR-008). Server-side scope on every request;
  *  XLSX is NOT available (OD-006 OPEN) and this page says so explicitly. */
-export default function BackendExportLivePage() {
+function ExportWorkspace() {
+  const [params]=useSearchParams();
   const [dataset, setDataset] = useState<ExportDataset>("events");
-  const [filters, setFilters] = useState<ExportFilters>({});
+  const [filters, setFilters] = useState<ExportFilters>(Object.fromEntries(['operation_date_from','operation_date_to','stage_code'].map(k=>[k,params.get(k)??''])));
   const [delivery, setDelivery] = useState<ExportDelivery | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -71,3 +73,5 @@ export default function BackendExportLivePage() {
     </section>}
   </div>;
 }
+
+export default function BackendExportLivePage(){const [params]=useSearchParams();return <ExportWorkspace key={params.toString()}/>}

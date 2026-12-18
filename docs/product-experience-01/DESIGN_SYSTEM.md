@@ -10,3 +10,12 @@ Direction: a restrained operational workspace, white navigation and work surface
 - Icons: 15 local Lucide SVG assets, ISC notice retained. Icons are decorative when accompanied by names; no emoji navigation and no remote icon/font request.
 - Source labels explicitly distinguish API-backed pages, read-only fixtures and temporary DemoStore. The application does not expose a fake global location/date filter: existing authenticated site/session controls and page-specific query filters retain ownership.
 - Stable event identity, per-observation mass basis/unit/provenance, missing vs zero, UNKNOWN/no-replay and HELD indicators are unchanged. No aggregate mass, cost, nutrition, forecasting or effective correction rule is introduced.
+
+## Owner-review revision: task-centered composition
+
+- The start page is an operational summary composed from the existing authorized DQ endpoint, not an unrelated fixture or a hardcoded counter. Tasks identify the reason for attention and link to the same event. Events and observations are separate denominators.
+- URL operation-date/stage context is carried only to views whose clients implement those filters. Site state remains in the authenticated boundary, not duplicated in UI state. Page-local search is labelled as such.
+- Capture uses a three-step orientation, source-linked observation history and the original complete form. Evidence and review begin with a bounded selectable event list; technical ID workflows remain available under disclosure. Evidence title/source search and record inspectors reduce repetition.
+- Production is task-tabbed (recipe, batch, lineage). Forms stay mounted so task switching retains drafts; no switch issues a POST. The lineage inspector displays only returned source/target relationships and offers local node selection. It does not pretend that every node is waste or that line width expresses mass.
+- Session bar compacts site selection, logout and technical disclosure; mobile prioritizes these controls before work content. Every rendered image is inspected at full page as well as viewport width; local scroll and clipping are considered separately from page overflow.
+- Professional source patterns applied: task follow-up (Winnow/Leanpath), operational monitoring and traceability (FoodDocs/Odoo), contextual resource search (Stripe). No proprietary assets, quantitative claims, branding or formulas copied.

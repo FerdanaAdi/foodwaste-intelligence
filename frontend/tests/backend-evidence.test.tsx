@@ -81,7 +81,7 @@ it('metadata form does not imply a stored file or turn unknown availability into
  expect(screen.getByText(/^Formulir metadata menyimpan informasi tentang bukti/)).toBeVisible();
  const availability=screen.getByLabelText('Ketersediaan');expect(availability).toHaveValue('unknown');
  expect(availability.querySelector('option[value="unknown"]')).toHaveTextContent('Belum diketahui');
- await query(user);expect(await screen.findByText(/ketersediaan: Belum diketahui/)).toBeVisible();
+ await query(user);await user.click(await screen.findByText(record.title));expect(await screen.findByText(/ketersediaan: Belum diketahui/)).toBeVisible();
  expect(screen.getByText(/Kode jenis:/)).not.toBeVisible();
  expect(document.querySelector('input[type="file"]')).toBeNull();expect(screen.queryByRole('link',{name:/unduh|unggah/i})).not.toBeInTheDocument();
 });

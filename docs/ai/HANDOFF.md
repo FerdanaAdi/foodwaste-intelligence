@@ -1,3 +1,9 @@
+# FWI-PRODUCT-EXPERIENCE-01 Owner review revision — local frontend candidate
+- Component/workflow changes: authorized overview/action queue, URL period scope, ledger search/sort/actions, event picker for evidence/review, capture context/history, production task tabs and guarded lineage inspector, compact session/login composition.
+- Full629 PASS/41 files; final UI refinements51 targeted PASS; typecheck/build PASS. Final browser contract fixture48views/4widths,0pageerrors/overflow/unmatched/POST; before24views use same fixture. Not backend acceptance.
+- Independent source review PASS_WITH_CONDITIONS. No backend/domain/dependency/methodology changes, KPI HELD unchanged.
+- Previous live-UAT ports became free without our intervention. Actual E2E launch rejected before execution by automatic approval review: explicit authority needed for new UUID PostgreSQL test schema/existing upgrade, temporary TLS and guarded teardown. No resource created by that command.
+- Do not stop/reuse historical services/schema. See docs/product-experience-01/PRODUCT_EXPERIENCE_REPORT.md and product-evidence/OWNER_REVIEW_* for current evidence and permission needed. No full milestone completion claim, push/merge/deploy.
 # FWI-PRODUCT-EXPERIENCE-01 — local candidate, acceptance BLOCKED
 - Base remote main verified a4dcc71627d22867593587af208431607a6cb168; isolated codex/fwi-product-experience-01. Real React shell/navigation/command/mobile and shared presentation implemented; APIs/auth/domain unchanged.
 - Typecheck/build PASS; full frontend 619 PASS in first complete run; final evidence and four-width actual Chrome smoke in docs/product-experience-01 and product-evidence. Proxy TLS 4 PASS, no skip.

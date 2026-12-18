@@ -22,3 +22,26 @@ Classification describes this execution, not installation presence. External spe
 Dependencies: existing Node24.20/Vite7.3.7/React19/Vitest4.1.12; no install, upgrade or lockfile change. `frontend/node_modules` is a local junction to existing packages, not a new install. Config runner and task-local cache directories avoid writing bundles/results into the shared dependency directory.
 
 Professional references actually inspected: Winnow solutions (site-oriented capture/action clarity) and Odoo inventory dashboard documentation (role-aware operational grouping). These informed task-group navigation; no proprietary assets, claims or KPIs were copied. Other suggested products were not independently inspected in this bounded execution and are not claimed as used.
+
+## Owner-review revision utilization evidence
+
+| Resource | Current classification | Actual action / contribution |
+|---|---|---|
+| FWI UI, domain, review | USED | Re-read task and installed `.agents/skills/.../SKILL.md`; constrained target selection to existing permitted GET clients, kept per-observation data unchanged, reviewed request sequencing and no-replay. |
+| UI UX Pro Max | USED | Ran `search.py 'operational triage record inspection' --domain ux --max-results 3` (0 matches; not claimed as guidance) and `search.py 'forms progressive disclosure validation' --domain ux --max-results 3` (validation/error-summary guidance). Applied disclosure, error summary, record-centric composition. Prior verified generator retained; no irrelevant new style adopted. |
+| Anthropic Frontend Design / shadcn | USED existing instructions/components | Previous official skill/Button sources remain the references; this revision changes component composition, record inspection, accessible task selection and data hierarchy, rather than swapping colors. Existing project Button/forms remain functional. No new package or copied template. |
+| Lucide | USED | Existing local ISC icon assets from this branch continue in app navigation/command controls. No new fetch/install. |
+| TanStack Table | REFERENCE_ONLY | Page state separates server filters from bounded client search/sort; no new dependency needed for current20-row pages. Exact source timestamp retained; explicit-offset sorting test added. No claim that TanStack package is installed or used. |
+| React Flow / xyflow | REFERENCE_ONLY | Previously inspected selectable-node/edge pattern implemented as a small React inspector over the existing LineageView contract. Selection filters returned relations locally. No graph-layout package, inferred edge or unapproved mass calculation. |
+| Tremor | REFERENCE_ONLY | Count breakdown uses a labelled native meter, explicit observation denominator and source drill-down. No percentage or generated KPI value. |
+| Superpowers selected skills | USED | Existing systematic-debugging workflow identified Chrome launch path and tested data-URL probe; verification-before-completion kept frontend fixture results distinct from backend. Requesting-code-review invoked read-only review, then resolved timezone-sort and lineage stale-read risks. Uninstalled brainstorming/writing-plans not falsely claimed. |
+| Playwright | USED | Local1.65.0 reused; Chrome159.0.8154.112 with sandbox enabled. Final actual contract browser48views, baseline24views; screenshots, search/period/lineage checks. E2E stateful command rejected before execution; not claimed PASS. |
+| Context7 MCP | USED | Newly available runtime connection: `resolve_library_id(Playwright, Chromium launch...)`, then `query_docs(/microsoft/playwright, version1.65.0, chromiumSandbox/executablePath)`. Returned official1.65.2 docs (nearest version), confirms sandbox option and installed Chrome considerations. Public library query only; no FWI source sent. |
+| RTK1.3.0 | USED | Explicit `rtk git diff --stat`; no hooks installed. Routine output only; raw logs kept for failures. |
+| Graphify / Caveman / ECC | NOT_NEEDED / REFERENCE_ONLY | Targeted source reads sufficed. No indexing, agent proxy, installs or redundant orchestration. No invocation claimed. |
+| Figma | REFERENCE_ONLY this revision | Existing verified View seat; no named design reference supplied or design write performed. |
+| Repomix / ui-styling | SECURITY_HOLD | Neither executed. |
+
+Public product references inspected via browser: Leanpath `/products/` (tracking-to-action task workflow), FoodDocs homepage (site monitoring/traceability), Winnow `/solutions` (capture/report tasks), Stripe Dashboard search documentation (resource search/drill-down). Linear command-menu, Attio views and one Odoo inventory URL returned inaccessible; no access or usage claimed for those pages. Earlier Odoo dashboard document remains the verified reference. These inform interaction structure only, not food-safety policy or product outcome claims.
+
+No new dependency, API provider, paid service, telemetry setup or OS trust modification. Test interception never ships as data fallback. Current actual verification is in the revised PRODUCT_EXPERIENCE_REPORT.md.

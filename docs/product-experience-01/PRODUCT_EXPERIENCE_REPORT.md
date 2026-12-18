@@ -1,55 +1,45 @@
-# FWI Product Experience 01 — implementation and verification report
+# FWI Product Experience 01 — Owner review revision
 
-## Verdict
+Status: **PARTIAL / authenticated acceptance BLOCKED**, not milestone complete. Revision starts from local candidate `bb69b18e46bccd7b1e16b338fb7a3e9507dea2e8`; accepted application baseline remains `a4dcc71627d22867593587af208431607a6cb168`. Worktree and branch remain `fwi-product-experience-01` / `codex/fwi-product-experience-01`.
 
-PARTIAL — frontend changes verified; authenticated product acceptance BLOCKED. This milestone is not complete. Worktree `C:/Users/Ferdana/.codex/worktrees/fwi-product-experience-01/foodwaste-intelligence`, branch `codex/fwi-product-experience-01`; base remote main verified `a4dcc71627d22867593587af208431607a6cb168`.
+## Delivered behavior
 
-## Actual changes
+| Area | Change | Scope / remaining limitation |
+|---|---|---|
+| Overview | Authorized DQ GET drives task queue, separate event/observation counts, explicit observation denominator, recent source navigation, operation-date filter | Does not invent totals or mass. Bounded source records/true server totals remain distinct. |
+| Event workspace | Page-bounded search, chronological sort across timezone offsets/microseconds with stable ID, event detail/measurement/review actions, URL filters | Search and sort explicitly describe the currently loaded page, not the entire database. Existing pagination remains. |
+| Capture | Current step, complete required source inputs, validation summary, same-event observation history/context | No new conversion, automatic net selection or POST replay; existing gross/tare/net contract remains. |
+| Evidence | GET-only event selector, bounded search, searchable metadata list and per-record inspection, private file panel retained | Manual measurement/event ID lookup remains in advanced section. UNKNOWN marker cannot be cleared by reading. |
+| Review | Event-based queue entry, verified source target, proposal inspection beside original values | Queue is selectable event sources, not a claim of all pending review decisions. No automatic approval/application. |
+| Operations | Task-oriented cross-module navigation; production recipe/batch/lineage task tabs; interactive stored node/edge inspector | Existing receiving/lot/stock/distribution/service forms still need further product simplification. Recipe/batch/delivery catalog APIs are not invented. |
+| Insights | Recommendations and source/review actions precede reference-cost entry; local grounded Copilot preserved | No external provider, unsupported KPI, valuation or causal claims. |
+| Context | Supported date/stage scope preserved in URLs across overview/ledger/DQ/export, including direct navigation; export result remount on URL scope change | Auth/site controlled only by existing authorization boundary. No arbitrary global filter on unsupported pages. |
+| Login / mobile | User-oriented login introduction, compact location/session bar, advanced technical disclosure, focused mobile navigation | Security effects, credential clearing, CSRF and private state lifecycle unchanged. |
 
-- React application shell: grouped persistent working navigation, responsive mobile menu, command search dialog, keyboard navigation, local icons, clear API/fixture/DemoStore source indicators.
-- Shared presentation layer for existing event, measurement, production, distribution, insight/Copilot, evidence/review/export/master/membership pages; existing React components, forms and requests remain active.
-- Start page: task-oriented orientation and working links, preserving tested six-step guidance and research limits.
-- ESM-compatible config paths for Node22+/runner; cache paths isolated. No proxy allowlist, secure-cookie, Origin, CSRF, authorization or data-contract change.
-- Test for the legacy emoji-only navigation label was updated to read text directly after replacing emoji with decorative SVG. Assertions for actual names/routes remain.
-- New authenticated product browser test covers 13 routes ×4 widths and snapshot nonmutation; prepared but NOT EXECUTED due occupied ports.
+## Actual verification
 
-## Actual results
+- TypeScript: PASS after final source edits (`node node_modules/typescript/bin/tsc`).
+- Build: PASS after final UI refinement (`node node_modules/vite/bin/vite.js build --config vite.product.config.ts --configLoader runner`). 629.01kB JS chunk warning remains; no warning was suppressed.
+- Full frontend: **629 PASS /41 files**, `product-evidence/owner-review-final-vitest.log`. This run preceded the last three UI-only disclosure/copy refinements. Those refinements were then verified with **51 PASS /3 files** (`owner-review-refinement-tests.log`), typecheck, build and the final browser run. Do not imply the full suite ran again after those refinements.
+- New regression coverage: four events/four observations, zero excluded from attention queue, late former-site summary hidden, denied read sends no GET, reversed dates rejected, source drill-down period, bounded GET-only event picker, UTC/microsecond sort, latest-lineage response wins with zero link POST. Existing tests retained.
+- Final Chrome159 actual rendering, sandbox enabled, Playwright1.65.0: **48 page/viewport checks PASS** (12 pages ×1440/1280/768/390, deviceScaleFactor1), no page overflow, 0 page errors, 0 unmatched mocked API routes, 0 POST. Local filtering returns the expected one row; lineage node inspection and period navigation to ledger/export checked. All are **browser contract-fixture evidence**, not backend/TLS/auth acceptance.
+- Earlier Chrome launch exited before rendering; a minimal data-URL probe succeeded with `chromiumSandbox:true`; final run used that option. Default Playwright browser binary absent; installed Chrome used. No browser/security installation or trust change.
+- `before-contract-screenshots/`: 24 actual baseline views at1440/390 from archived `bb69b18` under task-owned TEMP, using the identical fixture. `revision-contract-screenshots/`:48 current views, watermarked. Before/after and contact sheet assembled from these originals.
+- Independent source review: PASS_WITH_CONDITIONS; no code blocker in scoped frontend delta. Reviewer did not rerun suites or backend. Sorting and lineage stale-response findings were resolved with regression tests.
+- Existing jsdom navigation / React test diagnostics remain in raw logs. No lint script configured. No fresh backend PostgreSQL or real HTTPS authenticated test PASS is claimed.
 
-- TypeScript: PASS (`node node_modules/typescript/bin/tsc`).
-- Production build: PASS (`node node_modules/vite/bin/vite.js build --config vite.product.config.ts --configLoader runner`). Existing >500kB JS chunk warning remains.
-- Full Vitest: 619 PASS /39 files on the final post-review run (130.17 s), recorded in `product-evidence/vitest-final.log`. React/jsdom diagnostic warnings remain; do not equate them with a clean console log.
-- Targeted shell/app: 14 PASS /2 files after code-review updates.
-- Proxy TLS: 4 PASS /0 FAIL /0 SKIP. Initial process without TLS env was 3 PASS /1 SKIP; rerun used task-private ephemeral TLS and preserved backend verification.
-- Actual Chrome frontend-only smoke: 24 combinations (six routes ×1440/1280/768/390), zero page overflow and zero JS page errors; mobile menu focus/Escape and command navigation PASS. Actual screenshots retained; they show fixture/DemoStore pages and login, not authenticated backend pages.
-- No configured lint script; NOT RUN.
-- Backend PostgreSQL standalone tests /candidate authenticated E2E: NOT RUN/BLOCKED. No PostgreSQL schema was created because Playwright refused before the harness started.
+## Backend blocker and authorization needed
 
-## Concrete blocker
+Previous listeners5173/8000 belonged to `D:/Projects/FWI_evidence/live-uat-01/fwi_live_uat.ps1` (parent32764, Vite24148, Python35196/33300). Read-only launcher inspection confirms its normal shutdown sends `stop` to the harness and removes that owned schema, TLS and temporary credentials; it is not a data-preserving pause. We did not interrupt it or read its credentials/data. Ports later became free without action by this task.
 
-The repository requires HTTPS origin `https://127.0.0.1:5173` and backend `https://127.0.0.1:8000`. Existing unrelated services own these ports: Vite PID24148 and Python harness PID35196 (command points to `D:/Projects/foodwaste-intelligence`). The E2E launch error was:
+The subsequent attempt to run the candidate's genuine existing E2E was **rejected before execution by automatic approval review**, citing insufficient explicit authority for stateful PostgreSQL fixtures, temporary TLS and runtime artifacts. No new schema, certificate, token or backend process was created by the rejected command. This is the current blocker, replacing the earlier occupied-port state.
 
-`Error: https://127.0.0.1:5173/backend-demo/capture is already used ...`
+Required Owner approval: execute existing Alembic `upgrade head` only in a newly generated UUID test schema owned by this task on `fwi_test/fwi_demo_test`, run the existing three-persona HTTPS browser harness with task-private temporary TLS and no system trust changes, and let the guarded fixture delete only that schema/TLS after tests. No UAT reuse, downgrade, schema migration edits or arbitrary port/Origin change. Permission to start a persistent Owner backend preview and its credential/lifecycle would also be explicit if requested.
 
-No service was stopped/reused. No alternate insecure API port or auth bypass was introduced. Host read-only preflight confirmed PostgreSQL18.6 and `fwi_test/fwi_demo_test`; the initial sandbox network probe had no response, while the authorized host probe succeeded. No Owner/UAT schema or credentials were read.
+## Preview and limits
 
-Owner action needed: free the existing contract ports when that work is safe, or explicitly authorize a controlled pause/resume of those exact services. Then run the prepared authenticated suite on a new owned UUID schema; do not reuse the existing service/schema.
+Frontend build preview remains `http://127.0.0.1:4301`; it serves current React assets and existing public DemoStore/fixture routes. Protected routes retain real authentication and fail closed without an authorized backend. The browser fixture is test interception only, never an application fallback or an Owner login route. Therefore there is no verified integrated application URL yet.
 
-## Available preview
+Further operational simplification and authenticated visual/functional evidence remain open. Do not equate this revision, screenshots or green frontend tests with acceptance of all Owner product requirements. No backend/domain/dependency/methodology change; OP-08/FI-02/NI-03 remain HELD; synthetic-only; USD0; no push, merge or deploy.
 
-`http://127.0.0.1:4301` is a running frontend-only build preview (PID20096 at startup). It is suitable for inspecting the updated shell, existing DemoStore/fixture views and login appearance. Protected API actions remain unavailable here: no HTTP fallback is added. Do not treat this URL as authenticated product readiness.
-
-Rebuild/start from `frontend`:
-
-```powershell
-node node_modules/typescript/bin/tsc
-node node_modules/vite/bin/vite.js build --config vite.product.config.ts --configLoader runner
-node node_modules/vite/bin/vite.js preview --config vite.product.config.ts --configLoader runner --host 127.0.0.1 --port 4301 --strictPort
-```
-
-Authenticated suite after ports are available requires repository-approved temporary TLS and UUID harness environment, and uses `node node_modules/@playwright/test/cli.js test --config playwright.product.config.mjs product-experience.spec.mjs final-demo.spec.mjs release-acceptance.spec.mjs`. No credential goes in Git/logs; trace remains off.
-
-## Remaining scope
-
-Backend-connected visual/functional checks, authenticated screenshots and Owner product acceptance remain unverified. No full replacement of operational interaction design, dashboard data aggregation, global period state or new graph was implemented; working baseline capabilities were preserved. Do not interpret a shared visual layer as closure of every requested experience improvement.
-
-The unused `product-experience/` scaffold was started under the earlier recovered prototype brief, then superseded by the Owner's complete integrated-application specification. It remains untracked and excluded from delivery/commit. Previous source worktrees and Design Studio are unchanged. Temporary task cert/key remain private outside Git; no trust store was changed. No push, merge, deployment, real data or external expenditure.
+Review assets: `OWNER_REVIEW_CONTACT_SHEET.png`, `OWNER_REVIEW_BEFORE_AFTER.png`, screenshots and `FWI_PRODUCT_EXPERIENCE_01_OWNER_REVIEW.zip` under `product-evidence`.

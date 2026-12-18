@@ -60,6 +60,7 @@ test('M4 workflow: receipt to disposition preserves one authorized waste event',
  await submit('Catat mutasi lot', `/p1/v0.1/lots/${lot.lot_id}/movements`);
  await page.getByRole('link',{name:'Gunakan lot pada produksi'}).click();
  await expect(page).toHaveURL(new RegExp('/backend-production[?]lot='+lot.lot_id+'$'));
+ await page.getByRole('button',{name:'Menu & resep',exact:true}).click();
  await page.getByLabel('Kode menu',{exact:true}).fill('SYN-MENU');
  await page.getByLabel('Nama',{exact:true}).fill('Menu sintetis');
  await page.getByRole('button',{name:'Simpan menu',exact:true}).click();
@@ -70,6 +71,7 @@ test('M4 workflow: receipt to disposition preserves one authorized waste event',
  await page.getByRole('combobox',{name:'Basis baris',exact:true}).selectOption('raw');
  await page.getByRole('button',{name:'Simpan resep (versi baru)',exact:true}).click();
  await expect(page.getByLabel('UUID resep',{exact:true})).toHaveValue(/^[0-9a-f-]{36}$/);
+ await page.getByRole('button',{name:'Batch produksi',exact:true}).click();
  await page.getByLabel('Tanggal operasi',{exact:true}).fill('2026-11-13');
  const batch = await submit('Buat batch','/p1/v0.1/batches');
  await expect(page.getByLabel('Lot sumber',{exact:true})).toHaveValue(lot.lot_id);
@@ -86,6 +88,8 @@ test('M4 workflow: receipt to disposition preserves one authorized waste event',
  const deliveryLink = await page.getByRole('link',{name:'Buka pengiriman ini'}).getAttribute('href');
  await page.goto('/backend-production');
  const linkRecords = async (sourceType, sourceId, targetType, targetId, relation) => {
+  await page.getByRole('button',{name:'Telusuri aliran bahan',exact:true}).click();
+  const editor=page.getByText('Tambahkan relasi manual (lanjutan)',{exact:true});if(!await editor.evaluate(el=>el.parentElement.open))await editor.click();
   await page.getByLabel('Tipe sumber').selectOption(sourceType);
   await page.getByLabel('UUID sumber').fill(sourceId);
   await page.getByLabel('Tipe target').selectOption(targetType);

@@ -1,0 +1,152 @@
+{
+  "mode": "BROWSER_CONTRACT_FIXTURE_BASELINE_bb69b18",
+  "results": [
+    {
+      "width": 1440,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Mulai: alur demonstrasi FWI"
+    },
+    {
+      "width": 1440,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 1440,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 1440,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Operasi P1 — kandidat terisolasi"
+    },
+    {
+      "width": 1440,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi & lineage — kandidat FR-102/FR-104"
+    },
+    {
+      "width": 1440,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 1440,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Insight terkontrol — kandidat FR-203/FR-204"
+    },
+    {
+      "width": 1440,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 390,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Mulai: alur demonstrasi FWI"
+    },
+    {
+      "width": 390,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 390,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 390,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Operasi P1 — kandidat terisolasi"
+    },
+    {
+      "width": 390,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi & lineage — kandidat FR-102/FR-104"
+    },
+    {
+      "width": 390,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 390,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Insight terkontrol — kandidat FR-203/FR-204"
+    },
+    {
+      "width": 390,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    }
+  ],
+  "pageErrors": [],
+  "unmatched": [],
+  "mutations": []
+}

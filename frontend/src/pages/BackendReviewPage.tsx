@@ -1,3 +1,4 @@
+import { EventPicker } from '@/components/workspace/EventPicker';
 import { ProposalApprovalPanel } from "@/components/operational/CompletionTools";
 import { useState, useEffect, useRef } from "react";
 import { readBackendReviews, submitBackendReview, reviewInputErrors,
@@ -6,7 +7,7 @@ import { readBackendReviews, submitBackendReview, reviewInputErrors,
 import { assertCurrent, authSnapshot, permits } from "@/backend/auth";
 import { EmptyState, LoadingState, ServiceUnavailableState } from "@/components/states/DisplayStates";
 
-import { Link, useSearchParams } from 'react-router';
+import { useSearchParams } from 'react-router';
 import { isUUID, type BackendEvent, type BackendMeasurement } from '@/backend/contract';
 import { readBackendEvent, readBackendMeasurements } from '@/backend/client';
 import { PageHeading, EventContext, TechnicalDetails } from '@/components/operational/OperationalUI';
@@ -125,7 +126,7 @@ function ContextReviewPage() {
 
   return <div className="ux-page space-y-6">
     <PageHeading title="Periksa Catatan Sisa Pangan">Jika ada data yang perlu dilengkapi atau diperbaiki, kirim usulan pemeriksaan. Catatan asli tidak berubah otomatis.</PageHeading>
-    {!contextId && <Link className="ux-action" to="/backend-demo/ledger">Pilih kejadian dari riwayat →</Link>}
+    {!contextId && <EventPicker title="Antrean catatan untuk diperiksa" linkTo={event=>`/backend-demo/review?event=${event.event_id}`} />}
     {contextId && !contextEvent && !contextError && <LoadingState label="Memuat konteks pemeriksaan…" />}
     {contextError && <p role="alert">{contextError}</p>}
     {contextEvent && <><EventContext event={contextEvent} count={contextMeasurements.length} /><label className="block">Catatan yang ingin diperiksa<select className={field} value={`${input.target_kind}:${input.target_id}`} onChange={e => {
@@ -152,17 +153,17 @@ function ContextReviewPage() {
     {!loading && !error && history && history.decisions.length === 0 && history.proposals.length === 0 &&
       <EmptyState title="Belum ada usulan pemeriksaan" description="Ini tidak berarti datanya sudah disetujui." />}
     {!loading && !error && history && (history.decisions.length > 0 || history.proposals.length > 0) && <section className="space-y-3">
-      <h2 className="font-semibold">Riwayat pemeriksaan</h2>
+      <div className="work-section-heading"><h2 className="font-semibold">Riwayat pemeriksaan</h2><span>Hanya untuk target terpilih · bukan seluruh lokasi</span></div>
       <ul className="space-y-2">
         {history.decisions.map(row => <li key={row.review_decision_id} className="rounded border bg-white p-3 text-sm">
           <p className="font-semibold">{row.decision === "request_correction" ? "Usulan Pemeriksaan" : "Catatan Pemeriksaan"}</p>
           <TechnicalDetails><p>Kode pemeriksaan: {row.decision}</p><p>Actor: {row.actor_id}</p><p>ID review: {row.review_decision_id}</p></TechnicalDetails>
           <p className="text-slate-600">{row.recorded_at} · sumber: {row.source} · alasan: {row.rationale}</p>
         </li>)}
-        {history.proposals.map(row => <li key={row.correction_record_id} className="rounded border bg-white p-3 text-sm">
-          <p className="font-semibold">Usulan tersimpan — {row.state === "proposed" ? "Belum diterapkan pada catatan asli" : "Lihat status sumber pada Detail Teknis"}</p>
+        {history.proposals.map((row,index) => <li key={row.correction_record_id} className="rounded border bg-white p-3 text-sm">
+          <details className="work-review-inspection" open={index===0}><summary><strong>Usulan tersimpan</strong><span>{row.state === "proposed" ? "Belum diterapkan pada catatan asli" : "Lihat status sumber pada Detail Teknis"}</span></summary>
           <ProposalApprovalPanel identifier={row.correction_record_id} actor={row.actor_id} revision={row.approval_revision ?? 0} status={row.approval_status ?? "unreviewed"} />
-          <TechnicalDetails><p>ID usulan: {row.correction_record_id}</p><p>Kode status usulan: {row.state} (PROVISIONAL)</p></TechnicalDetails><div className="ux-comparison"><div><h3>Catatan asli · tidak berubah</h3><ReviewValues values={row.original_values} /></div><div><h3>Usulan perbaikan · belum diterapkan</h3><ReviewValues values={row.proposed_values} /></div></div>
+          <TechnicalDetails><p>ID usulan: {row.correction_record_id}</p><p>Kode status usulan: {row.state} (PROVISIONAL)</p></TechnicalDetails><div className="ux-comparison"><div><h3>Catatan asli · tidak berubah</h3><ReviewValues values={row.original_values} /></div><div><h3>Usulan perbaikan · belum diterapkan</h3><ReviewValues values={row.proposed_values} /></div></div></details>
         </li>)}
       </ul>
     </section>}

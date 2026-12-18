@@ -164,6 +164,7 @@ describe("BackendProductionPage (FR-102/104)", () => {
 
   it("records a menu through the intent write path", async () => {
     render(<MemoryRouter><BackendProductionPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button",{name:"Menu & resep"}));
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/Kode menu/i), "MENU-SYN-1");
     await user.type(screen.getByLabelText(/^Nama/i), "Menu sintetis");
@@ -502,4 +503,20 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     expect(screen.queryByText(/RACE-A-OLD/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buka batch tersimpan' })).toBeEnabled();
   });
+});
+
+
+it('keeps the latest lineage target when an earlier GET resolves late, without any link POST',async()=>{
+ let late!:(value:unknown)=>void;
+ readLineage.mockImplementationOnce(()=>new Promise(resolve=>{late=resolve})).mockResolvedValueOnce({object_type:'batch',object_id:BATCH_ID,links:[],distinct_source_event_count:0,note:'B-current'});
+ render(<MemoryRouter><BackendProductionPage/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Telusuri aliran bahan'}));
+ fireEvent.click(screen.getByText('Tambahkan relasi manual (lanjutan)'));
+ fireEvent.change(screen.getByLabelText('UUID target'),{target:{value:COST_ID}});
+ fireEvent.click(screen.getByRole('button',{name:'Baca lineage target (GET)'}));
+ fireEvent.change(screen.getByLabelText('UUID target'),{target:{value:BATCH_ID}});
+ fireEvent.click(screen.getByRole('button',{name:'Baca lineage target (GET)'}));
+ expect(await screen.findByText('B-current')).toBeInTheDocument();
+ await act(async()=>late({object_type:'batch',object_id:COST_ID,links:[],distinct_source_event_count:0,note:'A-late'}));
+ expect(screen.queryByText('A-late')).not.toBeInTheDocument();expect(screen.getByText('B-current')).toBeInTheDocument();expect(createBackendLink).not.toHaveBeenCalled();
 });
