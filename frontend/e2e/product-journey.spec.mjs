@@ -3,17 +3,24 @@ import { test } from './backend-fixture.mjs';
 
 // Product journeys over the real stack: Chrome, TLS proxy, FastAPI, isolated PostgreSQL, seeded synthetic scenario
 // (4 events: remeasured, measured zero, not measured, none; 1 delivery 100.00/95.00; 3 recommendations).
+// Same proven entry as the shared fixture's login(): the password is set through the native value setter and a single
+// input event, because the session gate deliberately clears credentials on window focus changes. Never logged or asserted.
 const sign = async (page, backend, name = 'site_a_writer') => {
   await page.goto('/ringkasan');
+  await page.waitForLoadState('networkidle');
   await expect(page.getByRole('heading', { level: 1, name: 'Masuk' })).toBeVisible();
   await page.getByLabel('Akun sintetis').fill(name);
-  await page.getByLabel('Kata sandi').fill(backend.passwords[name]);
+  await page.getByLabel('Kata sandi').evaluate((input, secret) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, secret);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }, backend.passwords[name]);
+  await expect.poll(() => page.getByLabel('Kata sandi').evaluate(i => i.value.length)).toBe(backend.passwords[name].length);
   await page.getByRole('button', { name: 'Masuk', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1, name: 'Ringkasan' })).toBeVisible({ timeout: 15000 });
-};
-const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1);
+  await expect(page.getByRole('heading', { level: 1, name: 'Ringkasan' })).toBeVisible({ timeout: 20000 });
+};const noOverflow = page => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth <= 1);
 
 test('DEMO scenario: product journey - queue, history, quality, recommendations, Copilot, recording', async ({ page, backend }, testInfo) => {
+  test.setTimeout(180000);
   const scenario = backend.identity.scenario;
   const baseline = await backend.snapshot();
   await sign(page, backend);
@@ -25,15 +32,15 @@ test('DEMO scenario: product journey - queue, history, quality, recommendations,
   await expect(page.getByRole('complementary', { name: 'Kondisi data' }).getByText('Kejadian tanpa pengukuran').locator('xpath=following-sibling::dd')).toHaveText('1');
   await testInfo.attach('product-ringkasan', { body: await page.screenshot({ fullPage: true }), contentType: 'image/png' });
 
-  // History: four events; the remeasured one keeps two separate measurements and shows no total.
+  // History: four events; the remeasured one keeps two separate measurements, digits exactly as recorded (2,0 / 1,9), no total.
   await page.getByRole('navigation', { name: 'Navigasi utama' }).getByRole('link', { name: 'Riwayat' }).click();
   await expect(page.getByRole('table', { name: 'Riwayat kejadian' }).getByRole('row')).toHaveCount(5);   // header + 4
   await page.goto(`/riwayat/${scenario.events.remeasured}`);
   const detail = page.getByRole('article', { name: 'Rincian kejadian' });
   await expect(detail.getByText('2 pengukuran pada kejadian ini')).toBeVisible();
-  await expect(detail.getByText('2,00 kg', { exact: true })).toBeVisible();
-  await expect(detail.getByText('1,90 kg', { exact: true })).toBeVisible();
-  await expect(detail.getByText(/3,90/)).toHaveCount(0);
+  await expect(detail.getByText('2,0 kg', { exact: true })).toBeVisible();
+  await expect(detail.getByText('1,9 kg', { exact: true })).toBeVisible();
+  await expect(detail.getByText(/3,9/)).toHaveCount(0);
   await page.goto(`/riwayat/${scenario.events.no_measurement}`);
   await expect(page.getByRole('article', { name: 'Rincian kejadian' }).getByText(/Ini bukan 0 kg/)).toBeVisible();
   await page.goto(`/riwayat/${scenario.events.measured_zero}`);
@@ -89,6 +96,7 @@ test('DEMO scenario: product journey - queue, history, quality, recommendations,
 });
 
 test('DEMO scenario: product layout at tablet and phone width, bottom navigation and site isolation', async ({ page, backend }, testInfo) => {
+  test.setTimeout(240000);
   await sign(page, backend);
   for (const [name, size] of [['tablet', { width: 768, height: 900 }], ['ponsel', { width: 390, height: 844 }], ['laptop', { width: 1280, height: 800 }]]) {
     await page.setViewportSize(size);

@@ -6,6 +6,19 @@ import { readFileSync } from 'node:fs';
 import { Agent } from 'node:https';
 
 const approvedOrigin = 'https://127.0.0.1:5173';
+// Test-only isolation (never active outside FWI_LOCAL_SYNTHETIC_DEMO=1): the app still believes it is served from the pinned
+// origin above; only the *listen* ports move. A CONNECT tunnel (frontend/e2e/loopback-tunnel.mjs) lets the browser keep using
+// 127.0.0.1:5173/8000 while bytes reach these ports. TLS stays end-to-end; origin, CSRF and cookie rules are unchanged.
+const isolated = process.env.FWI_LOCAL_SYNTHETIC_DEMO === '1' && !!process.env.FWI_TEST_ISOLATION_TOKEN;
+const loopbackPort = (name: string, fallback: number) => {
+  const raw = process.env[name];
+  if (!isolated || raw === undefined) return fallback;
+  const n = Number(raw);
+  if (!Number.isInteger(n) || n < 1024 || n > 65535 || n === fallback) throw new Error(`${name} must be an unprivileged port other than ${fallback}`);
+  return n;
+};
+const listenPort = loopbackPort('FWI_TEST_VITE_PORT', 5173);
+const backendPort = loopbackPort('FWI_TEST_BACKEND_PORT', 8000);
 const tlsPaths = [process.env.FWI_TLS_CERTFILE, process.env.FWI_TLS_KEYFILE, process.env.FWI_BACKEND_CA_FILE];
 const tlsReady = tlsPaths.every(Boolean);
 const https = tlsReady ? { cert: readFileSync(tlsPaths[0]!), key: readFileSync(tlsPaths[1]!) } : undefined;
@@ -67,6 +80,17 @@ const P2_POST = new RegExp(`^/p2/v0\\.1/(?:cost-references` +
 export default defineConfig({
   // Development-only scoped boundary. NOT backend authentication/authorization.
   plugins: [react(), tailwindcss(), {
+    name: "fwi-isolation-probe",
+    configureServer(server) {
+      // Proves to the test runner that traffic for the pinned origin reaches THIS instance (not another preview on 5173).
+      server.middlewares.use((request, response, next) => {
+        if (isolated && request.url === '/__fwi_isolation_probe') {
+          response.setHeader('x-fwi-isolated-run', process.env.FWI_TEST_ISOLATION_TOKEN!); response.end('ok'); return;
+        }
+        next();
+      });
+    },
+  }, {
     name: "fwi-synthetic-demo-scoped-proxy",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
@@ -123,12 +147,12 @@ export default defineConfig({
   server: {
     cors: false, // Same-origin proxy only; do not let Vite auto-approve preflight.
     host: "127.0.0.1",
-    port: 5173,
+    port: listenPort,
     https,
     strictPort: true,
     proxy: {
       "^/(?:auth/(?:preauth|session|login|logout|intents|memberships)(?:\\?.*)?|demo/v0\\.1/(?:events(?:/[0-9a-fA-F-]+(?:/measurements)?)?|data-quality|master/(?:namespaces|references(?:/history)?)|evidence(?:/[0-9a-fA-F-]+/content)?|reviews(?:/[0-9a-fA-F-]+/approval)?|administration|export)(?:\\?.*)?|p[12]/v0\\.1(?:/[a-zA-Z0-9_-]+)*(?:\\?.*)?)$": {
-        target: 'https://127.0.0.1:8000',
+        target: `https://127.0.0.1:${backendPort}`,
         secure: true,
         agent: tlsReady ? new Agent({ ca: readFileSync(tlsPaths[2]!), rejectUnauthorized: true }) : undefined,
         configure(proxy) {
