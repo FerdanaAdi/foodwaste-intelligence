@@ -1,45 +1,39 @@
-# FWI Product Experience 01 — Owner review revision
+# FWI Product Experience — final operational UX
 
-Status: **AUTHENTICATED VERIFICATION COMPLETE / READY FOR OWNER REVIEW WITH DISCLOSED CONDITIONS**. No production/deployment or Owner product acceptance claim. Revision starts from local candidate `bb69b18e46bccd7b1e16b338fb7a3e9507dea2e8`; accepted application baseline remains `a4dcc71627d22867593587af208431607a6cb168`. Worktree and branch remain `fwi-product-experience-01` / `codex/fwi-product-experience-01`.
+**READY FOR OWNER REVIEW WITH CONDITIONS.** Source base `4166ead94d728967ab706041f4bbe5b07a58d5a4`; isolated branch `codex/fwi-product-ux-final`. This is the integrated React application with real FastAPI/PostgreSQL, not a standalone prototype. Local commit is recorded in the delivery message; no push, merge or deployment.
 
-## Delivered behavior
+## Delivered
+- Production starts with a task choice; menu → recipe → batch carries returned identities without copying UUIDs. Batch IO guards and the eleven deterministic stale/openBatch regressions remain intact.
+- Receiving/stock, disposition and analytics are separate tasks. Distribution has send/receive/service tasks; drafts remain mounted and returned delivery identity carries forward. Date/time/explicit offset entry reuses the existing timestamp contract.
+- Evidence and disposition use authorized event selection. Technical references are secondary, never presented as verified merely because a manual value exists. Busy source controls and sequence/abort guards reject stale GET results and errors around writes.
+- Recommendations precede rule/reference details. Historical backend text stays verbatim under disclosure. Existing grounded Copilot, UNKNOWN/no-replay, permissions and HELD safeguards remain.
+- Membership offers current authorized roster selection. Catalogue, reports, dataset and preparation/download states use operational language. Existing complete capture, ledger, overview, review and URL scope are preserved.
 
-| Area | Change | Scope / remaining limitation |
-|---|---|---|
-| Overview | Authorized DQ GET drives task queue, separate event/observation counts, explicit observation denominator, recent source navigation, operation-date filter | Does not invent totals or mass. Bounded source records/true server totals remain distinct. |
-| Event workspace | Page-bounded search, chronological sort across timezone offsets/microseconds with stable ID, event detail/measurement/review actions, URL filters | Search and sort explicitly describe the currently loaded page, not the entire database. Existing pagination remains. |
-| Capture | Current step, complete required source inputs, validation summary, same-event observation history/context | No new conversion, automatic net selection or POST replay; existing gross/tare/net contract remains. |
-| Evidence | GET-only event selector, bounded search, searchable metadata list and per-record inspection, private file panel retained | Manual measurement/event ID lookup remains in advanced section. UNKNOWN marker cannot be cleared by reading. |
-| Review | Event-based queue entry, verified source target, proposal inspection beside original values | Queue is selectable event sources, not a claim of all pending review decisions. No automatic approval/application. |
-| Operations | Task-oriented cross-module navigation; production recipe/batch/lineage task tabs; interactive stored node/edge inspector | Existing receiving/lot/stock/distribution/service forms still need further product simplification. Recipe/batch/delivery catalog APIs are not invented. |
-| Insights | Recommendations and source/review actions precede reference-cost entry; local grounded Copilot preserved | No external provider, unsupported KPI, valuation or causal claims. |
-| Context | Supported date/stage scope preserved in URLs across overview/ledger/DQ/export, including direct navigation; export result remount on URL scope change | Auth/site controlled only by existing authorization boundary. No arbitrary global filter on unsupported pages. |
-| Login / mobile | User-oriented login introduction, compact location/session bar, advanced technical disclosure, focused mobile navigation | Security effects, credential clearing, CSRF and private state lifecycle unchanged. |
+## Verification
+| Check | Actual result |
+|---|---|
+| Full frontend | 641 PASS / 42 files, one worker, no retry |
+| Final affected frontend tests | 55 PASS / 3 files |
+| Typecheck / build | PASS / PASS; JS 636.22 kB bundle warning |
+| PostgreSQL targeted | 103 PASS, 66 warnings; not full backend; no downgrade module |
+| Strict backend-CA proxy TLS | 4 PASS / 0 FAIL / 0 SKIP |
+| Full Windows Chrome HTTPS | 29 PASS / 0 FAIL / 0 SKIP / 0 RETRY |
+| Final text-only encoding repair | Export heading fixed to UTF-8/ASCII; targeted export/frontend and three actual export/visual browser tests repeated |
+| Actual authenticated screenshots | 52: 13 pages × 1440/1280/768/390px, normal zoom |
+| Data preservation | Preview schema OID and eight table counts preserved; historical namespace names/OIDs/owners unchanged |
+| Scoped source review | PASS_WITH_CONDITIONS; reviewer performed no tests/visual acceptance |
 
-## Actual verification — Owner-authorized closure, 2026-12-18
+Browser journeys cover real login/session/site isolation, capture and repeated measurements, null versus zero, persistent operational records/lineage, proposals without applying numerical corrections, Evidence/private access, exports, memberships, Copilot and guided production. GET screenshot browsing compares complete domain snapshots and audit before/after. No extra mass or waste event is invented.
 
-- Source candidate `f2809a631d83a9db72362714623989c0db7e86c4`; this closure changes only two E2E navigation steps and evidence/documentation. Application/backend/dependency/methodology bytes are unchanged.
-- PostgreSQL targeted: **121 PASS / 0 FAIL**, 88 deprecation warnings, 238.12 seconds. Exact command retained in first `verification-summary.json`; covers security, event/measurement, exports, Evidence closure, reviews, P1/P2 and FWI-03 consistency. Not the full backend suite.
-- Proxy TLS: **4 PASS / 0 FAIL / 0 SKIP**, including W-25. Vite verifies the supplied backend CA; no OS trust-store changes.
-- First genuine Chrome HTTPS run: **26 PASS / 2 FAIL**. Both timeouts occurred while filling an input inside a newly collapsed manual-lookup disclosure. Added explicit panel opening; private evidence additionally opens its record inspector. All assertion lines, no-replay, authorization, audit and original-record comparisons remain unchanged.
-- Final full Chrome HTTPS run: **28 PASS / 0 FAIL / 0 SKIP / 0 RETRY** with one worker, actual FastAPI/PostgreSQL, three synthetic personas, existing explicit test-only temporary TLS profile and Chrome sandbox enabled. Not a Linux/GitHub CI claim.
-- Actual authenticated screenshots: **52 views**, 13 pages at1440/1280/768/390 px. No page errors/horizontal overflow; command/mobile navigation passed; GET browsing preserves all domain data and audit snapshots. Existing release test also passed desktop/mobile controls, keyboard skip-link and console/HTTP checks. Screenshot samples visually inspected; this is not WCAG certification.
-- Earlier frontend evidence is retained, not rerun without application changes: full629 PASS/41files, final refinement51 PASS/3files, typecheck/build PASS. Bundle629.01kB warning and React/jsdom diagnostics remain.
-- Cleanup: both browser runs' **56 exact owned UUID schemas** removed with run-token/OID/owner/database guards; all53 preexisting namespace names/OIDs/owners unchanged. No extra schema remains. Both newly created TLS directories removed; no historical resource cleanup.
-- Warnings retained:88 Starlette/httpx and Alembic deprecations; Windows Proactor WinError10054 and bounded graceful-shutdown messages. Every browser fixture nevertheless confirmed guarded cleanup. No warning suppression, retry or timeout increase.
+## Failures retained and corrected
+Initial full frontend run had 632 PASS/6 FAIL: five legacy navigation/copy assumptions and one existing 5 s capture timeout. After corresponding UI selector updates, a complete run passed 640; the frozen final source passed 641. The timeout is not classified as flaky without proof. No assertion, timeout, retry or skip was relaxed.
+Early browser runs stopped at an obsolete heading and then a helper attempting a hidden input before its disclosure existed. The helper now waits for the attached input and follows the visible disclosure. The next full run had26 PASS/3 FAIL: one rule-registry assertion required opening its new disclosure; two mobile suites exposed the same29px membership roster overflow. The original assertion remains, and the fieldset/table wrapper now permits local scrolling rather than expanding the page. Targeted confirmation precedes the final complete29-test run. Actual visual inspection also caught one non-UTF8 middle-dot byte in the export heading. After the full run it was replaced by an ASCII separator; source-wide strict UTF-8, typecheck/build, export/frontend and three actual export/visual browser checks were repeated. Application logic remained identical. Runner exit propagation was corrected so a failed browser check cannot be reported as success. Full local diagnostic logs remain available outside the curated package.
 
-## Procedure exception requiring Owner visibility
+## Visual and functional review
+Actual screenshots, workflow-state screenshots, CONTACT_SHEET.png and BEFORE_AFTER_1440/390.png are in `product-evidence/final-ux/review`. Before images are the prior authenticated application with equivalent synthetic seed, not the identical database: generated identities/timestamps may differ. Owner review determines final product acceptance; automated no-overflow assertions alone are not a visual-quality or accessibility certificate.
 
-The initial pytest selection used `-k 'not downgrade'`, but historical test `test_migration_preserves_legacy_audit_and_reverses_only_without_security_evidence` does not contain that keyword in its name. It therefore executed its existing **guarded auth_0002→demo_0001 downgrade in a newly owned disposable UUID schema**, as well as a fail-closed check on the regular test fixture. This exceeded the upgrade-only selection stated for this task. It did not target Owner UAT or another existing schema; the test's identity/search_path/OID/owner guards and teardown remained active, and before/after namespace inventories match. The external task runner now explicitly deselects the exact test for future runs; no further downgrade was performed. The earlier claim that all downgrade tests were excluded is corrected here. This is a procedural exception, not an invented application failure or a hidden PASS.
+## Honest limits
+No catalogue API was invented. Existing recipe/batch/delivery/destination references still need explicit advanced lookup where the backend exposes no eligible-record list. OP-08/FI-02/NI-03 remain HELD; effective measurement, numerical correction application, methodology decisions and XLSX remain OPEN. This is synthetic engineering evidence, not production/field acceptance.
+React act/jsdom navigation diagnostics, Starlette/httpx/Alembic deprecations, Windows Proactor/graceful-shutdown messages and bundle size warning remain disclosed. No dependency changes were made. The separate preview retains existing credentials/schema/storage/TLS and has no automatic cleanup; use its dedicated test Chrome profile. No private credentials, keys, tokens or authenticated traces are included in the review ZIP.
 
-## Evidence and commands
-
-See `product-evidence/AUTHENTICATED_VERIFICATION.json`, the sanitized `AUTHENTICATED_PLAYWRIGHT_RESULTS.json`, the contact sheet, and `FWI_PRODUCT_EXPERIENCE_01_AUTHENTICATED_REVIEW.zip`. Raw first/final logs and exact executed commands remain in task-owned `backend-verified-*` folders; failed-run evidence is retained. Shareable reporter metadata excludes personal Git author information; no credential, private key, session cookie or raw authenticated trace is packaged.
-
-## Preview and limits
-
-Frontend build preview remains `http://127.0.0.1:4301`; it serves current React assets and existing public DemoStore/fixture routes. Protected routes retain real authentication and fail closed without an authorized backend. The browser fixture is test interception only, never an application fallback or an Owner login route. The actual integrated application was verified at `https://127.0.0.1:5173` during the disposable runs; its backend was deliberately stopped and its schema/TLS removed afterwards. It is not a persistent Owner login URL.
-
-Further operational simplification remains optional product work; authenticated visual/functional evidence is now available. Owner review and publication/deployment authorization remain separate. Do not equate this revision, screenshots or green frontend tests with acceptance of all Owner product requirements. No backend/domain/dependency/methodology change; OP-08/FI-02/NI-03 remain HELD; synthetic-only; USD0; no push, merge or deploy.
-
-Review assets: `OWNER_REVIEW_CONTACT_SHEET.png`, `OWNER_REVIEW_BEFORE_AFTER.png`, screenshots and `FWI_PRODUCT_EXPERIENCE_01_OWNER_REVIEW.zip` under `product-evidence`.
+Curated log copies normalize user-home paths and trailing empty lines only. Byte-identical raw logs and all failed runs are preserved in the external task evidence archive; no assertion or test output is invented.

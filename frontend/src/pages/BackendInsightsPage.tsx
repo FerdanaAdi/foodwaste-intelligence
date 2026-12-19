@@ -1,3 +1,4 @@
+import {ReferenceField} from '@/components/workspace/TaskNavigation';
 import { ALERT_MESSAGES, ALERT_STATUS_LABELS, ALERT_TARGET_LABELS, ALERT_COVERAGE_LABELS,
   ALERT_DISCLAIMER, alertMessageFor } from "@/components/alerts/alertMessages";
 import AlertSourcePanel from "@/components/alerts/AlertSourcePanel";
@@ -235,7 +236,8 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
     </section>
     <section className={card}>
       <h2 ref={alertHeading} tabIndex={-1} className="text-lg font-semibold">Rekomendasi berbasis aturan</h2>
-      <p className="text-sm">Aturan deterministik tanpa threshold numerik: hanya kondisi struktural yang sudah terekam (selisih delivery, coverage, alokasi, frame sampling). Input kurang = status insufficient-data, bukan klaim.</p>
+      <p>Pilih temuan, periksa catatan sumber, lalu catat tindak lanjut. Status tinjauan tidak berarti masalah selesai.</p>
+      <details className="product-secondary-panel"><summary>Aturan, asal bukti, dan batas interpretasi</summary>      <p className="text-sm">Aturan deterministik tanpa threshold numerik: hanya kondisi struktural yang sudah terekam (selisih delivery, coverage, alokasi, frame sampling). Input kurang = status insufficient-data, bukan klaim.</p>
       <p className="text-sm text-slate-600">Konfigurasi aturan bersifat global dan <strong>read-only</strong> pada kandidat ini: belum ada kontrak izin administrasi global (Gate B OPEN), sehingga mutasi ditolak backend untuk semua pengguna site.</p>
       {rulesError && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm">{rulesError}</p>}
       {rules === null && !rulesError && <LoadingState label="Memuat aturan…" />}
@@ -246,6 +248,7 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
           {rule.disabled && <span className="ml-2 rounded bg-slate-100 px-2 py-1 text-xs">dinonaktifkan (maintenance internal)</span>}
         </li>)}
       </ul>}
+</details>
       {canAck && <button type="button" onClick={() => { void runEvaluation(); }} disabled={evaluationLoading || busy || evaluationLocked}
         className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">
         Evaluasi rekomendasi (POST, idempoten)
@@ -273,7 +276,7 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
           <p>Penjelasan jenis aturan, bukan konfirmasi kondisi sumber saat ini:</p>
           <p>{explainRule?.(alert.rule_code)?.explanation ?? "Baca teks backend tersimpan berikut; panel hanya menampilkan catatan sumber saat ini."}</p>
           <p>{ALERT_DISCLAIMER}</p>
-          <details open><summary>Teks tercatat sistem (asli, tidak diterjemahkan)</summary>
+          <details><summary>Teks tercatat sistem (asli, tidak diterjemahkan)</summary>
             <p className="whitespace-pre-wrap">{alert.detected_issue}</p>
             <p className="whitespace-pre-wrap">{alert.recommended_action}</p>
           </details>
@@ -308,8 +311,8 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
           Sumber: {item.target_type} {item.target_ref} · {item.rule_code}
         </p>)}
       </div>}
-      {canAck && <form onSubmit={submitAck} className="grid gap-3 sm:grid-cols-4" noValidate>
-        <label className="block">UUID rekomendasi<input className={field} value={ack.recommendation_id} onChange={e => { selection.current += 1; setSourceSelection(null); setAck(v => ({ ...v, recommendation_id: e.target.value })); }} /></label>
+      {canAck && <div className="product-acknowledgement"><h3>Catat tindak lanjut</h3>{!ack.recommendation_id&&<p>Pilih satu temuan di atas. Identitas sumber akan diisi otomatis.</p>}<form onSubmit={submitAck} className="grid gap-3 sm:grid-cols-4" noValidate>
+        <ReferenceField label="UUID rekomendasi" value={ack.recommendation_id} selectedLabel={sourceSelection ? (explainRule?.(sourceSelection.alert.rule_code)?.label ?? sourceSelection.alert.rule_code) : undefined} onChange={value=>{selection.current+=1;setSourceSelection(null);setAck(v=>({...v,recommendation_id:value}))}} help="Tindakan menggunakan temuan yang dipilih. Referensi manual tidak melewati pemeriksaan izin atau status server."/>
         <label className="block">Tindakan
           <select className={field} value={ack.state} onChange={e => setAck(v => ({ ...v, state: e.target.value }))}>
             <option value="acknowledged">Tinjauan tercatat</option><option value="dismissed">Ditutup oleh petugas</option>
@@ -317,12 +320,12 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
         </label>
         <label className="block">Alasan (wajib, tercatat)<input maxLength={300} aria-describedby="ack-explanation" className={field} value={ack.reason} onChange={e => setAck(v => ({ ...v, reason: e.target.value }))} /></label>
         <button type="submit" disabled={busy || evaluationLoading || ackLocked} className="self-end rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Catat tindakan</button>
-      </form>}
+      </form></div>}
       <p id="ack-explanation">Tinjauan tercatat atau ditutup oleh petugas bukan bukti masalah selesai dan tidak mengubah catatan sumber.</p>
       {ackLocked && ack.recommendation_id && <p role="alert">Tindakan pada alert ini UNKNOWN. Hasil belum terkonfirmasi; jangan kirim ulang. Operasi tetap terkunci tanpa pengiriman ulang otomatis.</p>}
       <FeedbackLine feedback={ackFeedback} />
     </section>
-    <section className={card}>
+    <details className="product-secondary-panel"><summary>Referensi biaya — opsional, bukan valuasi kerugian</summary><section className={card}>
       <h2 className="text-lg font-semibold">Referensi biaya</h2>
       <form onSubmit={submitCost} className="grid gap-3 sm:grid-cols-8" noValidate>
         <label className="block">Scope
@@ -346,7 +349,7 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
         {valuation && <p role="note" className="rounded border border-amber-300 bg-amber-50 p-2">
           Valuasi: <strong>{valuation.status}</strong> — {valuation.reason}</p>}
       </div>}
-    </section>
+    </section></details>
 
   </div>;
 }

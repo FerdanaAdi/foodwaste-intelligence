@@ -65,14 +65,14 @@ afterEach(()=>{cleanup();invalidateAuth();sessionStorage.clear();});
 
 it("preserves historical backend text literally and explains rule-level coverage without a percentage",async()=>{
  const ui=render(page());await screen.findByText(alert.detected_issue);
- expect(screen.getByText(alert.recommended_action)).toBeVisible();expect(ui.container.querySelector("script")).toBeNull();
+ await showOriginalText();expect(screen.getByText(alert.recommended_action)).toBeVisible();expect(ui.container.querySelector("script")).toBeNull();
  expect(screen.getByText(/Tingkat bukti yang ditetapkan per aturan; bukan persentase kelengkapan/)).toBeVisible();
  expect(screen.getByText("Cakupan pengukuran kejadian belum cukup")).toBeVisible();expect(domainPosts()).toHaveLength(0);
 });
 it("provides a separate integration seam for reviewed Copilot text without replacing historical strings",async()=>{
  render(<MemoryRouter><BackendInsightsPage explainRule={()=>({label:"SYNTHETIC DICTIONARY LABEL",explanation:"SYNTHETIC EXPLANATION",insufficientData:"SYNTHETIC INSUFFICIENT"})}/></MemoryRouter>);
  expect(await screen.findByText("SYNTHETIC DICTIONARY LABEL")).toBeVisible();
- expect(screen.getByText("SYNTHETIC EXPLANATION")).toBeVisible();expect(screen.getByText(alert.detected_issue)).toBeVisible();
+ await showOriginalText();expect(screen.getByText("SYNTHETIC EXPLANATION")).toBeVisible();expect(screen.getByText(alert.detected_issue)).toBeVisible();
 });
 it("opens the source with GET only and does not evaluate or acknowledge automatically",async()=>{
  render(page());await userEvent.click(await screen.findByRole("button",{name:"Lihat sumber"}));
@@ -141,7 +141,7 @@ it.each(["resolve","reject"] as const)("ignores stale history %s after site A to
  render(page());act(()=>selectSite(OTHER));expect(screen.queryByText(alert.detected_issue)).not.toBeInTheDocument();
  act(()=>selectSite(SITE));await screen.findByText(alert.detected_issue);
  await act(async()=>outcome==="resolve"?old.resolve(authResponse([{...alert,detected_issue:"STALE HISTORY"}],200,writer)):old.reject(new Error("STALE HISTORY ERROR")));
- expect(screen.queryByText(/STALE HISTORY/)).not.toBeInTheDocument();expect(screen.getByText(alert.detected_issue)).toBeVisible();
+ await showOriginalText();expect(screen.queryByText(/STALE HISTORY/)).not.toBeInTheDocument();expect(screen.getByText(alert.detected_issue)).toBeVisible();
 });
 it("does not show a late evaluation after logout/login to a new session",async()=>{
  const old=deferred<Response>();respond=(u,o)=>u===evalPath?old.promise:defaultResponse(u,o);
@@ -192,7 +192,7 @@ it("classifies the static dictionary only for a bounded positive-claim heuristic
 });
 it("keeps a historical backend claim and acknowledgement reason verbatim rather than rewriting evidence",async()=>{
  rows=[{...alert,state:"acknowledged",detected_issue:"Masalah telah selesai — historical backend statement",ack_reason:"<img src=x onerror=alert(1)> original reason"}];
- const ui=render(page());expect(await screen.findByText(rows[0].detected_issue)).toBeVisible();
+ const ui=render(page());await screen.findByText(rows[0].detected_issue);await showOriginalText();expect(await screen.findByText(rows[0].detected_issue)).toBeVisible();
  expect(screen.getByText(/original reason/)).toHaveTextContent(rows[0].ack_reason!);expect(ui.container.querySelector("img")).toBeNull();
  expect(screen.getByText(ALERT_DISCLAIMER)).toBeVisible();expect(screen.queryByRole("button",{name:"Pilih alert ini"})).not.toBeInTheDocument();
 });
@@ -279,3 +279,9 @@ it("returns focus to the same alert source control when the open-only selection 
  await screen.findByText(/Tinjauan tercatat untuk alert/);await waitFor(()=>expect(screen.queryByRole("button",{name:"Pilih alert ini"})).not.toBeInTheDocument());
  await user.click(screen.getByRole("button",{name:"Tutup panel sumber"}));expect(screen.getByRole("button",{name:"Lihat sumber"})).toHaveFocus();
 });
+
+async function showOriginalText(){
+ for(const node of screen.getAllByText('Teks tercatat sistem (asli, tidak diterjemahkan)',{exact:true})){
+  const details=node.closest('details');if(details&&!details.open)await userEvent.click(node);
+ }
+}

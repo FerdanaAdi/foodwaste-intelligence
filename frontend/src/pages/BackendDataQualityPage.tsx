@@ -41,7 +41,7 @@ export default function BackendDataQualityPage() {
   const summary = data?.summary;
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Mutu Data — LIVE BACKEND (sintetis)</h1>
+      <h1 className="text-2xl font-bold">Mutu Data</h1>
       <p>Ringkasan hitungan dari PostgreSQL pada site berizin aktif. Ini bukan KPI limbah; tidak ada agregasi massa dan OP-08/FI-02/NI-03 tetap HELD.</p>
       <p className="text-sm text-slate-600">Denominator: jumlah event dalam scope site dan filter aktif. Event tanpa pengukuran dilaporkan terpisah, bukan dihitung sebagai nol pangan.</p>
     </header>

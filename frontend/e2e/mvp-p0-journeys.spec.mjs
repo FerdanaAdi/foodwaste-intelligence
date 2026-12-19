@@ -1,3 +1,4 @@
+import {fillField} from './ux-helpers.mjs';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fillTimestamp, openSourceDetails } from './ux-helpers.mjs';
@@ -110,7 +111,7 @@ test('J-01..J-03: ledger, repeat measurement, DQ, master, evidence, review stay 
   await submitMeasurement(page, eventId);
   const otherEvent = await createEvent(page, { stage: 'serving', operationDate: '2026-11-07' });
   await page.goto('/backend-demo/data-quality');
-  await expect(page.getByText(/Mutu Data — LIVE BACKEND/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mutu Data',exact:true})).toBeVisible();
   const panels = page.getByLabel('Ringkasan hitungan');
   await expect(panels).toContainText('2'); // two events total
   await expect(panels).toContainText('3'); // three measurements
@@ -123,14 +124,14 @@ test('J-01..J-03: ledger, repeat measurement, DQ, master, evidence, review stay 
 
   // 14. Master data: provisional namespaces, honest empty registry, no kpi namespace.
   await page.goto('/backend-demo/master');
-  await expect(page.getByText(/Master Data — LIVE BACKEND/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Katalog operasional',exact:true})).toBeVisible();
   await expect(page.getByRole('button', { name: /stage \(0\)/ })).toBeVisible();
   await expect(page.getByText(/Registry kosong untuk filter ini/)).toBeVisible();
   expect(await page.getByRole('button', { name: /^kpi/ }).count()).toBe(0);
 
   // 15. Evidence metadata create + read on the permitted event.
   await page.goto('/backend-demo/evidence');
-  await page.getByLabel(/UUID target \(tulis\)/).fill(eventId);
+  await fillField(page,/UUID target \(tulis\)/,eventId);
   await page.getByLabel(/Sumber bukti/).fill('synthetic_note');
   await page.getByLabel(/^Judul/).fill('Catatan bin sintetis dari browser');
   await page.getByLabel(/Waktu catat/).fill('2026-11-06T12:10:00+08:00');
@@ -198,7 +199,7 @@ test('J-04: authorized export delivers exact CSV, scope headers; foreign site co
   await submitMeasurement(page, eventId);
 
   await page.goto('/backend-demo/export');
-  await expect(page.getByText(/Ekspor CSV — LIVE BACKEND/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:/^Ekspor CSV/})).toBeVisible();
   await expect(page.getByText(/XLSX belum tersedia/)).toBeVisible();
   await page.getByRole('button', { name: 'Ambil ekspor dari server' }).click();
   await expect(page.getByText(/fwi-synthetic-export-v0.1/)).toBeVisible();
@@ -242,7 +243,7 @@ test('J-05: failed API shows error state and recovers; responsive 390px layout s
   await page.unroute('**/demo/v0.1/data-quality*');
   await page.reload();
   await expect(page.getByLabel('Ringkasan hitungan')).toBeVisible(); // recovery via real backend
-  await expect(page.getByText(/Mutu Data — LIVE BACKEND/)).toBeVisible();
+  await expect(page.getByRole('heading',{name:'Mutu Data',exact:true})).toBeVisible();
 
   // 24. Mobile 390px: main actions visible, no horizontal page overflow.
   await page.setViewportSize({ width: 390, height: 844 });
@@ -269,7 +270,7 @@ test('J-07: ambiguous evidence POST stays LOCKED; GET success never unlocks', as
     await route.abort('connectionreset'); // acknowledgement lost
   });
   await page.goto('/backend-demo/evidence');
-  await page.getByLabel(/UUID target \(tulis\)/).fill(eventId);
+  await fillField(page,/UUID target \(tulis\)/,eventId);
   await page.getByLabel(/Sumber bukti/).fill('synthetic_note');
   await page.getByLabel(/^Judul/).fill('Catatan UNKNOWN guard');
   await page.getByLabel(/Waktu catat/).fill('2026-11-06T12:10:00+08:00');
@@ -335,6 +336,7 @@ test('INT-P1/P2: reportability, real three-role sessions, site denial and global
   expect(new Set(committed.data.measurements.map(m => m.event_id))).toEqual(new Set([eventId]));
   await page.goto('/backend-operations');
   const loaded = page.waitForResponse(r => r.url().includes('/p1/v0.1/trends?'));
+  await page.getByRole('button',{name:'Analitik operasional',exact:true}).click();
   await page.getByRole('button', { name: 'Muat tren (GET)', exact: true }).click();
   const multiple = await (await loaded).json();
   expect(multiple.completeness.events_total).toBe(1);
@@ -342,6 +344,7 @@ test('INT-P1/P2: reportability, real three-role sessions, site denial and global
   expect(multiple.mass_reporting).toMatchObject({ status: 'unresolved_selection', reportable_mass: null });
   expect(multiple.per_basis.every(b => b.aggregation.eligible_mass === null)).toBe(true);
   await expect(page.getByRole('status').filter({ hasText: 'Massa pelaporan belum tersedia' })).toContainText('unresolved_selection');
+  await page.getByText('Definisi indikator dan status metodologi',{exact:true}).click();
   for (const code of ['OP-08','FI-02','NI-03']) {
     await expect(page.getByRole('row').filter({ hasText: code })).toContainText('HELD');
     const preview = await page.request.get(`/p2/v0.1/kpi/${code}/preview`, { headers: { origin: ORIGIN } });
@@ -353,9 +356,11 @@ test('INT-P1/P2: reportability, real three-role sessions, site denial and global
   }
   const beforeReads = await backend.snapshot();
   await page.reload();
+  await page.getByRole('button',{name:'Analitik operasional',exact:true}).click();
   await page.getByRole('button', { name: 'Muat tren (GET)', exact: true }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Massa pelaporan belum tersedia' })).toContainText('unresolved_selection');
   await page.goto('/backend-insights');
+  await page.getByText('Aturan, asal bukti, dan batas interpretasi', {exact:true}).click();
   await expect(page.getByText('event_coverage_insufficient', { exact: false }).first()).toBeVisible();
   expect((await backend.snapshot()).sha256).toBe(beforeReads.sha256);
   for (const role of ['site_a_writer', 'site_a_reader', 'site_b_writer']) {

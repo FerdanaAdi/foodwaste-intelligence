@@ -19,3 +19,9 @@ Direction: a restrained operational workspace, white navigation and work surface
 - Production is task-tabbed (recipe, batch, lineage). Forms stay mounted so task switching retains drafts; no switch issues a POST. The lineage inspector displays only returned source/target relationships and offers local node selection. It does not pretend that every node is waste or that line width expresses mass.
 - Session bar compacts site selection, logout and technical disclosure; mobile prioritizes these controls before work content. Every rendered image is inspected at full page as well as viewport width; local scroll and clipping are considered separately from page overflow.
 - Professional source patterns applied: task follow-up (Winnow/Leanpath), operational monitoring and traceability (FoodDocs/Odoo), contextual resource search (Stripe). No proprietary assets, quantitative claims, branding or formulas copied.
+
+## Final operational composition
+- Task navigation uses native buttons and aria-pressed, rather than decorative numbered cards. One working task visible; mounted hidden panels preserve drafts.
+- Confirmed source labels derive only from authorized matching records. Manual identifiers live under explicit disclosure; no fake catalogue or permission claim.
+- Timestamp entry uses visible date/time/offset labels plus an accurately named advanced source field, without a default timezone.
+- Existing blue/slate identity, local Lucide assets and responsive shell remain. Screenshots and before/after pairs establish the actual result, not a new design exploration.

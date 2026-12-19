@@ -31,7 +31,7 @@ describe("FR-007 live data-quality dashboard", () => {
     const fetchMock = vi.fn(async () => response(live));
     vi.stubGlobal("fetch", fetchMock);
     mount();
-    expect(await screen.findByText(/Mutu Data — LIVE BACKEND/)).toBeInTheDocument();
+    expect(await screen.findByRole("heading",{name:"Mutu Data"})).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText("Ringkasan hitungan")).toHaveTextContent("2"));
     expect(screen.getByLabelText("Rincian status observasi")).toHaveTextContent("measured_zero");
     expect(screen.getByLabelText("Status validasi")).toHaveTextContent(/Belum dinilai/);
@@ -43,7 +43,7 @@ describe("FR-007 live data-quality dashboard", () => {
     vi.stubGlobal("fetch", vi.fn(async () => response("boom", 503)));
     mount();
     expect(await screen.findByText(/Layanan tidak tersedia/)).toBeInTheDocument();
-    expect(screen.queryByText(/LIVE BACKEND/)).toBeInTheDocument(); // header label remains
+    expect(screen.queryByRole("heading",{name:"Mutu Data"})).toBeInTheDocument(); // header label remains
     expect(screen.queryByLabelText("Ringkasan hitungan")).not.toBeInTheDocument();
   });
 });

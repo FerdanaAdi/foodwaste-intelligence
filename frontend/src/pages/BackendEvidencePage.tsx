@@ -1,3 +1,4 @@
+import {ReferenceField} from '@/components/workspace/TaskNavigation';
 import { EventPicker } from '@/components/workspace/EventPicker';
 import { EvidenceFilePanel } from "@/components/operational/CompletionTools";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -76,7 +77,7 @@ export default function BackendEvidencePage() {
       <p className="text-sm text-slate-600">Ketersediaan “Belum diketahui” tidak berarti bukti tersedia. Pemeriksaan bukti bukan persetujuan hasil pengukuran.</p>
     </header>
 
-    <EventPicker title="Bukti untuk catatan mana?" onSelect={event=>{setQueryKind('event');setQueryId(event.event_id);setInput(v=>({...v,target_kind:'event',target_id:event.event_id}));void runQuery('event',event.event_id)}}/><details className="ux-technical"><summary>Pencarian ID manual untuk kejadian atau pengukuran</summary><form className="rounded border bg-white p-4 space-y-3" onSubmit={e => { e.preventDefault(); if (queryId.trim()) void runQuery(queryKind, queryId.trim()); }}>
+    <fieldset disabled={busy}><EventPicker title="Bukti untuk catatan mana?" onSelect={event=>{if(busy)return;setQueryKind('event');setQueryId(event.event_id);setInput(v=>({...v,target_kind:'event',target_id:event.event_id}));void runQuery('event',event.event_id)}}/></fieldset><details className="ux-technical"><summary>Pencarian ID manual untuk kejadian atau pengukuran</summary><form className="rounded border bg-white p-4 space-y-3" onSubmit={e => { e.preventDefault(); if(busy)return; if (queryId.trim()) void runQuery(queryKind, queryId.trim()); }}>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block">Jenis target
           <select className={field} value={queryKind} onChange={e => setQueryKind(e.target.value as EvidenceTargetKind)}>
@@ -111,13 +112,11 @@ export default function BackendEvidencePage() {
       <p className="text-sm">Bagian opsional boleh dikosongkan. Formulir ini mencatat informasi bukti; tidak mengunggah berkas.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">Jenis target
-          <select className={field} value={input.target_kind} onChange={e => setInput(v => ({ ...v, target_kind: e.target.value as EvidenceTargetKind }))}>
+          <select disabled={busy} className={field} value={input.target_kind} onChange={e => setInput(v => ({ ...v, target_kind: e.target.value as EvidenceTargetKind }))}>
             <option value="event">Kejadian</option><option value="measurement">Pengukuran</option>
           </select>
         </label>
-        <label className="block">UUID target (tulis){fieldErrors.target_id && <span className="text-red-700"> — {fieldErrors.target_id}</span>}
-          <input className={field} value={input.target_id} onChange={e => setInput(v => ({ ...v, target_id: e.target.value }))} aria-invalid={!!fieldErrors.target_id} />
-        </label>
+        <div><ReferenceField disabled={busy} error={fieldErrors.target_id} label="UUID target (tulis)" value={input.target_id} selectedLabel={records!==null&&!error&&!loading&&input.target_kind===queryKind&&input.target_id===queryId&&input.target_id ? "Catatan terpilih dari lokasi aktif" : undefined} onChange={value=>setInput(v=>({...v,target_id:value}))} help="Pilih catatan pada daftar di atas. Referensi manual tetap tersedia untuk kejadian atau pengukuran yang memiliki izin."/></div>
         <label className="block">Jenis bukti
           <select className={field} value={input.kind} onChange={e => setInput(v => ({ ...v, kind: e.target.value as EvidenceInput["kind"] }))}>
             <option value="reference">Referensi</option><option value="attachment">Lampiran</option>

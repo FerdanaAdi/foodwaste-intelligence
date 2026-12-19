@@ -1,3 +1,9 @@
+# Final operational UX — local verified candidate
+- Isolated codex/fwi-product-ux-final, base4166ead. Task production/distribution/stock, source selection, timestamp entry, membership/catalogue/reports refined; no backend/API/migration/dependency/methodology change.
+- Frozen frontend641 PASS/42files; typecheck/build PASS; targeted PostgreSQL103 PASS/66warnings, strict-CA proxy4 PASS/0skip, full Chrome29 PASS/0skip/0retry.52 authenticated four-width views; independent source review PASS_WITH_CONDITIONS.
+- Preview retains same schema OID/storage/TLS/credentials and eight table counts; own UUID fixtures/TLS cleaned with identity guards; historical namespaces unchanged. No downgrade selected in current PG command.
+- READY FOR OWNER REVIEW WITH CONDITIONS, not production accepted; manual references remain where no catalogue API exists. HELD/OPEN unchanged. No push/merge/deploy. See current product report, toolchain usage and curated verification JSON/ZIP.
+
 # FWI-PRODUCT-EXPERIENCE-01 — authenticated verification closure, 2026-12-18
 - Sourcef2809a6; backend121 PASS/88warnings; TLSproxy4 PASS/0skip; first Chrome26 PASS/2fail, corrected disclosure-navigation steps only, final full Chrome28 PASS/0fail/0skip/0retry.52 actual authenticated views at4widths; source/API/dependency/methodology unchanged.
 - Cleanup verified56 owned browser schemas across2runs, preexisting53 namespace OIDs/owners unchanged, no additional schema and both private temporary TLS directories removed. Historical UAT/resources untouched. No OS trust modification.

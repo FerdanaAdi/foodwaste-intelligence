@@ -44,8 +44,8 @@ export default function BackendMasterPage() {
   return <div className="space-y-6">
     <MasterAdministrationPanel />
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Master Data — LIVE BACKEND (sintetis)</h1>
-      <p>Referensi terverifikasi versi dari PostgreSQL. Registry mulai kosong; nilai hanya ditambahkan dari sumber yang disetujui — penulisan hanya tersedia bagi administrator namespace yang ditunjuk Owner.</p>
+      <h1 className="text-2xl font-bold">Katalog operasional</h1>
+      <p>Lihat referensi operasional dan riwayat versinya. Penambahan versi hanya tersedia bagi administrator yang ditunjuk Owner; catatan versi lama tetap dipertahankan.</p>
       <p className="text-sm text-slate-600">Status vocabulary selalu provisional; pemetaan kategori/hierarki menunggu keputusan OD-ZC02 dan Gate B. Namespace <code>kpi</code> direservasi dan tidak tersedia.</p>
     </header>
 

@@ -1,0 +1,24 @@
+import {expect} from '@playwright/test';
+import {test,login} from './backend-fixture.mjs';
+import {fillTimestamp} from './ux-helpers.mjs';
+test('DEMO scenario: final guided production and source-based evidence work without copying UUIDs',async({page,backend},testInfo)=>{
+ await login(page,backend);const before=await backend.snapshot();
+ await page.goto('/backend-production');
+ await expect(page.getByRole('heading',{name:'Mulai pencatatan produksi'})).toBeVisible();
+ await expect(page.getByLabel('UUID batch tersimpan')).not.toBeVisible();
+ await page.getByRole('button',{name:'Siapkan menu & resep',exact:true}).click();
+ await page.getByLabel('Kode menu',{exact:true}).fill('FINAL-SYN');await page.getByLabel('Nama',{exact:true}).fill('Menu sintetis final');
+ const menuResponse=page.waitForResponse(r=>r.url().endsWith('/menus')&&r.request().method()==='POST');await page.getByRole('button',{name:'Simpan menu',exact:true}).click();expect((await menuResponse).status()).toBe(201);
+ await page.getByLabel('Kode resep',{exact:true}).fill('FINAL-RECIPE');await page.getByLabel('Kode bahan',{exact:true}).fill('synthetic-item');await page.getByLabel('Jumlah (kg)',{exact:true}).fill('1');await page.getByLabel('Basis baris').selectOption('raw');
+ const recipeResponse=page.waitForResponse(r=>r.url().endsWith('/recipes')&&r.request().method()==='POST');await page.getByRole('button',{name:'Simpan resep (versi baru)',exact:true}).click();const recipe=await(await recipeResponse).json();
+ await page.getByRole('button',{name:'Lanjutkan ke batch produksi'}).click();await expect(page.getByLabel('UUID resep')).not.toBeVisible();await expect(page.getByLabel('UUID resep')).toHaveValue(recipe.recipe_id);
+ await page.getByLabel('Tanggal operasi').fill('2026-11-13');const batchResponse=page.waitForResponse(r=>r.url().endsWith('/batches')&&r.request().method()==='POST');await page.getByRole('button',{name:'Buat batch',exact:true}).click();const batch=await(await batchResponse).json();expect(batch.recipe_id).toBe(recipe.recipe_id);
+ await page.getByRole('button',{name:'Menu & resep',exact:true}).click();await expect(page.getByLabel('Kode resep')).toHaveValue('FINAL-RECIPE');await page.getByRole('button',{name:'Batch produksi',exact:true}).click();
+ await page.getByLabel('Jenis io').selectOption('input');await page.getByLabel('Jumlah kg',{exact:true}).fill('1');await fillTimestamp(page,'Waktu pencatatan batch','2026-11-13T10:00:00+08:00');
+ const ioResponse=page.waitForResponse(r=>r.url().endsWith('/'+batch.batch_id+'/io')&&r.request().method()==='POST');await page.getByRole('button',{name:'Simpan catatan batch',exact:true}).click();expect((await ioResponse).status()).toBe(201);
+ await expect(page.getByRole('button',{name:'Simpan catatan batch',exact:true})).toBeEnabled();
+ await testInfo.attach('guided-production-batch',{body:await page.screenshot({fullPage:true}),contentType:'image/png'});
+ await page.goto('/backend-demo/evidence');const picker=page.getByRole('region',{name:'Bukti untuk catatan mana?'});await picker.getByRole('button').first().click();await expect(page.getByText('Catatan terpilih dari lokasi aktif')).toBeVisible();await expect(page.getByLabel('UUID target (tulis)')).not.toBeVisible();
+ const after=await backend.snapshot();expect(after.counts.waste_events).toBe(before.counts.waste_events);expect(after.counts.measurements).toBe(before.counts.measurements);expect(after.counts.evidence_references).toBe(before.counts.evidence_references);
+ expect(after.posts.filter(p=>p.path.endsWith('/evidence'))).toHaveLength(0);
+});

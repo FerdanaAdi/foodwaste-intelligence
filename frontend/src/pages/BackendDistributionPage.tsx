@@ -1,3 +1,5 @@
+import {TaskNavigation,ReferenceField} from '@/components/workspace/TaskNavigation';
+import {basisLabels,TimestampInput,TechnicalDetails} from '@/components/operational/OperationalUI';
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { readDelivery, createBackendDelivery, createBackendService, recordBackendReceiving,
@@ -28,6 +30,7 @@ function ReconciliationBadge({ status }: { status: string }) {
 
 export default function BackendDistributionPage() {
   const [params] = useSearchParams();
+  const [task,setTask]=useState('dispatch');
   const deliveryContext = params.get('delivery');
   const [selectedDelivery, setSelectedDelivery] = useState<Delivery | null>(null);
   const [contextError, setContextError] = useState('');
@@ -69,7 +72,7 @@ export default function BackendDistributionPage() {
     setBusy(false);
     if (result.kind === "saved") {
       setLastDelivery(result.value);
-      setService(v=>({...v,delivery_id:result.value.delivery_id}));
+      setService(v=>({...v,delivery_id:result.value.delivery_id}));setReceiving(v=>({...v,delivery_id:result.value.delivery_id}));
       setDelivery({ to_site_id: "", dispatch_quantity: "", mass_basis: "as_served", dispatched_at: "" });
       setDeliveryFeedback({ kind: "success", message: "Delivery tersimpan. Dispatch ≠ received dicatat terpisah." });
     } else setDeliveryFeedback({ kind: result.kind === "rejected" ? "error" : "unknown", message: result.message });
@@ -111,66 +114,67 @@ export default function BackendDistributionPage() {
 
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Distribusi dan layanan makan</h1>
+      <h1 className="text-2xl font-bold">Distribusi &amp; pelayanan</h1>
       <p>Dispatch, receiving, served dan sisa adalah konsep terpisah. Selisih dispatch vs received adalah status review, bukan event limbah otomatis; tidak ada identitas siswa; sampel tanpa frame tidak menghasilkan estimasi populasi.</p>
     </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
 
+    <TaskNavigation label="Pekerjaan distribusi" value={task} onChange={setTask} tasks={[{id:'dispatch',title:'Kirim pangan',description:'Dicatat oleh lokasi asal'},{id:'receiving',title:'Terima pengiriman',description:'Dicatat oleh lokasi tujuan'},{id:'service',title:'Catat pelayanan',description:'Jumlah tersaji, tanpa data pribadi'}]}/>
     {contextError && <p role="alert">{contextError}</p>}
     {selectedDelivery?.delivery_id === deliveryContext && selectedDelivery && <section className={card} aria-label="Pengiriman terpilih">
       <p>Pengiriman terverifikasi · {selectedDelivery.dispatch_quantity} {selectedDelivery.original_unit}</p>
       {selectedDelivery.to_site_id === authSnapshot().site && canWrite && <button type="button" onClick={() => {
         setReceiving(value => ({ ...value, delivery_id: selectedDelivery.delivery_id }));
-        setService(value => ({ ...value, delivery_id: selectedDelivery.delivery_id }));
+        setService(value => ({ ...value, delivery_id: selectedDelivery.delivery_id }));setTask('receiving');
       }}>Pilih untuk penerimaan dan pelayanan</button>}
     </section>}
-    {canWrite && <section className={card}>
-      <h2 className="text-lg font-semibold">Delivery (dicatat oleh site asal)</h2>
+    {canWrite && <section hidden={task!=='dispatch'} className={card}>
+      <h2 className="text-lg font-semibold">Pengiriman dari lokasi asal</h2>
       <form onSubmit={submitDelivery} className="grid gap-3 sm:grid-cols-4" noValidate>
-        <label className="block">UUID site tujuan<input className={field} value={delivery.to_site_id} onChange={e => setDelivery(v => ({ ...v, to_site_id: e.target.value }))} /></label>
-        <label className="block">Dispatch (kg)<input className={field} inputMode="decimal" value={delivery.dispatch_quantity} onChange={e => setDelivery(v => ({ ...v, dispatch_quantity: e.target.value }))} /></label>
+        <ReferenceField label="UUID site tujuan" value={delivery.to_site_id} onChange={value=>setDelivery(v=>({...v,to_site_id:value}))} help="Gunakan referensi lokasi dari dokumen pengiriman yang disetujui. API belum menyediakan katalog seluruh lokasi tujuan."/>
+        <label className="block">Jumlah dikirim (kg)<input className={field} inputMode="decimal" value={delivery.dispatch_quantity} onChange={e => setDelivery(v => ({ ...v, dispatch_quantity: e.target.value }))} /></label>
         <label className="block">Basis
           <select className={field} value={delivery.mass_basis} onChange={e => setDelivery(v => ({ ...v, mass_basis: e.target.value }))}>
-            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
         </label>
-        <label className="block">Dispatched at<input className={field} value={delivery.dispatched_at} onChange={e => setDelivery(v => ({ ...v, dispatched_at: e.target.value }))} placeholder="2026-11-05T06:00:00+08:00" /></label>
-        <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-4">Catat delivery</button>
+        <TimestampInput label="Waktu pengiriman" rawLabel="Waktu pengiriman (ISO+offset)" value={delivery.dispatched_at} onChange={value=>setDelivery(v=>({...v,dispatched_at:value}))}/>
+        <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-4">Simpan pengiriman</button>
       </form>
       <FeedbackLine feedback={deliveryFeedback} />
       {lastDelivery && <div className="rounded border border-slate-300 bg-slate-50 p-3 text-sm">
-        <p>Delivery <span className="font-mono">{lastDelivery.delivery_id}</span> · dispatch {lastDelivery.dispatch_quantity} {lastDelivery.original_unit} ({lastDelivery.mass_basis})</p>
-        <p><ReconciliationBadge status={lastDelivery.reconciliation_status} /></p>
-        <Link to={`/backend-distribution?delivery=${lastDelivery.delivery_id}`}>Buka pengiriman ini</Link>
+        <p>Pengiriman tercatat · {lastDelivery.dispatch_quantity} {lastDelivery.original_unit} · {basisLabels[lastDelivery.mass_basis as keyof typeof basisLabels]??lastDelivery.mass_basis}</p><TechnicalDetails><p>ID pengiriman: {lastDelivery.delivery_id}</p></TechnicalDetails>
+        {task==='dispatch'&&<p><ReconciliationBadge status={lastDelivery.reconciliation_status} /></p>}
+        <Link to={`/backend-distribution?delivery=${lastDelivery.delivery_id}`}>Buka pengiriman ini</Link><button type="button" onClick={()=>setTask('service')}>Lanjut ke pelayanan</button>
       </div>}
     </section>}
 
-    {canWrite && <section className={card}>
-      <h2 className="text-lg font-semibold">Receiving (dicatat oleh site penerima)</h2>
+    {canWrite && <section hidden={task!=='receiving'} className={card}>
+      <h2 className="text-lg font-semibold">Penerimaan di lokasi tujuan</h2>
       <p className="text-sm">Login harus memakai membership site tujuan; site asal tidak dapat mencatat receiving (server menolak).</p>
       <form onSubmit={submitReceiving} className="grid gap-3 sm:grid-cols-4" noValidate>
-        <label className="block">UUID delivery<input className={field} value={receiving.delivery_id} onChange={e => setReceiving(v => ({ ...v, delivery_id: e.target.value }))} /></label>
-        <label className="block">Received (kg)<input className={field} inputMode="decimal" value={receiving.received_quantity} onChange={e => setReceiving(v => ({ ...v, received_quantity: e.target.value }))} /></label>
-        <label className="block">Received at<input className={field} value={receiving.received_at} onChange={e => setReceiving(v => ({ ...v, received_at: e.target.value }))} placeholder="2026-11-05T09:00:00+08:00" /></label>
-        <button type="submit" disabled={busy} className="self-end rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Catat receiving</button>
+        <ReferenceField label="UUID delivery" value={receiving.delivery_id} onChange={value=>setReceiving(v=>({...v,delivery_id:value}))} help="Pengiriman yang dipilih dari sumber atau baru dibuat diteruskan otomatis. Penerimaan tetap hanya boleh dicatat oleh lokasi tujuan." selectedLabel={receiving.delivery_id && (selectedDelivery?.delivery_id===receiving.delivery_id || lastDelivery?.delivery_id===receiving.delivery_id) ? 'Pengiriman terpilih dari alur kerja' : undefined}/>
+        <label className="block">Jumlah diterima (kg)<input className={field} inputMode="decimal" value={receiving.received_quantity} onChange={e => setReceiving(v => ({ ...v, received_quantity: e.target.value }))} /></label>
+        <TimestampInput label="Waktu penerimaan pengiriman" rawLabel="Waktu penerimaan (ISO+offset)" value={receiving.received_at} onChange={value=>setReceiving(v=>({...v,received_at:value}))}/>
+        <button type="submit" disabled={busy} className="self-end rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Simpan penerimaan</button>
       </form>
-      <FeedbackLine feedback={receivingFeedback} />
+      <FeedbackLine feedback={receivingFeedback} />{task==='receiving'&&lastDelivery?.delivery_id===receiving.delivery_id&&lastDelivery&&<ReconciliationBadge status={lastDelivery.reconciliation_status}/>}
     </section>}
 
-    {canWrite && <section className={card}>
-      <h2 className="text-lg font-semibold">Meal service (agregat, anonim)</h2>
+    {canWrite && <section hidden={task!=='service'} className={card}>
+      <h2 className="text-lg font-semibold">Pelayanan pangan</h2>
       <form onSubmit={submitService} className="grid gap-3 sm:grid-cols-7" noValidate>
-        <label className="block">UUID delivery (opsional)<input className={field} value={service.delivery_id} onChange={e => setService(v => ({ ...v, delivery_id: e.target.value }))} /></label>
-        <label className="block">Served count<input className={field} inputMode="numeric" value={service.served_count} onChange={e => setService(v => ({ ...v, served_count: e.target.value }))} /></label>
-        <label className="block">Served mass (kg, opsional)<input className={field} inputMode="decimal" value={service.served_mass} onChange={e => setService(v => ({ ...v, served_mass: e.target.value }))} /></label>
+        <ReferenceField label="UUID delivery (opsional)" value={service.delivery_id} onChange={value=>setService(v=>({...v,delivery_id:value}))} help="Kaitan pengiriman boleh kosong. Gunakan hanya referensi sumber yang dapat diakses oleh sesi aktif." optional selectedLabel={service.delivery_id && (selectedDelivery?.delivery_id===service.delivery_id || lastDelivery?.delivery_id===service.delivery_id) ? 'Pengiriman terpilih dari alur kerja' : undefined}/>
+        <label className="block">Jumlah porsi tersaji<input className={field} inputMode="numeric" value={service.served_count} onChange={e => setService(v => ({ ...v, served_count: e.target.value }))} /></label>
+        <label className="block">Berat tersaji (kg, opsional)<input className={field} inputMode="decimal" value={service.served_mass} onChange={e => setService(v => ({ ...v, served_mass: e.target.value }))} /></label>
         <label className="block">Basis massa
           <select className={field} value={service.mass_basis} onChange={e => setService(v => ({ ...v, mass_basis: e.target.value }))}>
-            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
         </label>
         <label className="block">Sampling frame (opsional)<input className={field} value={service.sampling_frame} onChange={e => setService(v => ({ ...v, sampling_frame: e.target.value }))} /></label>
-        <label className="block">Sample size (opsional)<input className={field} inputMode="numeric" value={service.sample_size} onChange={e => setService(v => ({ ...v, sample_size: e.target.value }))} /></label>
+        <label className="block">Jumlah sampel (opsional)<input className={field} inputMode="numeric" value={service.sample_size} onChange={e => setService(v => ({ ...v, sample_size: e.target.value }))} /></label>
         <label className="block">Metode sampling (opsional)<input className={field} value={service.sampling_method} onChange={e => setService(v => ({ ...v, sampling_method: e.target.value }))} /></label>
-        <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-7">Catat meal service</button>
+        <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-7">Simpan pelayanan</button>
       </form>
       <FeedbackLine feedback={serviceFeedback} />
       {lastService && <div className="rounded border border-slate-300 bg-slate-50 p-3 text-sm">
