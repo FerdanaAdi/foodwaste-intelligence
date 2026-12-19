@@ -10,6 +10,7 @@ import {
 } from "@/backend/p1";
 import { useSearchParams } from "react-router";
 import { BACKEND_MASS_BASES, isUUID } from "@/backend/contract";
+import { LotPicker } from "@/product/ui/LotPicker";
 import { permits } from "@/backend/auth";
 import { EmptyState, LoadingState } from "@/components/states/DisplayStates";
 
@@ -291,7 +292,8 @@ export default function BackendProductionPage() {
           <select className={field} value={io.mass_basis} onChange={e => setIo(v => ({ ...v, mass_basis: e.target.value }))} aria-label="Basis io">
             {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
-          <ReferenceField label="Lot sumber" value={io.source_lot_id} onChange={value=>setIo(v=>({...v,source_lot_id:value}))} selectedLabel={io.source_lot_id?"Referensi lot dilampirkan":undefined} optional help="Buka lot dari Penerimaan lalu pilih Gunakan lot pada produksi. Server memeriksa ulang izin lot saat pencatatan."/>
+          <LotPicker id="io-lot" label="Pilih lot sumber" value={io.source_lot_id} onChange={value=>setIo(v=>({...v,source_lot_id:value}))} disabled={busy}/>
+          <ReferenceField label="Lot sumber" value={io.source_lot_id} onChange={value=>setIo(v=>({...v,source_lot_id:value}))} selectedLabel={io.source_lot_id?"Referensi lot dilampirkan":undefined} optional help="Atau tempel referensi lot (misalnya dari tombol Gunakan lot pada produksi). Server memeriksa ulang izin lot saat pencatatan."/>
           <TimestampInput label="Waktu pencatatan batch" rawLabel="Waktu io" value={io.occurred_at} onChange={value=>setIo(v=>({...v,occurred_at:value}))}/>
           <button type="submit" disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white disabled:opacity-50">Simpan catatan batch</button>
         </form>}

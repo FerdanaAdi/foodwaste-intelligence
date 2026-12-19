@@ -1,4 +1,4 @@
-import { lazy, useMemo } from "react";
+import { Suspense, lazy, useMemo } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { DemoStoreContext } from "./data/demoStoreContext";
 import { createDemoStore } from "./data/demoStore";
@@ -11,31 +11,31 @@ import ReviewAuditPage from "./pages/ReviewAuditPage";
 import ExportPreviewPage from "./pages/ExportPreviewPage";
 import BackendEventDetailPage from "./pages/BackendEventDetailPage";
 import BackendCapturePage from "./pages/BackendCapturePage";
-import BackendLedgerPage from "./pages/BackendLedgerPage";
-import BackendDataQualityPage from "./pages/BackendDataQualityPage";
-import BackendMembershipPage from "./pages/BackendMembershipPage";
-import BackendMasterPage from "./pages/BackendMasterPage";
+const BackendLedgerPage = lazy(() => import("./pages/BackendLedgerPage"));
+const BackendDataQualityPage = lazy(() => import("./pages/BackendDataQualityPage"));
+const BackendMembershipPage = lazy(() => import("./pages/BackendMembershipPage"));
+const BackendMasterPage = lazy(() => import("./pages/BackendMasterPage"));
 import BackendEvidencePage from "./pages/BackendEvidencePage";
 import BackendReviewPage from "./pages/BackendReviewPage";
 import BackendExportLivePage from "./pages/BackendExportLivePage";
-import BackendOperationsPage from "./pages/BackendOperationsPage";
-import BackendProductionPage from "./pages/BackendProductionPage";
-import BackendDistributionPage from "./pages/BackendDistributionPage";
-import BackendInsightsPage from "./pages/BackendInsightsPage";
-import BackendStartPage from "./pages/BackendStartPage";
+const BackendOperationsPage = lazy(() => import("./pages/BackendOperationsPage"));
+const BackendProductionPage = lazy(() => import("./pages/BackendProductionPage"));
+const BackendDistributionPage = lazy(() => import("./pages/BackendDistributionPage"));
+const BackendInsightsPage = lazy(() => import("./pages/BackendInsightsPage"));
+const BackendStartPage = lazy(() => import("./pages/BackendStartPage"));
 import BackendAuthBoundary from "./components/layout/BackendAuthBoundary";
-import { DataQualityDashboard } from "./components/dataquality/DataQualityDashboard";
+const DataQualityDashboard = lazy(() => import("./components/dataquality/DataQualityDashboard").then(m => ({ default: m.DataQualityDashboard })));
 import { dqFixtures } from "./data/dataquality/fixtures";
-import { ReferenceCatalog } from "./components/referencedata/ReferenceCatalog";
+const ReferenceCatalog = lazy(() => import("./components/referencedata/ReferenceCatalog").then(m => ({ default: m.ReferenceCatalog })));
 import { referenceFixtures } from "./data/referencedata/fixtures";
-import { EvidencePanel } from "./components/evidence/EvidencePanel";
+const EvidencePanel = lazy(() => import("./components/evidence/EvidencePanel").then(m => ({ default: m.EvidencePanel })));
 import { evidenceFixtures } from "./data/evidence/fixtures";
 import ProductShell from "./product/shell/ProductShell";
-import Ringkasan from "./product/screens/Ringkasan";
-import Catat from "./product/screens/Catat";
-import Riwayat from "./product/screens/Riwayat";
-import EventDetail from "./product/screens/EventDetail";
-import MutuData from "./product/screens/MutuData";
+const Ringkasan = lazy(() => import("./product/screens/Ringkasan"));
+const Catat = lazy(() => import("./product/screens/Catat"));
+const Riwayat = lazy(() => import("./product/screens/Riwayat"));
+const EventDetail = lazy(() => import("./product/screens/EventDetail"));
+const MutuData = lazy(() => import("./product/screens/MutuData"));
 const Rekomendasi = lazy(() => import("./product/screens/Rekomendasi"));
 const Analitik = lazy(() => import("./product/screens/Analitik"));
 const host = (name: "Akses" | "Bukti" | "Distribusi" | "Laporan" | "Penerimaan" | "Produksi" | "Referensi" | "Tinjauan") =>
@@ -47,6 +47,7 @@ export default function App() {
   const store = useMemo(() => createDemoStore(), []);
   return (
     <DemoStoreContext.Provider value={store}>
+      <Suspense fallback={<p role="status" className="p-6 text-sm">Memuat halaman…</p>}>
       <Routes>
         <Route element={<ProductShell />}>
           <Route path="/ringkasan" element={<Ringkasan />} />
@@ -114,6 +115,7 @@ export default function App() {
           <Route path="/export" element={<ExportPreviewPage />} />
         </Route>
       </Routes>
+      </Suspense>
     </DemoStoreContext.Provider>
   );
 }
