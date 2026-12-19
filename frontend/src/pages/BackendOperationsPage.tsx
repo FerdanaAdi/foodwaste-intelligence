@@ -94,8 +94,8 @@ function ReceivingSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Penerimaan &amp; lot (FR-101 kandidat)</h2>
-    <p className="text-sm">Satu penerimaan menghasilkan lot beridentitas; mutasi stok bukan timbulan limbah. Identitas duplikat ditolak server (HTTP 409).</p>
+    <h2 className="text-lg font-semibold">Penerimaan dan lot</h2>
+    <p className="text-sm">Satu penerimaan menghasilkan lot beridentitas; mutasi stok bukan timbulan limbah. Penerimaan yang sama tidak bisa dicatat dua kali.</p>
     {!canWrite && <p className="text-sm text-slate-600">Anda tidak memiliki izin tulis P1 pada site aktif; formulir disembunyikan.</p>}
     {canWrite && <form onSubmit={submitReceipt} className="grid gap-3 sm:grid-cols-4" noValidate>
       <label className="block sm:col-span-1">Ref. penerimaan<input className={field} value={receiptForm.source_ref} onChange={e => setReceiptForm(v => ({ ...v, source_ref: e.target.value }))} placeholder="RCV-SYN-101" /></label>
@@ -202,7 +202,7 @@ function DispositionSection({ eventId }: { eventId: string }) {
 
   async function loadDispositions(event: React.FormEvent) {
     event.preventDefault();
-    if (!form.eventId) { setFeedback({ kind: "error", message: "Isi UUID event terlebih dahulu." }); return; }
+    if (!form.eventId) { setFeedback({ kind: "error", message: "Isi Kode kejadian terlebih dahulu." }); return; }
     setRecords(null);
     readDispositions(form.eventId).then(setRecords)
       .catch(reason => setFeedback({ kind: "error", message: reason instanceof Error ? reason.message : "Disposisi tidak dapat dibaca." }));
@@ -213,10 +213,10 @@ function DispositionSection({ eventId }: { eventId: string }) {
 
   return <section className={card}>
     <h2 className="text-lg font-semibold">Penanganan akhir pangan</h2>
-    <p className="text-sm">Disposisi mencatat akhir material dari event yang sama — bukan event baru. Rescue/redistribusi memerlukan food safety <code>assessed_safe</code>; tidak ada endpoint eksekusi rescue.</p>
+    <p className="text-sm">Disposisi mencatat akhir material dari event yang sama — bukan event baru. Penyelamatan atau redistribusi hanya boleh jika keamanan pangan sudah dinilai aman. FWI tidak menjalankan penyelamatan.</p>
     {!canWrite && <p className="text-sm text-slate-600">Anda tidak memiliki izin pencatatan disposisi; formulir disembunyikan.</p>}
     {canWrite && <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3" noValidate>
-      <label className="block">UUID event sumber<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="UUID event" /></label>
+      <label className="block">Kode kejadian sumber<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="Kode kejadian" /></label>
       <label className="block">Outcome provisional
         <select className={field} value={form.outcome_type} onChange={e => setForm(v => ({ ...v, outcome_type: e.target.value }))}>
           <option value="">— Pilih outcome —</option>{PROVISIONAL_OUTCOMES.map(o => <option key={o} value={o}>{o}</option>)}
@@ -241,7 +241,7 @@ function DispositionSection({ eventId }: { eventId: string }) {
       Safety gate: outcome rescue-like dengan status <code>{form.food_safety_status || "kosong"}</code> akan ditolak server (HTTP 422). Status tidak berubah otomatis menjadi aman.</p>}
     <FeedbackLine feedback={feedback} />
     <form onSubmit={loadDispositions} className="flex flex-wrap items-end gap-2">
-      <label className="block">Baca disposisi event<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="UUID event" /></label>
+      <label className="block">Lihat penanganan akhir kejadian<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="Kode kejadian" /></label>
       <button type="submit" className="rounded border px-4 py-2">Baca (GET)</button>
     </form>
     {records?.length === 0 && <EmptyState title="Belum ada disposisi" description="Event ini belum memiliki catatan outcome." />}
@@ -365,7 +365,7 @@ export default function BackendOperationsPage() {
   const eventId = params.get("event") ?? "";
   if (auth.phase !== "ready" || !auth.site) {
     return <section role="status" className={card}>
-      <h1 className="text-xl font-bold">Operasi P1 kandidat</h1>
+      <h1 className="text-xl font-bold">Penerimaan dan persediaan</h1>
       <p>Sesi/site backend belum siap. Halaman ini tidak memakai fixture sebagai ganti backend.</p>
     </section>;
   }

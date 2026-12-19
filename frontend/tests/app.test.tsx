@@ -6,7 +6,7 @@ import App from "@/App";
 
 function renderApp() {
   return render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={["/contoh"]}>
       <App />
     </MemoryRouter>,
   );

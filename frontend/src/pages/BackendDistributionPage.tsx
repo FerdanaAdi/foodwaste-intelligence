@@ -111,7 +111,7 @@ export default function BackendDistributionPage() {
 
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Distribusi &amp; layanan — kandidat FR-103</h1>
+      <h1 className="text-2xl font-bold">Distribusi dan layanan makan</h1>
       <p>Dispatch, receiving, served dan sisa adalah konsep terpisah. Selisih dispatch vs received adalah status review, bukan event limbah otomatis; tidak ada identitas siswa; sampel tanpa frame tidak menghasilkan estimasi populasi.</p>
     </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
 

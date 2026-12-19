@@ -1,5 +1,5 @@
-import { useMemo } from "react";
-import { Route, Routes } from "react-router";
+import { lazy, useMemo } from "react";
+import { Navigate, Route, Routes } from "react-router";
 import { DemoStoreContext } from "./data/demoStoreContext";
 import { createDemoStore } from "./data/demoStore";
 import AppLayout from "./components/layout/AppLayout";
@@ -30,12 +30,42 @@ import { ReferenceCatalog } from "./components/referencedata/ReferenceCatalog";
 import { referenceFixtures } from "./data/referencedata/fixtures";
 import { EvidencePanel } from "./components/evidence/EvidencePanel";
 import { evidenceFixtures } from "./data/evidence/fixtures";
+import ProductShell from "./product/shell/ProductShell";
+import Ringkasan from "./product/screens/Ringkasan";
+import Catat from "./product/screens/Catat";
+import Riwayat from "./product/screens/Riwayat";
+import EventDetail from "./product/screens/EventDetail";
+import MutuData from "./product/screens/MutuData";
+const Rekomendasi = lazy(() => import("./product/screens/Rekomendasi"));
+const Analitik = lazy(() => import("./product/screens/Analitik"));
+const host = (name: "Akses" | "Bukti" | "Distribusi" | "Laporan" | "Penerimaan" | "Produksi" | "Referensi" | "Tinjauan") =>
+  lazy(() => import("./product/screens/Hosts").then(m => ({ default: m[name] })));
+const Akses = host("Akses"), Bukti = host("Bukti"), Distribusi = host("Distribusi"), Laporan = host("Laporan"),
+  Penerimaan = host("Penerimaan"), Produksi = host("Produksi"), Referensi = host("Referensi"), Tinjauan = host("Tinjauan");
 
 export default function App() {
   const store = useMemo(() => createDemoStore(), []);
   return (
     <DemoStoreContext.Provider value={store}>
       <Routes>
+        <Route element={<ProductShell />}>
+          <Route path="/ringkasan" element={<Ringkasan />} />
+          <Route path="/catat" element={<Catat />} />
+          <Route path="/riwayat" element={<Riwayat />}><Route path=":eventId" element={<EventDetail />} /></Route>
+          <Route path="/mutu-data" element={<MutuData />} />
+          <Route path="/bukti" element={<Bukti />} />
+          <Route path="/tinjauan" element={<Tinjauan />} />
+          <Route path="/rekomendasi" element={<Rekomendasi />} />
+          <Route path="/analitik" element={<Analitik />} />
+          <Route path="/operasional/penerimaan" element={<Penerimaan />} />
+          <Route path="/operasional/produksi" element={<Produksi />} />
+          <Route path="/operasional/distribusi" element={<Distribusi />} />
+          <Route path="/laporan" element={<Laporan />} />
+          <Route path="/pengaturan" element={<Navigate to="/pengaturan/akses" replace />} />
+          <Route path="/pengaturan/akses" element={<Akses />} />
+          <Route path="/pengaturan/referensi" element={<Referensi />} />
+        </Route>
+        <Route path="/" element={<Navigate to="/ringkasan" replace />} />
         <Route element={<AppLayout />}>
           <Route element={<BackendAuthBoundary />}>
             <Route path="/backend-start" element={<BackendStartPage />} />
@@ -76,7 +106,7 @@ export default function App() {
               <p>Kontrak izin, audit, revocation dan delivery tetap OPEN; XLSX belum didukung.</p>
             </section>
           } />
-          <Route path="/" element={<DashboardPage />} />
+          <Route path="/contoh" element={<DashboardPage />} />
           <Route path="/events" element={<EventLedgerPage />} />
           <Route path="/events/:eventId" element={<EventDetailPage />} />
           <Route path="/capture" element={<QuickCapturePage />} />

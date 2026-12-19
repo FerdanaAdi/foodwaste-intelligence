@@ -234,7 +234,7 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
       <Link className="underline" to="/backend-demo/data-quality">Buka hitungan mutu data per periode kegiatan dapur</Link>
     </section>
     <section className={card}>
-      <h2 ref={alertHeading} tabIndex={-1} className="text-lg font-semibold">Rekomendasi struktural (FR-204)</h2>
+      <h2 ref={alertHeading} tabIndex={-1} className="text-lg font-semibold">Rekomendasi berbasis aturan</h2>
       <p className="text-sm">Aturan deterministik tanpa threshold numerik: hanya kondisi struktural yang sudah terekam (selisih delivery, coverage, alokasi, frame sampling). Input kurang = status insufficient-data, bukan klaim.</p>
       <p className="text-sm text-slate-600">Konfigurasi aturan bersifat global dan <strong>read-only</strong> pada kandidat ini: belum ada kontrak izin administrasi global (Gate B OPEN), sehingga mutasi ditolak backend untuk semua pengguna site.</p>
       {rulesError && <p role="alert" className="rounded border border-red-300 bg-red-50 p-3 text-sm">{rulesError}</p>}
@@ -323,7 +323,7 @@ function InsightsContext({ context, explainRule }: Props & { context: ReturnType
       <FeedbackLine feedback={ackFeedback} />
     </section>
     <section className={card}>
-      <h2 className="text-lg font-semibold">Referensi biaya (FR-203)</h2>
+      <h2 className="text-lg font-semibold">Referensi biaya</h2>
       <form onSubmit={submitCost} className="grid gap-3 sm:grid-cols-8" noValidate>
         <label className="block">Scope
           <select className={field} value={cost.scope_type} onChange={e => setCost(v => ({ ...v, scope_type: e.target.value }))}>
