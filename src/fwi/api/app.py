@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from fwi import __version__
-from fwi.api.routes import auth, demo, health, p1, p2, completion
+from fwi.api.routes import auth, demo, health, p1, p2, completion, ready
 from fwi.application import security
 from fwi.application.copilot_baseline import DeterministicBaselineProvider
 from fwi.application.copilot_contract import DEFAULT_TIMEOUT_SECONDS
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     app.state.copilot_provider = DeterministicBaselineProvider()
     app.state.copilot_timeout = DEFAULT_TIMEOUT_SECONDS
     app.include_router(health.router)
+    app.include_router(ready.router)
     app.include_router(auth.router)
     app.include_router(demo.router)
     app.include_router(completion.router)

@@ -115,11 +115,12 @@ export default function BackendDistributionPage() {
   return <div className="space-y-6">
     <header className="space-y-2">
       <h1 className="text-2xl font-bold">Distribusi &amp; pelayanan</h1>
-      <p>Dispatch, receiving, served dan sisa adalah konsep terpisah. Selisih dispatch vs received adalah status review, bukan event limbah otomatis; tidak ada identitas siswa; sampel tanpa frame tidak menghasilkan estimasi populasi.</p>
+      <p>Jumlah dikirim, diterima, disajikan, dan sisa adalah hal yang berbeda dan dicatat terpisah. Selisih antara dikirim dan diterima ditandai untuk ditinjau, bukan otomatis dihitung sebagai sisa pangan. Tidak ada data pribadi siswa.</p>
     </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
 
     <TaskNavigation label="Pekerjaan distribusi" value={task} onChange={setTask} tasks={[{id:'dispatch',title:'Kirim pangan',description:'Dicatat oleh lokasi asal'},{id:'receiving',title:'Terima pengiriman',description:'Dicatat oleh lokasi tujuan'},{id:'service',title:'Catat pelayanan',description:'Jumlah tersaji, tanpa data pribadi'}]}/>
     {contextError && <p role="alert">{contextError}</p>}
+    {!canWrite && <p role="status" className="rounded border border-slate-300 bg-slate-50 p-3 text-sm"><strong>Akun ini hanya dapat membaca.</strong> Mencatat pengiriman, penerimaan, dan layanan memerlukan izin pengiriman dan layanan. Hubungi pengelola akses lokasi jika Anda perlu mencatat.</p>}
     {selectedDelivery?.delivery_id === deliveryContext && selectedDelivery && <section className={card} aria-label="Pengiriman terpilih">
       <p>Pengiriman terverifikasi · {selectedDelivery.dispatch_quantity} {selectedDelivery.original_unit}</p>
       {selectedDelivery.to_site_id === authSnapshot().site && canWrite && <button type="button" onClick={() => {

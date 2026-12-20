@@ -130,7 +130,7 @@ function NewEvent({ invalid }: { invalid: boolean }) {
         </fieldset>
         <TimeField id="waktu" label="Kapan terjadi?" value={at} onChange={setAt} error={errors['waktu-d']} />
         <details className="rounded-md border border-fx-line bg-fx-surface px-3 py-2">
-          <summary className="min-h-9 py-1 text-[13px] font-medium">Detail tambahan (opsional)</summary>
+          <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">Detail tambahan (opsional)</summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field id="tahap" label="Tahap kegiatan">{p => <select {...p} value={stage} onChange={e => setStage(e.target.value)}><option value="">Belum dicatat</option>{STAGE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</Field>
             <Field id="aktivitas" label="Aktivitas saat kejadian" hint="Contoh: selesai memasak satu batch.">{p => <input {...p} value={step} onChange={e => setStep(e.target.value)} maxLength={200} />}</Field>
@@ -252,7 +252,7 @@ function AddMeasurement({ eventId }: { eventId: string }) {
           </div>
           <TimeField id="waktu" label="Kapan diukur?" value={d.at} onChange={v => set('at', v)} error={errors['waktu-d']} />
           <details className="rounded-md border border-fx-line bg-fx-surface px-3 py-2">
-            <summary className="min-h-9 py-1 text-[13px] font-medium">Alat dan catatan sumber (opsional)</summary>
+            <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">Alat dan catatan sumber (opsional)</summary>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
               <Field id="alat" label="Kode alat">{p => <input {...p} value={d.instrument} onChange={e => set('instrument', e.target.value)} />}</Field>
               <Field id="sampel" label="Konteks sampel">{p => <input {...p} value={d.sample} onChange={e => set('sample', e.target.value)} />}</Field>

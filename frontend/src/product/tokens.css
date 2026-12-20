@@ -122,4 +122,28 @@
 .fx-table td button { padding-block: 4px; min-height: 28px; }
 @media (max-width: 1023px) {
   .fx-panels button, .fx-legacy button:not(.fx-sort) { min-height: 44px; }
-}}
+}
+
+/* LAST on purpose (wins by source order): below 1024px every interactive target reaches 44px without moving the layout. */
+@media (max-width: 1023px) {
+  .fx main a:not([class*="min-h-"]):not(.fx-skip) { padding-block: 12px; margin-block: -12px; }
+  .fx main summary { min-height: 44px; }
+  .fx-table .fx-sort, .fx-table td button { min-height: 44px; }
+  .fx-panels button, .fx-legacy button:not(.fx-sort), .fx button { min-height: 44px; }
+  .fx input:not([type="checkbox"]):not([type="radio"]), .fx select { min-height: 44px; }
+
+}
+
+/* Task tabs inside hosted pages: product palette instead of the earlier saturated blue. */
+.product-task-navigation { border-bottom-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; border-radius: 8px 8px 0 0 !important; }
+.product-task-navigation button[aria-pressed=true] { border-bottom-color: var(--color-fx-accent) !important; color: var(--color-fx-ink) !important; background: var(--color-fx-accent-soft) !important; }
+.product-task-navigation button:focus-visible { outline: 2px solid var(--color-fx-accent) !important; }
+.fx-legacy .product-secondary-panel { border-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; }
+.fx-legacy a.product-selected-record, .fx-legacy .product-selected-record { color: var(--color-fx-accent); }
+.fx-legacy .bg-sky-50, .fx-legacy [class*="bg-sky-"], .fx-legacy [class*="bg-blue-"] { background-color: var(--color-fx-accent-soft) !important; }
+.fx-legacy [class*="border-sky-"], .fx-legacy [class*="border-blue-"] { border-color: var(--color-fx-line2) !important; }
+.fx-legacy [class*="text-sky-"], .fx-legacy [class*="text-blue-"], .fx-legacy [class*="text-indigo-"] { color: var(--color-fx-accent) !important; }
+.fx-legacy .product-start-task { background: var(--color-fx-sunken) !important; border-color: var(--color-fx-line2) !important; }
+.fx-legacy .product-start-task button, .fx-legacy .product-start-task a { color: var(--color-fx-accent) !important; }
+.product-task-navigation button[aria-pressed=true] { border-left-color: var(--color-fx-accent) !important; }
+}

@@ -29,7 +29,7 @@ export function LotPicker({ id, label, value, onChange, disabled }: { id: string
 
   const chosen = lots?.find(l => l.lot_id === value);
   return <details className="min-w-0 rounded-md border border-fx-line bg-fx-surface px-3 py-2" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) setOpened(true); }}>
-    <summary className="min-h-9 py-1 text-[13px] font-medium">{label} <span className="font-normal text-fx-ink3">(opsional)</span>{value && <span className="ml-2 text-xs font-normal text-fx-accent">terpilih</span>}</summary>
+    <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">{label} <span className="font-normal text-fx-ink3">(opsional)</span>{value && <span className="ml-2 text-xs font-normal text-fx-accent">terpilih</span>}</summary>
     <fieldset className="mt-2 min-w-0 space-y-2 border-0 p-0" disabled={disabled}>
     {error && <p role="status" className="text-xs text-fx-danger">{error}</p>}
     <div className="grid gap-2 sm:grid-cols-2">

@@ -123,7 +123,7 @@ function RecDetail({ rec, canAck, onBack, onChanged }: { rec: RecRow; canAck: bo
     <div className="fx-panels space-y-1">
       <CopilotPanel recommendationId={rec.id} siteId={rec.source.site_id} expected={{ rule_version: rec.source.rule_version }} />
       <details open className="pt-3">
-        <summary className="min-h-9 py-1 text-[14px] font-semibold">Sumber dan bukti</summary>
+        <summary className="min-h-11 py-1 text-[14px] font-semibold lg:min-h-9">Sumber dan bukti</summary>
         <p className="mb-1 mt-1 text-xs text-fx-ink3">Aturan {rec.source.rule_code} · versi {rec.ruleVersion}{rec.source.ack_reason ? ` · Alasan tinjauan: ${rec.source.ack_reason}` : ''}. Teks dari sistem dikutip apa adanya sebagai data, bukan perintah.</p>
         <AlertSourcePanel alert={rec.source} />
         <GroundedContextPanel recommendationId={rec.id} siteId={rec.source.site_id}
