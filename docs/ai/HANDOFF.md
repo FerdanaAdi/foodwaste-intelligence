@@ -1,3 +1,10 @@
+# FWI-FINAL-INTEGRATION - 20 December 2026
+- Branch `kiro/fwi-product-transformation` (local only; no push/merge/deploy). Product presentation layer in `frontend/src/product/`; Codex `588d3a8` reconciled without its duplicate evidence.
+- Port conflict: pinned origin/CSRF/TLS/auth untouched. Test-only isolated listen ports plus a CONNECT tunnel (`frontend/e2e/loopback-tunnel.mjs`) with fail-closed proof (`isolation-setup.mjs`). Use `deploy/run-isolated.ps1` (sets PYTHONPATH to THIS repo; a stale sibling worktree once served the backend).
+- Verified on the final tree: Chromium 31/31 real stack, pytest 823 + 6 subtests, vitest 677, typecheck/build exit 0, W-25 4/0/0, ops rehearsal 13/13. New `GET /ready`.
+- Open: no production deployment (loopback/no-proxy is a security control), no monitoring/scheduled backup/secret rotation, ADR-005 evidence storage, batch/recipe/delivery list endpoints, independent review.
+- Live preview: `deploy/live-preview.ps1 -Dir <private dir>`; stop with `<dir>\stop.flag`.
+## Previous entry
 # Final operational UX — local verified candidate
 - Isolated codex/fwi-product-ux-final, base4166ead. Task production/distribution/stock, source selection, timestamp entry, membership/catalogue/reports refined; no backend/API/migration/dependency/methodology change.
 - Frozen frontend641 PASS/42files; typecheck/build PASS; targeted PostgreSQL103 PASS/66warnings, strict-CA proxy4 PASS/0skip, full Chrome29 PASS/0skip/0retry.52 authenticated four-width views; independent source review PASS_WITH_CONDITIONS.
