@@ -26,6 +26,12 @@ export default function LoginScreen({ phase, message, notice }: { phase: 'checki
       <div className="max-w-md">
         <p className="fx-serif text-[32px] font-medium leading-snug">Catat setiap kejadian pangan terbuang dengan sumber yang jelas.</p>
         <p className="mt-4 text-[16px] leading-relaxed text-[#b9bdb6]">Satu kejadian tetap satu kejadian, seberapa pun kali ditimbang ulang. Angka yang belum ada tidak pernah dianggap nol.</p>
+        <ul aria-label="Cara FWI mencatat" className="mt-8 space-y-4 text-[15px] text-[#d4d7d1]">
+          {[['Satu kejadian, satu identitas', 'Menimbang ulang menambah pengukuran, bukan kejadian baru.'],
+            ['Belum ada berbeda dari nol', 'Belum dicatat, tidak ditimbang, dan nol terukur ditulis terpisah.'],
+            ['Sumber selalu terlihat', 'Cara menimbang, asal data, dan waktu tersimpan bersama angkanya.']].map(([h, d]) =>
+            <li key={h} className="border-l-[3px] border-[#7c9bc2] pl-4"><p className="font-semibold text-[#f1f2ee]">{h}</p><p className="text-[14px] text-[#b9bdb6]">{d}</p></li>)}
+        </ul>
       </div>
       <p className="flex items-center gap-2 text-[13px] text-[#a4a9a2]"><ShieldCheck aria-hidden size={14} />Prototipe riset independen dengan data sintetis. Bukan sistem resmi BGN.</p>
     </section>

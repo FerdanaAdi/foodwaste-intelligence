@@ -330,3 +330,6 @@
 - **Open P0:** FR-001 authorization; FR-002 versioned master data; FR-005 evidence; FR-006 review/correction; FR-007 persistent dashboard; FR-008 controlled export. FR-003/004 vertical demo slice is not complete P0 integration.
 - **Next task (PROPOSED):** `FWI-SEC-01` decision packet at `docs/ai/FWI-SEC-01_DECISION_PACKET_v0_1.md` (FR-001/AC-01/NFR-01; identity, org/site membership, permissions and threat model). **No auth implementation or ADR approval yet.**
 - **Governance:** this handoff update is a documentation proposal until committed/reviewed; no permission for destructive branch deletion, migration, main changes, merge/deploy, or actual-data use. Source-baseline FWI-01/02/03/04 must be read where needed before domain decisions.
+
+## FWI-FINAL-DESIGN-CLOSURE
+Baseline 00a2680. Mutu data, Rekomendasi, Analitik dikomposisi ulang; halaman alur lama diselaraskan lewat gaya. Vitest 677, e2e real-stack 32 lulus, a11y/overflow diperiksa. W-22 gagal sekali di proses penuh, tidak direproduksi (5/5 lulus), penyebab akar belum terbukti. Bukti: docs/product/FWI-ART-DIRECTION-v3-EVIDENCE.md, docs/product/evidence/design-closure/.

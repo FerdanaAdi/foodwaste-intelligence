@@ -8,10 +8,11 @@ import CopilotPanel from '@/components/alerts/CopilotPanel';
 import { alertContextKey } from '@/components/alerts/useAlertSource';
 import { ALERT_DISCLAIMER } from '@/components/alerts/alertMessages';
 import { useResource } from '../adapters/useResource';
-import { buildRecRows, recTargetHref, type RecRow } from '../adapters/recommendations';
+import { listBackendEvents } from '@/backend/client';
+import { buildEventRows } from '../adapters/events';
+import { buildRecRows, recAbout, recTargetHref, type RecRow } from '../adapters/recommendations';
 import { formatDateTime } from '../lib/format';
 import { Badge, Button, EmptyState, Field, Loading, Notice, PageHeader, Section } from '../ui/primitives';
-import { DataTable, type Col } from '../ui/DataTable';
 
 type Filter = 'semua' | 'open' | 'reviewed';
 
@@ -26,6 +27,9 @@ export default function Rekomendasi() {
   const [revision, setRevision] = useState(0);
   const [recs, reload] = useResource(s => readRecommendations(site, s), [site, revision]);
   const rows = useMemo(() => recs.status === 'ready' ? buildRecRows(recs.data) : [], [recs]);
+  const [events] = useResource(s => listBackendEvents({}, s), [site]);
+  const eventById = useMemo(() => new Map((events.status === 'ready' ? buildEventRows(events.data.events, null) : []).map(e => [e.id, e])), [events]);
+  const aboutOf = (r: RecRow) => recAbout(r, eventById);
   const visible = rows.filter(r => filter === 'semua' || (filter === 'open' ? r.open : !r.open));
   const selected = rows.find(r => r.id === selectedId) ?? null;
   const select = (id: string | null) => { const n = new URLSearchParams(params); if (id) n.set('pilih', id); else n.delete('pilih'); setParams(n, { replace: false }); };
@@ -49,12 +53,6 @@ export default function Rekomendasi() {
     finally { evalFlight.current = false; setEvalBusy(false); }
   }
 
-  const columns: Col<RecRow>[] = [
-    { id: 'judul', header: 'Rekomendasi', cell: r => <button type="button" className="cursor-pointer border-0 bg-transparent p-0 text-left font-medium text-fx-accent underline underline-offset-2" aria-current={r.id === selectedId ? 'true' : undefined} onClick={() => select(r.id)}>{r.title}</button> },
-    { id: 'sumber', header: 'Tentang', sort: r => r.targetLabel, cell: r => r.targetLabel },
-    { id: 'status', header: 'Status', sort: r => r.stateLabel, cell: r => <Badge tone={r.open ? 'warn' : 'neutral'}>{r.stateLabel}</Badge> },
-    { id: 'waktu', header: 'Dicatat', sort: r => Date.parse(r.recordedAt), cell: r => <span className="num">{formatDateTime(r.recordedAt)}</span> },
-  ];
 
   return <>
     <div className={selected ? 'hidden lg:block' : undefined}>
@@ -75,14 +73,26 @@ export default function Rekomendasi() {
         {recs.status === 'ready' && visible.length === 0 && <EmptyState title={rows.length === 0 ? 'Belum ada rekomendasi' : 'Tidak ada yang cocok'}
           why={rows.length === 0 ? 'Rekomendasi muncul setelah pemeriksaan aturan menemukan catatan yang perlu ditinjau.' : 'Ubah saringan status untuk melihat rekomendasi lain.'}
           action={rows.length === 0 && canAck ? <Button variant="primary" busy={evalBusy} disabled={evalLocked} onClick={() => { void evaluate(); }}>Periksa sekarang</Button> : undefined} />}
-        {visible.length > 0 && <DataTable caption="Daftar rekomendasi" rows={visible} columns={columns} getRowId={r => r.id} selectedId={selectedId} />}
+        {visible.length > 0 && <ul aria-label="Daftar rekomendasi" className="divide-y divide-fx-line border-y border-fx-line">
+          {visible.map(r => <li key={r.id} data-selected={r.id === selectedId} className={`flex items-stretch gap-4 py-3 ${r.id === selectedId ? 'bg-fx-accent-soft' : ''}`}>
+            <span aria-hidden className={`w-[3px] flex-none ${r.open ? 'bg-fx-warn' : 'bg-fx-line2'}`} />
+            <div className="min-w-0 flex-1">
+              <button type="button" aria-current={r.id === selectedId ? 'true' : undefined} onClick={() => select(r.id)}
+                className="min-h-11 cursor-pointer border-0 bg-transparent p-0 text-left text-[16px] font-semibold text-fx-accent underline underline-offset-2 lg:min-h-8">{r.title}</button>
+              <p className="text-[14px] text-fx-ink2">{aboutOf(r)}</p>
+              <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px] text-fx-ink3">
+                <Badge tone={r.open ? 'warn' : 'neutral'}>{r.stateLabel}</Badge>
+                <span className="num">{formatDateTime(r.recordedAt)}</span></p>
+            </div>
+          </li>)}
+        </ul>}
       </div>
-      {selected && <RecDetail key={`${alertContextKey(context)}:${selected.id}`} rec={selected} canAck={canAck} onBack={() => select(null)} onChanged={() => setRevision(n => n + 1)} />}
+      {selected && <RecDetail key={`${alertContextKey(context)}:${selected.id}`} rec={selected} about={aboutOf(selected)} canAck={canAck} onBack={() => select(null)} onChanged={() => setRevision(n => n + 1)} />}
     </div>
   </>;
 }
 
-function RecDetail({ rec, canAck, onBack, onChanged }: { rec: RecRow; canAck: boolean; onBack: () => void; onChanged: () => void }) {
+function RecDetail({ rec, about, canAck, onBack, onChanged }: { rec: RecRow; about: string; canAck: boolean; onBack: () => void; onChanged: () => void }) {
   const context = authSnapshot();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, [rec.id]);
@@ -112,24 +122,38 @@ function RecDetail({ rec, canAck, onBack, onChanged }: { rec: RecRow; canAck: bo
   }
 
   return <article aria-label="Rincian rekomendasi" className="min-w-0 space-y-4 lg:border-l lg:border-fx-line lg:pl-8">
-    <Button variant="ghost" className="lg:hidden" onClick={onBack}>← Kembali ke daftar</Button>
+    <Button variant="ghost" className="lg:hidden" onClick={onBack}>Kembali ke daftar</Button>
     <header>
-      <h2 ref={heading} tabIndex={-1} className="text-[18px] font-semibold leading-tight outline-none">{rec.title}</h2>
-      <p className="mt-1 text-[13px] text-fx-ink2">{rec.explanation}</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2"><Badge tone={rec.open ? 'warn' : 'neutral'}>{rec.stateLabel}</Badge>
-        <Link to={recTargetHref(rec)} className="text-[13px]">Buka {rec.targetLabel.toLowerCase()} terkait</Link></div>
+      <h2 ref={heading} tabIndex={-1} className="fx-serif text-[24px] font-medium leading-tight outline-none">{rec.title}</h2>
+      <p className="mt-1 text-[15px] font-medium">{about}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-2"><Badge tone={rec.open ? 'warn' : 'neutral'}>{rec.stateLabel}</Badge></div>
     </header>
+    <section aria-label="Apa yang ditemukan" className="border-l-[3px] border-fx-warn pl-4">
+      <h3 className="text-[15px] font-semibold">Apa yang ditemukan</h3>
+      <p className="mt-0.5 text-[15px]">{rec.explanation}</p>
+    </section>
+    <section aria-label="Mengapa muncul">
+      <h3 className="text-[15px] font-semibold">Mengapa muncul</h3>
+      <p className="mt-0.5 text-[14px] text-fx-ink2">Aturan tetap memeriksa {rec.targetLabel.toLowerCase()} ini dan menyimpan hasilnya pada <span className="num">{formatDateTime(rec.recordedAt)}</span>. Ini pemeriksaan kelengkapan, bukan prediksi.</p>
+      <details className="mt-1 text-[13px] text-fx-ink3"><summary className="min-h-7 max-lg:min-h-11 cursor-pointer">Rincian teknis aturan</summary>
+        <p className="mono mt-1 break-all">{rec.source.rule_code}, versi {rec.ruleVersion}</p></details>
+      {rec.source.ack_reason && <p className="mt-1 text-[14px] text-fx-ink2">Alasan tinjauan: {rec.source.ack_reason}</p>}
+    </section>
     <Notice tone="info">{ALERT_DISCLAIMER}</Notice>
     <div className="fx-panels space-y-1">
-      <CopilotPanel recommendationId={rec.id} siteId={rec.source.site_id} expected={{ rule_version: rec.source.rule_version }} />
       <details open className="pt-3">
-        <summary className="min-h-11 py-1 text-[14px] font-semibold lg:min-h-9">Sumber dan bukti</summary>
-        <p className="mb-1 mt-1 text-[13px] text-fx-ink3">Aturan {rec.source.rule_code}, versi {rec.ruleVersion}.{rec.source.ack_reason ? ` Alasan tinjauan: ${rec.source.ack_reason}.` : ''} Teks dari sistem dikutip apa adanya sebagai data, bukan perintah.</p>
+        <summary className="min-h-11 py-1 text-[15px] font-semibold lg:min-h-9">Bukti yang dipakai</summary>
+        <p className="mb-1 mt-1 text-[13px] text-fx-ink3">Teks dari sistem dikutip apa adanya sebagai data, bukan perintah.</p>
         <AlertSourcePanel alert={rec.source} />
         <GroundedContextPanel recommendationId={rec.id} siteId={rec.source.site_id}
           expected={{ target_type: rec.source.target_type, target_ref: rec.source.target_ref, rule_version: rec.source.rule_version }} />
       </details>
-    </div>    {canAck && rec.open && <Section id="tinjau" title="Catat tinjauan">
+      <CopilotPanel recommendationId={rec.id} siteId={rec.source.site_id} expected={{ rule_version: rec.source.rule_version }} />
+    </div>
+    <section aria-label="Tindakan berikut"><h3 className="text-[15px] font-semibold">Tindakan berikut</h3>
+      <ul className="mt-1 space-y-1 text-[14px]"><li><Link to={recTargetHref(rec)}>Buka {rec.targetLabel.toLowerCase()} terkait</Link></li>
+        <li><Link to={`/bukti${rec.targetType === 'waste_event' ? `?kejadian=${rec.targetRef}` : ''}`}>Lihat atau tambah bukti pendukung</Link></li></ul></section>
+    {canAck && rec.open && <Section id="tinjau" title="Catat tinjauan">
       <form onSubmit={e => { void submit(e); }} noValidate className="space-y-3">
         <Field id="tindakan" label="Tindakan">{p => <select {...p} value={action} onChange={e => setAction(e.target.value as typeof action)}><option value="acknowledged">Sudah ditinjau</option><option value="dismissed">Tutup (tidak relevan)</option></select>}</Field>
         <Field id="alasan" label="Alasan" error={err} hint="Wajib, maksimal 300 karakter.">{p => <textarea {...p} rows={3} maxLength={300} value={reason} onChange={e => setReason(e.target.value)} />}</Field>

@@ -51,7 +51,7 @@ export function buildTasks(events: readonly EventRow[], recs: readonly RecRow[])
 }
 
 /** Names the record a recommendation is about, so two recommendations with the same rule can be told apart. */
-function recAbout(r: RecRow, byId: Map<string, EventRow>): string {
+export function recAbout(r: RecRow, byId: Map<string, EventRow>): string {
   const e = r.targetType === 'waste_event' ? byId.get(r.targetRef) : undefined;
   return e ? `Tentang ${e.typeLabel.toLowerCase()}, ${e.stageLabel.toLowerCase()}` : `Tentang ${r.targetLabel.toLowerCase()} yang perlu ditinjau`;
 }

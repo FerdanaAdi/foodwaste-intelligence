@@ -8,9 +8,26 @@ import { useResource } from '../adapters/useResource';
 import { EVENT_TYPE, MASS_BASIS } from '../lib/vocab';
 import { formatDate, formatKg, shortRef } from '../lib/format';
 import { equalDecimal } from '../lib/decimal';
-import { Button, EmptyState, Facts, Field, Loading, Notice, PageHeader, Section } from '../ui/primitives';
+import { Badge, Button, EmptyState, Facts, Field, Loading, Notice, PageHeader, Section } from '../ui/primitives';
 import { DataTable, type Col } from '../ui/DataTable';
 import { StatusBar } from '../ui/StatusBar';
+
+/** Where a section's numbers come from, in plain words, with the technical path folded away. */
+function Source({ what, path }: { what: string; path: string }) {
+  return <details className="mt-3 text-[13px] text-fx-ink3">
+    <summary className="min-h-7 max-lg:min-h-11 cursor-pointer">Sumber: {what}</summary>
+    <p className="mt-1">Dihitung server dari catatan tersimpan lokasi ini. Tidak ada angka yang dihitung ulang di browser kecuali pembandingan jumlah dikirim dan diterima.</p>
+    <p className="mono mt-1 break-all">{path}</p>
+  </details>;
+}
+
+const UNAVAILABLE: Array<{ name: string; why: string; held?: boolean }> = [
+  { name: 'Total berat sisa pangan untuk laporan', why: 'Aturan memilih satu hasil timbang dari pengukuran ulang belum disetujui, jadi tidak ada total yang dihitung.' },
+  { name: 'Rasio lintas keadaan pangan, misalnya mentah terhadap matang', why: 'Belum diizinkan secara metodologi. Keadaan pangan berbeda tidak dikonversi atau dijumlahkan.' },
+  { name: 'Indikator OP-08', why: 'Ditahan dan tidak dihitung.', held: true },
+  { name: 'Indikator FI-02', why: 'Ditahan dan tidak dihitung.', held: true },
+  { name: 'Indikator NI-03', why: 'Ditahan dan tidak dihitung.', held: true },
+];
 
 const dayShift = (iso: string, days: number) => { const d = new Date(`${iso}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); };
 
@@ -48,32 +65,47 @@ export default function Analitik() {
     {valid && trends.status === 'loading' && <Loading label="Memuat analitik…" />}
     {valid && trends.status === 'error' && <Notice tone="danger" title="Analitik belum dapat dimuat">{trends.message} <Button className="ml-2" onClick={reload}>Coba lagi</Button></Notice>}
     {valid && trends.status === 'ready' && trends.data && (() => { const t = trends.data; return <div className="space-y-2">
-      <Notice tone="info" title="Berat untuk laporan belum ditentukan">Aturan memilih satu hasil timbang dari pengukuran ulang belum disetujui, jadi tidak ada total berat yang dihitung. Pengukuran per keadaan pangan tidak dijumlahkan satu sama lain.</Notice>
-      <Section id="ringkas" title="Cakupan periode" description={`${formatDate(t.date_from)} sampai ${formatDate(t.date_to)}`}>
-        <div className="grid gap-x-10 sm:grid-cols-2">
-          <Facts rows={[
-            ['Kejadian', <span className="num font-medium">{t.completeness.events_total ?? 0}</span>],
-            ['Kejadian ada pengukuran', <span className="num font-medium">{t.completeness.events_with_measurement ?? 0}</span>],
-            ['Kejadian tanpa pengukuran', <span className="num font-medium">{t.completeness.events_without_measurement ?? 0}</span>],
-            ['Pengukuran', <span className="num font-medium">{t.completeness.measurements_total ?? 0}</span>],
-          ]} />
-          <Facts rows={Object.entries(t.event_counts).length ? Object.entries(t.event_counts).map(([k, v]) => [EVENT_TYPE[k] ?? k, <span className="num font-medium">{v}</span>]) : [['Jenis kejadian', 'Tidak ada pada periode ini']]} />
-        </div>
+      <Section id="ringkas" title="Kelengkapan periode" description={`${formatDate(t.date_from)} sampai ${formatDate(t.date_to)}`}>
+        {(() => { const ev = t.completeness.events_total ?? 0, withM = t.completeness.events_with_measurement ?? 0;
+          return <div className="grid gap-x-12 gap-y-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+            <div>
+              <p className="text-[16px]"><span className="num text-[40px] font-semibold leading-none">{withM}</span> dari <span className="num font-semibold">{ev}</span> kejadian punya pengukuran</p>
+              {ev > 0 && <div role="img" aria-label={`${withM} dari ${ev} kejadian punya pengukuran`} className="mt-3 flex h-2 bg-fx-sunken"><span className="bg-fx-accent" style={{ width: `${(withM / ev) * 100}%` }} /></div>}
+              <p className="mt-2 max-w-md text-[14px] text-fx-ink3">Ini kelengkapan catatan. Pengukuran bisa berisi hasil timbang, perkiraan, atau “tidak ditimbang”; lihat komposisi di bawah. {ev - withM > 0 && <Link to="/mutu-data">Lihat {ev - withM} kejadian yang perlu dilengkapi.</Link>}</p>
+            </div>
+            <Facts rows={[
+              ['Kejadian', <span className="num font-medium">{ev}</span>],
+              ['Kejadian tanpa pengukuran', <span className="num font-medium">{t.completeness.events_without_measurement ?? 0}</span>],
+              ['Pengukuran', <span className="num font-medium">{t.completeness.measurements_total ?? 0}</span>],
+              ...(Object.entries(t.event_counts).length ? Object.entries(t.event_counts).map(([k, v]) => [EVENT_TYPE[k] ?? k, <span className="num font-medium">{v}</span>] as [string, React.ReactNode]) : []),
+            ]} />
+          </div>; })()}
+        <Source what="ringkasan kelengkapan periode" path={`GET /p1/v0.1/trends?site_id=…&date_from=${t.date_from}&date_to=${t.date_to}`} />
       </Section>
       <Section id="basis" title="Per keadaan pangan" description="Mentah, matang, dan tersaji dilaporkan terpisah.">
         {t.per_basis.length === 0 ? <EmptyState title="Belum ada pengukuran pada periode ini" why="Kejadian tanpa pengukuran tidak masuk ke tabel ini. Ini bukan 0 kg." action={<Link to="/mutu-data">Lihat kejadian yang perlu dilengkapi</Link>} />
           : <DataTable caption="Pengukuran per keadaan pangan" rows={t.per_basis} columns={columns} getRowId={b => b.mass_basis} />}
-        <p className="mt-2 text-[13px] text-fx-ink3">Rasio lintas keadaan pangan (misalnya mentah terhadap matang) tidak tersedia karena belum diizinkan secara metodologi.</p>
+        <Source what="komposisi status per keadaan pangan" path="Bagian per_basis dari GET /p1/v0.1/trends" />
       </Section>
       <Section id="kirim" title="Pengiriman pada periode" description="Jumlah dikirim dan diterima ditampilkan terpisah.">
-        {t.delivery_residuals.length === 0 ? <p className="text-[13px] text-fx-ink3">Tidak ada pengiriman pada periode ini.</p> :
+        {t.delivery_residuals.length === 0 ? <p className="text-[14px] text-fx-ink3">Tidak ada pengiriman pada periode ini.</p> :
           <DataTable caption="Pengiriman" rows={t.delivery_residuals} getRowId={d => d.delivery_id} columns={[
             { id: 'id', header: 'Pengiriman', cell: d => <span className="mono">#{shortRef(d.delivery_id)}</span> },
             { id: 'kirim', header: 'Dikirim', align: 'right', cell: d => formatKg(d.dispatch_quantity) },
             { id: 'terima', header: 'Diterima', align: 'right', cell: d => d.received_quantity === null ? 'Belum dicatat' : formatKg(d.received_quantity) },
             { id: 'status', header: 'Status', cell: d => d.received_quantity === null ? 'Menunggu penerimaan' : equalDecimal(d.dispatch_quantity, d.received_quantity) ? 'Jumlah sama' : 'Perlu ditinjau tim' },
           ] as Col<(typeof t.delivery_residuals)[number]>[]} />}
-        <p className="mt-2 text-[13px] text-fx-ink3">Jika jumlah berbeda, tim perlu meninjaunya. Perbedaan itu tidak otomatis berarti sisa pangan.</p>
+        <p className="mt-2 text-[14px] text-fx-ink3">Jika jumlah berbeda, tim perlu meninjaunya. Perbedaan itu tidak otomatis berarti sisa pangan.</p>
+        <Source what="pengiriman dan penerimaan tercatat" path="Bagian delivery_residuals dari GET /p1/v0.1/trends" />
+      </Section>
+      <Section id="belum" title="Belum tersedia" description="Angka ini sengaja tidak ditampilkan. Tidak ada nilai pengganti atau perkiraan.">
+        <ul className="divide-y divide-fx-line border-y border-fx-line">
+          {UNAVAILABLE.map(u => <li key={u.name} className="flex flex-wrap items-start gap-x-4 gap-y-1 py-3">
+            <span aria-hidden className="w-[3px] flex-none self-stretch bg-fx-held" />
+            <div className="min-w-0 flex-1 basis-64"><p className="font-medium">{u.name}</p><p className="text-[14px] text-fx-ink3">{u.why}</p></div>
+            <Badge tone="held">{u.held ? 'Ditahan' : 'Belum tersedia'}</Badge>
+          </li>)}
+        </ul>
       </Section>
     </div>; })()}
   </>;

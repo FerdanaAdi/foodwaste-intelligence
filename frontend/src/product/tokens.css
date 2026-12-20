@@ -93,7 +93,7 @@
   .fx-table tbody tr[data-rail="ok"] { border-left-color: var(--color-fx-accent); } .fx-table tbody tr[data-rail="attention"] { border-left-color: var(--color-fx-warn); } .fx-table tbody tr[data-rail="held"] { border-left-color: var(--color-fx-held); } }
 
 /* Hosted legacy workflows (Bukti, Tinjauan, Operasional, Laporan, Pengaturan): align type and controls only. */
-.fx-legacy h1 { font-size: 22px; font-weight: 600; line-height: 1.25; letter-spacing: -0.01em; margin: 0 0 .3rem; }
+.fx-legacy h1 { font-size: 28px; font-weight: 500; line-height: 1.2; margin: 0 0 .4rem; }
 .fx-legacy h2 { font-size: 15px; font-weight: 600; line-height: 1.35; }
 .fx-legacy h3 { font-size: 14px; font-weight: 600; }
 .fx-legacy .ux-eyebrow, .fx-legacy .work-operational-path { display: none !important; }
@@ -108,7 +108,18 @@
 .fx-legacy table { width: 100%; font-size: 13px; border-collapse: collapse; }
 .fx-legacy th { text-align: left; font-weight: 600; color: var(--color-fx-ink2); padding: 6px 10px; border-bottom: 1px solid var(--color-fx-line2); }
 .fx-legacy td { padding: 8px 10px; border-bottom: 1px solid var(--color-fx-line); vertical-align: top; }
-.fx-legacy .rounded.border { border-color: var(--color-fx-line); border-radius: 4px; }
+/* Hosted workflows: flatten boxed panels into ledger sections; notices become rails. */
+.fx-legacy .rounded.border:not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-slate"]):not([class*="bg-sky"]) {
+  border-width: 1px 0 0 0; border-color: var(--color-fx-line2); border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.fx-legacy .rounded.border[class*="bg-amber"], .fx-legacy .rounded.border-2 { border-width: 0 0 0 3px; border-color: var(--color-fx-warn); border-radius: 0; background: var(--color-fx-warn-soft); }
+.fx-legacy .rounded.border[class*="bg-red"] { border-width: 0 0 0 3px; border-color: var(--color-fx-danger); border-radius: 0; background: var(--color-fx-danger-soft); }
+.fx-legacy .rounded.border[class*="bg-slate"] { border-width: 0 0 0 3px; border-color: var(--color-fx-line2); border-radius: 0; background: var(--color-fx-sunken); }
+.fx-legacy h2 { font-size: 18px; font-weight: 600; }
+.fx-legacy p, .fx-legacy li, .fx-legacy label, .fx-legacy dd, .fx-legacy dt { font-size: max(1em, 14px); }
+.fx-legacy .text-xs { font-size: 13px; }
+.fx-legacy .text-slate-500, .fx-legacy .text-slate-600, .fx-legacy .text-slate-700 { color: var(--color-fx-ink2); }
+.fx-legacy .rounded.bg-sky-700 { border-radius: 3px; }
+.fx-legacy .fx-note { border-left: 3px solid var(--color-fx-line2); padding-left: 14px; }
 .fx-legacy .ux-technical, .fx-legacy details { font-size: 13px; color: var(--color-fx-ink2); }
 .fx-legacy .text-amber-800 { color: var(--color-fx-warn); }
 .fx-legacy .bg-white { background: var(--color-fx-surface); }
@@ -128,6 +139,67 @@
 .fx-panels button:disabled { opacity: .5; cursor: not-allowed; }
 .fx-panels button[type=submit], .fx-panels button.bg-sky-700, .fx-panels button.bg-slate-900 { background: var(--color-fx-accent); color: #fff; border-color: transparent; }
 .fx-panels textarea { width: 100%; min-height: 72px; }
+
+/* Hosted legacy panels (Bukti, Tinjauan, Operasional, Laporan, Pengaturan). The legacy stylesheets are unlayered, so these
+   overrides use !important to win. Boxes become ledger sections, tiles become rows with a rail, notices become rails. */
+.fx-legacy .ux-page form,
+.fx-legacy .ux-panel,
+.fx-legacy .ux-context,
+.fx-legacy .ux-record,
+.fx-legacy .work-record-picker,
+.fx-legacy .work-lineage,
+.fx-legacy .ux-auth-session,
+.fx-legacy .ux-recovery,
+.fx-legacy .ux-steps,
+.fx-legacy .work-capture-steps,
+.fx-legacy .work-ledger-tools,
+.fx-legacy .work-capture-aside {
+  background: transparent !important; border: 0 !important; border-top: 1px solid var(--color-fx-line2) !important; border-radius: 0 !important;
+  box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+.fx-legacy .work-record-picker li>a,
+.fx-legacy .work-record-picker li>button,
+.fx-legacy .work-evidence-list li,
+.fx-legacy .ux-counts>span,
+.fx-legacy .work-edge-list li,
+.fx-legacy .work-node-board button,
+.fx-legacy .ux-comparison>div,
+.fx-legacy .work-step-grid li {
+  background: transparent !important; border: 0 !important; border-left: 3px solid var(--color-fx-line2) !important; border-radius: 0 !important;
+  box-shadow: none !important; padding-left: 14px !important; }
+.fx-legacy .work-record-picker li>a:hover,
+.fx-legacy .work-record-picker li>button:hover,
+.fx-legacy .work-evidence-list li:hover,
+.fx-legacy .ux-counts>span:hover,
+.fx-legacy .work-edge-list li:hover,
+.fx-legacy .work-node-board button:hover,
+.fx-legacy .ux-comparison>div:hover,
+.fx-legacy .work-step-grid li:hover { background: var(--color-fx-sunken) !important; }
+.fx-legacy .work-node-board button[aria-pressed="true"] { border-left-color: var(--color-fx-accent) !important; background: var(--color-fx-accent-soft) !important; }
+.fx-legacy .ux-policy { background: var(--color-fx-warn-soft) !important; border: 0 !important; border-left: 3px solid var(--color-fx-warn) !important; border-radius: 0 !important; color: var(--color-fx-ink) !important; }
+.fx-legacy .work-error-summary { background: var(--color-fx-danger-soft) !important; border: 0 !important; border-left: 3px solid var(--color-fx-danger) !important; border-radius: 0 !important; color: var(--color-fx-ink) !important; }
+.fx-legacy .work-record-picker ul, .fx-legacy .work-evidence-list { gap: 0 !important; }
+.fx-legacy .work-record-picker li>a, .fx-legacy .work-record-picker li>button { margin-bottom: 8px; }
+.fx-legacy .ux-page h2, .fx-legacy .work-section-heading h2 { font-size: 18px !important; letter-spacing: 0 !important; }
+.fx-legacy .work-capture-steps li[aria-current="step"] { background: transparent !important; border-bottom: 3px solid var(--color-fx-accent); }
+.fx-legacy .work-capture-steps li[aria-current="step"] span { background: var(--color-fx-accent) !important; }
+.fx-legacy .work-summary-strip strong, .fx-legacy .ux-counts strong { color: var(--color-fx-ink) !important; letter-spacing: 0 !important; }
+.fx-legacy .ux-chip { background: var(--color-fx-accent-soft) !important; color: var(--color-fx-accent) !important; border-radius: 2px !important; }
+
+/* Utility-class panels in hosted pages (rounded border bg-white): utilities load after components, so !important is required. */
+.fx-legacy .rounded.border:not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-slate"]):not([class*="bg-sky"]):not([class*="bg-emerald"]) {
+  background: transparent !important; border-width: 1px 0 0 0 !important; border-color: var(--color-fx-line2) !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+.fx-legacy .rounded.border[class*="bg-amber"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-warn) !important; border-radius: 0 !important; background: var(--color-fx-warn-soft) !important; }
+.fx-legacy .rounded.border[class*="bg-red"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-danger) !important; border-radius: 0 !important; background: var(--color-fx-danger-soft) !important; }
+.fx-legacy .rounded.border[class*="bg-slate"], .fx-legacy .rounded.border[class*="bg-emerald"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-line2) !important; border-radius: 0 !important; background: var(--color-fx-sunken) !important; }
+.fx-legacy .product-start-task { border: 0 !important; border-left: 3px solid var(--color-fx-accent) !important; border-radius: 0 !important; background: transparent !important; padding: 8px 0 8px 18px !important; }
+.fx-legacy .product-start-task > img { display: none; }
+.fx-legacy .product-secondary { border-radius: 3px !important; }
+.fx-legacy [class*="border-dashed"] { border-style: solid !important; border-width: 1px 0 !important; border-radius: 0 !important; background: transparent !important; }
+
+/* Form controls and buttons that carry the same utility classes are not panels: keep a full field border. */
+.fx-legacy :is(input, select, textarea, button, a).rounded.border:not(#x) {
+  border: 1px solid var(--color-fx-line2) !important; border-radius: 3px !important; padding-left: 10px !important; padding-right: 10px !important; background: var(--color-fx-surface) !important; }
+.fx-legacy :is(input, select, textarea).rounded.border:not(#x) { min-height: 40px; }
 
 /* Touch targets (<1024px): controls reach 44px; text links gain a larger hit area without moving the layout. */
 @media (max-width: 1023px) {
@@ -156,8 +228,9 @@
 }
 
 /* Task tabs inside hosted pages: product palette instead of the earlier saturated blue. */
-.product-task-navigation { border-bottom-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; border-radius: 4px 8px 0 0 !important; }
-.product-task-navigation button[aria-pressed=true] { border-bottom-color: var(--color-fx-accent) !important; color: var(--color-fx-ink) !important; background: var(--color-fx-accent-soft) !important; }
+.product-task-navigation { border-bottom-color: var(--color-fx-line2) !important; background: transparent !important; border-radius: 0 !important; }
+.product-task-navigation button { background: transparent !important; border-radius: 0 !important; border-color: transparent !important; }
+.product-task-navigation button[aria-pressed=true] { border-bottom: 3px solid var(--color-fx-accent) !important; color: var(--color-fx-ink) !important; background: transparent !important; font-weight: 600; }
 .product-task-navigation button:focus-visible { outline: 2px solid var(--color-fx-accent) !important; }
 .fx-legacy .product-secondary-panel { border-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; }
 .fx-legacy a.product-selected-record, .fx-legacy .product-selected-record { color: var(--color-fx-accent); }

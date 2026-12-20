@@ -99,8 +99,8 @@ export default function ProductShell() {
     </div>
 
     <nav aria-label="Navigasi cepat" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-fx-line bg-fx-surface lg:hidden">
-      {MOBILE.map(i => <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[13px] no-underline ${isActive ? 'border-fx-accent font-semibold text-fx-accent' : 'border-transparent text-fx-ink2'}`}>
-        <i.icon aria-hidden size={19} />{i.label}</NavLink>)}
+      {MOBILE.map(i => <NavLink key={i.to} to={i.to} aria-label={i.label} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[13px] no-underline ${isActive ? 'border-fx-accent font-semibold text-fx-accent' : 'border-transparent text-fx-ink2'}`}>
+        <i.icon aria-hidden size={19} /><span className="whitespace-nowrap">{i.label === 'Catat kejadian' ? 'Catat' : i.label}</span></NavLink>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={openMenu} className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] text-fx-ink2">
         <Menu aria-hidden size={19} />Menu</button>
     </nav>

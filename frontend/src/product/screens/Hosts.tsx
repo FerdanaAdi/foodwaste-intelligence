@@ -19,7 +19,7 @@ import { Notice } from '../ui/primitives';
 function Frame({ trail, intro, children }: { trail: string; intro?: string; children: ReactNode }) {
   return <div className="fx-legacy">
     <p className="mb-1 text-[14px] text-fx-ink3">{trail}</p>
-    {intro && <p className="mb-4 max-w-2xl text-[15px] text-fx-ink2">{intro}</p>}
+    {intro && <p className="fx-note mb-5 max-w-2xl text-[15px] text-fx-ink2">{intro}</p>}
     {children}
   </div>;
 }
