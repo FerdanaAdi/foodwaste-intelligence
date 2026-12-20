@@ -113,3 +113,39 @@ npx playwright test e2e/product-journey.spec.mjs --reporter=list
 ```
 
 Bukti visual: `docs/product/evidence/sebelum-sesudah/` (10 lembar banding 1440/390), `docs/product/evidence/sesudah/` (28 tampilan 1440/1280/768/390), `docs/product/evidence/alat/` (alat tinjau + `a11y-report.json`). Itu tangkapan asli dari build ini terhadap data skenario sintetis yang sama, bukan mockup.
+
+## 9. Integrasi akhir dan verifikasi tumpukan nyata (menggantikan butir "belum terverifikasi" pada bagian 5)
+
+**Konflik port diselesaikan tanpa melonggarkan keamanan.** Origin `https://127.0.0.1:5173` dan backend `:8000` tetap dikunci
+(`security.py`, aplikasi, proxy, harness tidak diubah). Hanya port *dengar* yang dapat dipindah, dan hanya bila
+`FWI_LOCAL_SYNTHETIC_DEMO=1` disertai token isolasi per-run. Terowongan CONNECT khusus uji (`e2e/loopback-tunnel.mjs`, daftar izin
+tepat dua tujuan) membawa `127.0.0.1:5173/8000` ke port privat; TLS tetap ujung-ke-ujung sehingga sertifikat tetap diverifikasi.
+`e2e/isolation-setup.mjs` membuktikan sebelum tes pertama bahwa navigasi peramban *dan* permintaan API sampai ke Vite run ini
+(header token), dan menghentikan seluruh run bila tidak. Preview Owner (pid 17248/2152) tetap melayani selama semua run.
+Lalu lintas latar Chrome ke domain Google ditolak oleh daftar izin.
+
+**Temuan yang harus diketahui:** pembungkus TLS lama menetapkan `PYTHONPATH` ke worktree lain (`fwi-t3-http-01`), sehingga backend
+yang berjalan bukan kode repositori ini. Ini terungkap saat `/ready` menjawab 404. Tidak ada kode backend yang berubah sebelum
+`/ready`, tetapi hasil lama tidak dipakai sebagai bukti: semua run akhir memakai `deploy/run-isolated.ps1`, yang menetapkan
+`PYTHONPATH` ke `src` repositori ini dan mencetak jalurnya.
+
+| Pemeriksaan pada pohon akhir | Hasil |
+|---|---|
+| Chromium tumpukan nyata (FastAPI + PostgreSQL, port terisolasi) | **31/31 lulus**, 0 gagal/skip/flaky, 10,4 menit (29 skenario lama + 2 jurnal produk) |
+| Run penuh pertama (sebelum perbaikan spek) | 26 lulus, 5 gagal: 2 karena spek saya (cara mengisi kata sandi, asumsi "2,00" padahal data tersimpan "2,0"), 2 habis waktu 60 dtk di terowongan, 1 `FileNotFoundError` harness pada W-24 yang lulus saat diulang. Tidak ada cacat produk; dicatat karena tidak dapat dijelaskan sepenuhnya, dan run penuh berikutnya dua kali 31/31 |
+| Backend pytest penuh, PostgreSQL 18 | **823 lulus**, 6 subtes, 0 skip (818 + 5 tes `/ready`) |
+| Vitest | 44 file, 677 tes lulus |
+| Typecheck, build (`npm run ...`) | exit 0, exit 0; entri 487 kB (sebelumnya 746 kB), tanpa peringatan ukuran |
+| W-25 proxy TLS | 4 lulus, 0 gagal, 0 skip |
+| Latihan operasi terisolasi | 13/13 langkah lulus; lihat `docs/ops/DEPLOYMENT-READINESS.md` |
+| Tampilan Chrome 17 halaman × 4 lebar (penulis) dan 2 lebar (pembaca) | 102 tampilan: tanpa luapan, satu `h1`, tanpa galat konsol |
+| Probe aksesibilitas (heuristik, bukan klaim WCAG), build akhir | 34 halaman: 0 temuan pada 390 px; Tab pertama = tautan lompat dan 14/14 cincin fokus terlihat pada 1440 dan 390 px; 6 halaman 1440 px berisi tautan teks 26-28 px (di atas minimum WCAG 2.2 24 px, di bawah target 44 px yang hanya berlaku di bawah 1024 px) |
+
+Perbaikan pada fase ini: rekonsiliasi komit Codex `588d3a8` (pemilih kejadian, penjaga sibuk, panel sekunder; bukti duplikatnya tidak
+dibawa), `LotPicker` pengganti tempel ID lot (dimuat hanya saat dibuka), rute malas (entri 746 → 487 kB; halaman yang dipasang
+sinkron oleh tes lama tetap statis), area sentuh 44 px di bawah 1024 px, intro ganda dihapus dan diterjemahkan, pemberitahuan
+"hanya dapat membaca" pada Distribusi, `h1` untuk pengguna tanpa izin akses, palet tab dan keadaan awal diselaraskan.
+
+**Batas yang tersisa:** tidak ada daftar API untuk batch, resep, dan pengiriman, sehingga ID-nya hanya dapat dipilih dari rekaman yang
+baru dibuat dalam alur yang sama (tidak ada endpoint yang saya karang). Ringkasan di dokumen ini adalah bukti terisolasi; bukan
+persetujuan Owner dan bukan kesiapan produksi.

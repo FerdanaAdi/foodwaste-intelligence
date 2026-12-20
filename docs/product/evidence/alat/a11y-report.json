@@ -264,14 +264,7 @@
   "w": 390,
   "path": "/ringkasan",
   "unnamed": [],
-  "small": [
-   "a:Lihat semua riwayat:28px",
-   "a:7 Nov 2026, 14.30 (UTC+08:00:28px",
-   "a:7 Nov 2026, 13.40 (UTC+08:00:28px",
-   "a:7 Nov 2026, 12.50 (UTC+08:00:28px",
-   "a:7 Nov 2026, 12.00 (UTC+08:00:28px",
-   "a:Buka mutu data:28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -284,12 +277,7 @@
   "w": 390,
   "path": "/riwayat",
   "unnamed": [],
-  "small": [
-   "a:7 Nov 2026, 14.30 (UTC+08:00:28px",
-   "a:7 Nov 2026, 13.40 (UTC+08:00:28px",
-   "a:7 Nov 2026, 12.50 (UTC+08:00:28px",
-   "a:7 Nov 2026, 12.00 (UTC+08:00:28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -302,11 +290,7 @@
   "w": 390,
   "path": "/riwayat/<id>",
   "unnamed": [],
-  "small": [
-   "summary:Rincian teknis:28px",
-   "summary:Rincian teknis:28px",
-   "summary:Identitas kejadian:28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -319,9 +303,7 @@
   "w": 390,
   "path": "/catat",
   "unnamed": [],
-  "small": [
-   "summary:Detail tambahan (opsional):36px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -334,9 +316,7 @@
   "w": 390,
   "path": "/catat?kejadian=<id>",
   "unnamed": [],
-  "small": [
-   "summary:Alat dan catatan sumber (ops:36px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -349,12 +329,7 @@
   "w": 390,
   "path": "/mutu-data",
   "unnamed": [],
-  "small": [
-   "a:Surplus berisiko terbuang:28px",
-   "a:Tambah pengukuran:28px",
-   "a:Surplus berisiko terbuang:28px",
-   "a:Tambah pengukuran:28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -367,11 +342,7 @@
   "w": 390,
   "path": "/rekomendasi",
   "unnamed": [],
-  "small": [
-   "button:Cakupan pengukuran kejadian :39px",
-   "button:Cakupan pengukuran kejadian :39px",
-   "button:Perbedaan pengiriman dan pen:28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -384,10 +355,7 @@
   "w": 390,
   "path": "/rekomendasi?pilih=<id>",
   "unnamed": [],
-  "small": [
-   "summary:Sumber dan bukti:36px",
-   "summary:Teks tercatat sistem (data, :28px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -413,10 +381,7 @@
   "w": 390,
   "path": "/bukti",
   "unnamed": [],
-  "small": [
-   "a:Buka seluruh riwayat:26px",
-   "summary:Pencarian ID manual untuk ke:34px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -429,11 +394,7 @@
   "w": 390,
   "path": "/tinjauan",
   "unnamed": [],
-  "small": [
-   "a:Buka seluruh riwayat:26px",
-   "summary:Pencarian ID target manual (:34px",
-   "summary:Identitas target (lanjutan):34px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
@@ -446,9 +407,7 @@
   "w": 390,
   "path": "/operasional/penerimaan",
   "unnamed": [],
-  "small": [
-   "summary:Status implementasi dan peng:34px"
-  ],
+  "small": [],
   "dup": [],
   "landmarks": {
    "main": 1,
