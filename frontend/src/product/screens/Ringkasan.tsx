@@ -1,6 +1,5 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { ChevronRight, ClipboardList, Sparkles } from 'lucide-react';
 import { listBackendEvents, readBackendDataQuality } from '@/backend/client';
 import { authSnapshot } from '@/backend/auth';
 import { readRecommendations } from '@/backend/p1';
@@ -13,6 +12,7 @@ import { DataTable, type Col } from '../ui/DataTable';
 import { StatusBar } from '../ui/StatusBar';
 
 const attentionTone = (a: EventRow['attention']) => a === 'ok' ? 'accent' : a === 'unknown' ? 'neutral' : 'warn';
+const railOf = (r: EventRow) => r.attention === 'ok' ? 'ok' : r.attention === 'unknown' ? 'unknown' : 'attention';
 
 const COLUMNS: Col<EventRow>[] = [
   { id: 'waktu', header: 'Waktu', sort: r => Date.parse(r.occurredAt), cell: r => <Link to={`/riwayat/${r.id}`} className="num">{formatDateTime(r.occurredAt)}</Link> },
@@ -48,11 +48,11 @@ export default function Ringkasan() {
             action={rows.length === 0 ? <ButtonLink to="/catat" variant="primary">Catat kejadian</ButtonLink> : undefined} />}
           {tasks.length > 0 && <ul className="divide-y divide-fx-line border-y border-fx-line">
             {tasks.slice(0, 8).map(t => <li key={t.id}>
-              <Link to={t.href} className="flex min-h-14 items-center gap-3 px-1 py-2.5 text-fx-ink no-underline hover:bg-fx-sunken hover:text-fx-ink">
-                {t.kind === 'recommendation' ? <Sparkles aria-hidden size={16} className="flex-none text-fx-warn" /> : <ClipboardList aria-hidden size={16} className="flex-none text-fx-warn" />}
-                <span className="min-w-0 flex-1"><span className="block truncate font-medium">{t.title}</span>
-                  <span className="block text-[13px] text-fx-ink3">{t.reason} · <span className="num">{formatDateTime(t.when)}</span></span></span>
-                <ChevronRight aria-hidden size={16} className="flex-none text-fx-ink3" />
+              <Link to={t.href} className="flex min-h-16 items-stretch gap-4 py-3 text-fx-ink no-underline hover:bg-fx-sunken hover:text-fx-ink">
+                <span aria-hidden className="w-[3px] flex-none bg-fx-warn" />
+                <span className="min-w-0 flex-1"><span className="block text-[16px] font-semibold">{t.title}</span>
+                  <span className="block text-[14px] font-medium text-fx-warn">{t.reason}</span>
+                  <span className="num block text-[13px] text-fx-ink3">{formatDateTime(t.when)}</span></span>
               </Link>
             </li>)}
           </ul>}
@@ -63,7 +63,7 @@ export default function Ringkasan() {
           {events.status === 'loading' && <Loading label="Memuat kejadian…" />}
           {events.status === 'error' && <Notice tone="danger">{events.message}</Notice>}
           {events.status === 'ready' && rows.length === 0 && <EmptyState title="Belum ada kejadian" why="Kejadian yang Anda catat akan muncul di sini." action={<ButtonLink to="/catat">Catat kejadian</ButtonLink>} />}
-          {rows.length > 0 && <DataTable caption="Kejadian terbaru" rows={rows.slice(0, 6)} columns={COLUMNS} getRowId={r => r.id} />}
+          {rows.length > 0 && <DataTable caption="Kejadian terbaru" rows={rows.slice(0, 6)} columns={COLUMNS} getRowId={r => r.id} rail={railOf} />}
         </Section>
       </div>
 
@@ -78,12 +78,12 @@ export default function Ringkasan() {
               ['Kejadian tanpa pengukuran', <span className="num font-medium">{quality.data.summary.unmeasured_event_count}</span>],
             ]} />
             <div className="mt-4"><StatusBar counts={quality.data.summary.observation_counts} /></div>
-            <p className="mt-3 text-xs text-fx-ink3">“Belum dicatat” dan “Tidak ditimbang” bukan 0 kg. Hanya “Ditimbang, hasil nol” berarti benar-benar nol.</p>
+            <p className="mt-3 text-[13px] text-fx-ink3">“Belum dicatat” dan “Tidak ditimbang” bukan 0 kg. Hanya “Ditimbang, hasil nol” berarti benar-benar nol.</p>
             <Link to="/mutu-data" className="mt-3 inline-block text-[13px]">Buka mutu data</Link>
           </>}
         </Section>
         <Section id="rek" title="Rekomendasi">
-          {recs.status === 'ready' && <p className="text-[13px]"><span className="num text-[22px] font-semibold">{recRows.filter(r => r.open).length}</span> perlu ditinjau
+          {recs.status === 'ready' && <p className="text-[14px]"><span className="num text-[28px] font-semibold">{recRows.filter(r => r.open).length}</span> perlu ditinjau
             dari <span className="num">{recRows.length}</span> tersimpan. <Link to="/rekomendasi">Buka rekomendasi</Link></p>}
           {recs.status === 'loading' && <Loading label="Memuat…" />}
           {recs.status === 'error' && <Notice tone="danger">{recs.message}</Notice>}

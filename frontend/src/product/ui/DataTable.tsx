@@ -17,10 +17,12 @@ type Props<T> = {
   caption: string; rows: T[]; columns: Col<T>[]; getRowId: (row: T) => string;
   selectedId?: string | null; onRowClick?: (row: T) => void;
   initialSort?: SortingState;
+  /** Evidence rail: a 3px status stripe on the row start. Status is always also written as text in a cell. */
+  rail?: (row: T) => 'ok' | 'attention' | 'unknown' | 'held';
 };
 
 /** Dense, sortable table. Desktop: grid. <640px: each row becomes labelled lines. Links inside cells stay the keyboard path. */
-export function DataTable<T extends object>({ caption, rows, columns, getRowId, selectedId, onRowClick, initialSort = [] }: Props<T>) {
+export function DataTable<T extends object>({ caption, rows, columns, getRowId, selectedId, onRowClick, initialSort = [], rail }: Props<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSort);
   const defs = useMemo(() => {
     const helper = createColumnHelper<typeof features, T>();
@@ -58,7 +60,7 @@ export function DataTable<T extends object>({ caption, rows, columns, getRowId, 
           </th>;
         })}
       </tr>)}</thead>
-      <tbody>{table.getRowModel().rows.map(row => <tr key={row.id} data-selected={selectedId === row.id}
+      <tbody>{table.getRowModel().rows.map(row => <tr key={row.id} data-selected={selectedId === row.id} data-rail={rail?.(row.original)}
         onClick={onRowClick ? e => { if (!(e.target as HTMLElement).closest('a,button,input,select')) onRowClick(row.original); } : undefined}
         style={onRowClick ? { cursor: 'pointer' } : undefined}>
         {columns.map(col => <td key={col.id} data-label={col.header} className={[col.align === 'right' ? 'text-right num' : '', col.className ?? ''].join(' ').trim() || undefined}>

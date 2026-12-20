@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
-import { Leaf, ShieldCheck } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { checkSession, invalidateAuth, login } from '@/backend/auth';
 import { Button, Field, Loading, Notice } from '../ui/primitives';
 
@@ -21,19 +21,19 @@ export default function LoginScreen({ phase, message, notice }: { phase: 'checki
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
   return <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
-    <section aria-label="Tentang FWI" className="hidden bg-fx-ink px-14 py-12 text-[#e8efe9] lg:flex lg:flex-col lg:justify-between">
-      <div className="flex items-center gap-2.5 text-[15px] font-semibold tracking-wide"><Leaf aria-hidden size={18} />FoodWaste Intelligence</div>
+    <section aria-label="Tentang FWI" className="hidden bg-fx-ink px-14 py-12 text-[#e6e8e2] lg:flex lg:flex-col lg:justify-between">
+      <div className="fx-serif text-[22px] font-semibold">FoodWaste Intelligence</div>
       <div className="max-w-md">
-        <p className="text-[28px] font-semibold leading-snug tracking-[-0.01em]">Catat setiap kejadian pangan terbuang dengan sumber yang jelas.</p>
-        <p className="mt-4 text-[14px] leading-relaxed text-[#b8c7be]">Satu kejadian tetap satu kejadian, seberapa pun kali ditimbang ulang. Angka yang belum ada tidak pernah dianggap nol.</p>
+        <p className="fx-serif text-[32px] font-medium leading-snug">Catat setiap kejadian pangan terbuang dengan sumber yang jelas.</p>
+        <p className="mt-4 text-[16px] leading-relaxed text-[#b9bdb6]">Satu kejadian tetap satu kejadian, seberapa pun kali ditimbang ulang. Angka yang belum ada tidak pernah dianggap nol.</p>
       </div>
-      <p className="flex items-center gap-2 text-xs text-[#9fb2a7]"><ShieldCheck aria-hidden size={14} />Prototipe riset independen dengan data sintetis. Bukan sistem resmi BGN.</p>
+      <p className="flex items-center gap-2 text-[13px] text-[#a4a9a2]"><ShieldCheck aria-hidden size={14} />Prototipe riset independen dengan data sintetis. Bukan sistem resmi BGN.</p>
     </section>
     <section aria-labelledby="masuk-h" className="flex items-center px-6 py-10 sm:px-12">
       <div className="mx-auto w-full max-w-sm">
-        <p className="mb-6 flex items-center gap-2 text-sm font-semibold lg:hidden"><Leaf aria-hidden size={16} className="text-fx-accent" />FoodWaste Intelligence</p>
-        <h1 id="masuk-h" className="text-[22px] font-semibold tracking-[-0.01em]">Masuk</h1>
-        <p className="mt-1 text-[13.5px] text-fx-ink2">Gunakan akun sintetis yang diberikan untuk sesi ini.</p>
+        <p className="fx-serif mb-6 text-[20px] font-semibold lg:hidden">FoodWaste Intelligence</p>
+        <h1 id="masuk-h" className="text-[28px] font-medium">Masuk</h1>
+        <p className="mt-1.5 text-[15px] text-fx-ink2">Gunakan akun sintetis yang diberikan untuk sesi ini.</p>
         <div className="mt-5 space-y-3">
           {loginMessage(message) && <Notice tone={loginMessage(message)!.tone}>{loginMessage(message)!.text}</Notice>}
           {notice && <Notice tone="warn">{notice}</Notice>}
@@ -47,7 +47,7 @@ export default function LoginScreen({ phase, message, notice }: { phase: 'checki
           <Field id="sandi" label="Kata sandi">{p => <input {...p} type="password" autoComplete="off" value={password} onChange={e => setPassword(e.target.value)} required />}</Field>
           <Button type="submit" variant="primary" className="w-full">Masuk</Button>
         </form>}
-        <details className="mt-6 text-[13px] text-fx-ink3">
+        <details className="mt-6 text-[14px] text-fx-ink3">
           <summary>Sesi tidak muncul setelah berpindah jendela?</summary>
           <p className="mt-2">Demi keamanan, data ditutup saat jendela kehilangan fokus. Isi ulang akun dan kata sandi, atau periksa sesi yang sudah ada.</p>
           <Button className="mt-2" onClick={() => { invalidateAuth('', 'checking'); void checkSession(); }}>Periksa sesi</Button>

@@ -10,7 +10,7 @@ const BUTTON: Record<Variant, string> = {
   ghost: 'bg-transparent text-fx-ink2 border-transparent hover:bg-fx-sunken',
   danger: 'bg-fx-danger text-white border-transparent hover:opacity-90',
 };
-const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-md border px-3.5 min-h-11 sm:min-h-9 text-[13px] font-medium no-underline transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+const BUTTON_BASE = 'inline-flex items-center justify-center gap-2 rounded-[3px] border px-3.5 min-h-11 sm:min-h-10 text-[14px] font-semibold no-underline transition-colors disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
 export function Button({ variant = 'secondary', className, busy, children, ...rest }:
   ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; busy?: boolean }) {
@@ -33,7 +33,7 @@ const TONE: Record<Tone, string> = {
 };
 /** Status chip. The label is always text; the optional icon is decorative. */
 export function Badge({ tone = 'neutral', children, className }: { tone?: Tone; children: ReactNode; className?: string }) {
-  return <span className={cn('inline-flex items-center gap-1 rounded border px-1.5 py-px text-xs font-medium whitespace-nowrap', TONE[tone], className)}>
+  return <span className={cn('inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-px text-[13px] font-medium whitespace-nowrap', TONE[tone], className)}>
     {tone === 'held' && <Lock aria-hidden size={11} />}{children}
   </span>;
 }
@@ -47,7 +47,7 @@ const NOTICE: Record<NoticeTone, { box: string; icon: ReactNode; role: 'status' 
 };
 export function Notice({ tone = 'info', title, children, className }: { tone?: NoticeTone; title?: string; children?: ReactNode; className?: string }) {
   const n = NOTICE[tone];
-  return <div role={n.role} className={cn('flex gap-2.5 rounded-md border px-3 py-2.5 text-[13px]', n.box, className)}>
+  return <div role={n.role} className={cn('flex gap-2.5 rounded-[3px] border px-3 py-2.5 text-[14px]', n.box, className)}>
     <span className="mt-0.5 flex-none">{n.icon}</span>
     <div className="min-w-0">{title && <p className="font-semibold">{title}</p>}{children && <div className={title ? 'mt-0.5' : ''}>{children}</div>}</div>
   </div>;
@@ -55,10 +55,10 @@ export function Notice({ tone = 'info', title, children, className }: { tone?: N
 
 /** An empty state always says why it is empty and what to do next (Stripe pattern). */
 export function EmptyState({ title, why, action }: { title: string; why: string; action?: ReactNode }) {
-  return <div className="rounded-md border border-dashed border-fx-line2 px-4 py-8 text-center">
+  return <div className="border-y border-fx-line px-1 py-8 text-left">
     <p className="font-semibold">{title}</p>
-    <p className="mx-auto mt-1 max-w-md text-[13px] text-fx-ink3">{why}</p>
-    {action && <div className="mt-4 flex justify-center">{action}</div>}
+    <p className="mt-1 max-w-md text-[14px] text-fx-ink3">{why}</p>
+    {action && <div className="mt-4 flex">{action}</div>}
   </div>;
 }
 
@@ -69,8 +69,8 @@ export function Loading({ label }: { label: string }) {
 export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
   return <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
     <div className="min-w-0 max-w-2xl">
-      <h1 className="text-[22px] font-semibold leading-tight tracking-[-0.01em]">{title}</h1>
-      {description && <p className="mt-1 text-[13.5px] text-fx-ink2">{description}</p>}
+      <h1 className="text-[28px] font-medium leading-tight">{title}</h1>
+      {description && <p className="mt-1.5 text-[15px] text-fx-ink2">{description}</p>}
     </div>
     {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
   </header>;
@@ -81,8 +81,8 @@ export function Section({ title, description, actions, children, className, id }
   const heading = id ? `${id}-h` : undefined;
   return <section aria-labelledby={heading} className={cn('py-5 border-t border-fx-line first:border-t-0 first:pt-0', className)}>
     <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-      <div><h2 id={heading} className="text-[15px] font-semibold">{title}</h2>
-        {description && <p className="text-[13px] text-fx-ink3">{description}</p>}</div>
+      <div><h2 id={heading} className="text-[17px] font-semibold">{title}</h2>
+        {description && <p className="text-[14px] text-fx-ink3">{description}</p>}</div>
       {actions}
     </div>
     {children}
@@ -94,16 +94,16 @@ export function Field({ id, label, hint, error, children }:
   { id: string; label: string; hint?: string; error?: string; children: (p: { id: string; 'aria-describedby'?: string; 'aria-invalid'?: boolean }) => ReactNode }) {
   const describedBy = [hint ? `${id}-hint` : '', error ? `${id}-err` : ''].filter(Boolean).join(' ') || undefined;
   return <div className="space-y-1">
-    <label htmlFor={id} className="block text-[13px]">{label}</label>
+    <label htmlFor={id} className="block text-[14px]">{label}</label>
     {children({ id, 'aria-describedby': describedBy, 'aria-invalid': error ? true : undefined })}
-    {hint && <p id={`${id}-hint`} className="text-xs text-fx-ink3">{hint}</p>}
-    {error && <p id={`${id}-err`} className="text-xs font-medium text-fx-danger">{error}</p>}
+    {hint && <p id={`${id}-hint`} className="text-[13px] text-fx-ink3">{hint}</p>}
+    {error && <p id={`${id}-err`} className="text-[13px] font-medium text-fx-danger">{error}</p>}
   </div>;
 }
 
 /** Definition rows for a record: quiet labels left, values right. */
 export function Facts({ rows }: { rows: Array<[string, ReactNode]> }) {
-  return <dl className="divide-y divide-fx-line text-[13px]">
+  return <dl className="divide-y divide-fx-line text-[14px]">
     {rows.map(([k, v]) => <div key={k} className="grid grid-cols-[minmax(0,9rem)_1fr] gap-3 py-2"><dt className="text-fx-ink3">{k}</dt><dd className="min-w-0 break-words">{v}</dd></div>)}
   </dl>;
 }

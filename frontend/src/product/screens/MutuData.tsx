@@ -67,7 +67,7 @@ export default function MutuData() {
           ]} />
         </Section>
         <Section id="status" title="Status pengukuran"><StatusBar counts={dq.data.summary.observation_counts} />
-          <p className="mt-3 text-xs text-fx-ink3">{OBSERVATION.missing} dan {OBSERVATION.not_measured.toLowerCase()} bukan 0 kg. Hanya “{OBSERVATION.measured_zero}” berarti nol sungguhan.</p></Section>
+          <p className="mt-3 text-[13px] text-fx-ink3">{OBSERVATION.missing} dan {OBSERVATION.not_measured.toLowerCase()} bukan 0 kg. Hanya “{OBSERVATION.measured_zero}” berarti nol sungguhan.</p></Section>
         <Section id="validasi" title="Penilaian validasi">
           {validation.length === 0 ? <p className="text-[13px] text-fx-ink3">Belum ada penilaian validasi tercatat. Ini tidak berarti data sudah lolos validasi.</p>
             : <Facts rows={validation.map(([k, v]) => [VALIDATION[k] ?? k, <span className="num font-medium">{v}</span>])} />}

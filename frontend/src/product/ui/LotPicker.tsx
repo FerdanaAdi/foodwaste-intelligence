@@ -28,10 +28,10 @@ export function LotPicker({ id, label, value, onChange, disabled }: { id: string
   }, [receiptId]);
 
   const chosen = lots?.find(l => l.lot_id === value);
-  return <details className="min-w-0 rounded-md border border-fx-line bg-fx-surface px-3 py-2" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) setOpened(true); }}>
-    <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">{label} <span className="font-normal text-fx-ink3">(opsional)</span>{value && <span className="ml-2 text-xs font-normal text-fx-accent">terpilih</span>}</summary>
+  return <details className="min-w-0 rounded-[3px] border border-fx-line bg-fx-surface px-3 py-2" onToggle={e => { if ((e.currentTarget as HTMLDetailsElement).open) setOpened(true); }}>
+    <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">{label} <span className="font-normal text-fx-ink3">(opsional)</span>{value && <span className="ml-2 text-[13px] font-normal text-fx-accent">terpilih</span>}</summary>
     <fieldset className="mt-2 min-w-0 space-y-2 border-0 p-0" disabled={disabled}>
-    {error && <p role="status" className="text-xs text-fx-danger">{error}</p>}
+    {error && <p role="status" className="text-[13px] text-fx-danger">{error}</p>}
     <div className="grid gap-2 sm:grid-cols-2">
       <div>
         <label htmlFor={`${id}-r`} className="sr-only">Penerimaan</label>
@@ -44,12 +44,12 @@ export function LotPicker({ id, label, value, onChange, disabled }: { id: string
         <label htmlFor={`${id}-l`} className="sr-only">Lot</label>
         <select id={`${id}-l`} value={value} disabled={!receiptId || lots === null} onChange={e => onChange(e.target.value)}>
           <option value="">{!receiptId ? 'Pilih penerimaan dahulu' : lots === null ? 'Memuat lot…' : lots.length ? 'Pilih lot' : 'Penerimaan ini belum punya lot'}</option>
-          {(lots ?? []).map(l => <option key={l.lot_id} value={l.lot_id}>{l.lot_ref} · {l.item_code}</option>)}
+          {(lots ?? []).map(l => <option key={l.lot_id} value={l.lot_id}>{l.lot_ref}, {l.item_code}</option>)}
         </select>
       </div>
     </div>
-    {chosen && <p className="num text-xs text-fx-ink3">Lot dipilih: {chosen.lot_ref}, {formatKg(chosen.quantity)}, {MASS_BASIS[chosen.mass_basis as keyof typeof MASS_BASIS] ?? chosen.mass_basis}. Server memeriksa ulang izin saat disimpan.</p>}
-    {value && !chosen && <p className="text-xs text-fx-ink3">Lot dari tautan terlampir. Pilih penerimaan untuk menggantinya.</p>}
+    {chosen && <p className="num text-[13px] text-fx-ink3">Lot dipilih: {chosen.lot_ref}, {formatKg(chosen.quantity)}, {MASS_BASIS[chosen.mass_basis as keyof typeof MASS_BASIS] ?? chosen.mass_basis}. Server memeriksa ulang izin saat disimpan.</p>}
+    {value && !chosen && <p className="text-[13px] text-fx-ink3">Lot dari tautan terlampir. Pilih penerimaan untuk menggantinya.</p>}
     </fieldset>
   </details>;
 }

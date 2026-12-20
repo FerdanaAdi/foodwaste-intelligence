@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
-import { BarChart3, ClipboardList, FileDown, FileSearch, Leaf, LayoutDashboard, Menu, PackageOpen, Plus, ShieldCheck,
+import { BarChart3, ClipboardList, FileDown, FileSearch, LayoutDashboard, Menu, PackageOpen, Plus, ShieldCheck,
   Settings, Sparkles, Truck, UtensilsCrossed, X, ClipboardCheck, LogOut } from 'lucide-react';
 import { logout, selectSite } from '@/backend/auth';
 import { DEMO_BANNER } from '@/domain/types';
@@ -38,16 +38,16 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
 const MOBILE: Item[] = [GROUPS[0].items[0], GROUPS[0].items[1], GROUPS[0].items[2], GROUPS[2].items[0]];
 
 const linkClass = ({ isActive }: { isActive: boolean }) => [
-  'flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[13.5px] no-underline min-h-11 lg:min-h-0',
-  isActive ? 'bg-fx-accent-soft font-semibold text-fx-accent' : 'text-fx-ink2 hover:bg-fx-sunken hover:text-fx-ink',
+  'flex items-center border-l-2 py-1 pl-3 pr-2 text-[15px] no-underline min-h-11 lg:min-h-8',
+  isActive ? 'border-fx-accent font-semibold text-fx-ink' : 'border-transparent text-fx-ink2 hover:border-fx-line2 hover:text-fx-ink',
 ].join(' ');
 
 function NavList({ onNavigate }: { onNavigate?: () => void }) {
-  return <nav aria-label="Navigasi utama" className="space-y-5">
+  return <nav aria-label="Navigasi utama" className="space-y-4">
     {GROUPS.map(g => <div key={g.title}>
-      <p className="mb-1 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fx-ink3">{g.title}</p>
-      <ul className="space-y-0.5">{g.items.map(i => <li key={i.to}>
-        <NavLink to={i.to} className={linkClass} onClick={onNavigate}><i.icon aria-hidden size={16} />{i.label}</NavLink>
+      <p className="mb-1 pl-3 text-[13px] font-semibold text-fx-ink3">{g.title}</p>
+      <ul>{g.items.map(i => <li key={i.to}>
+        <NavLink to={i.to} className={linkClass} onClick={onNavigate}>{i.label}</NavLink>
       </li>)}</ul>
     </div>)}
   </nav>;
@@ -70,12 +70,10 @@ export default function ProductShell() {
   const closeMenu = () => { menu.current?.close?.(); setMenuOpen(false); };
 
   return <div className="fx" ref={privateRoot}>
-    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-md focus:bg-fx-surface focus:px-3 focus:py-2 focus:shadow">Lompat ke konten utama</a>
+    <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:border focus:border-fx-ink focus:bg-fx-surface focus:px-3 focus:py-2">Lompat ke konten utama</a>
 
-    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-fx-line bg-fx-surface px-3 py-5 lg:flex">
-      <Link to="/ringkasan" className="mb-6 flex items-center gap-2 px-2.5 text-[15px] font-semibold text-fx-ink no-underline hover:text-fx-ink">
-        <span className="grid size-7 place-items-center rounded-md bg-fx-accent text-white"><Leaf aria-hidden size={15} /></span>FWI
-      </Link>
+    <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-fx-line bg-fx-surface px-4 py-6 lg:flex">
+      <Link to="/ringkasan" className="fx-serif mb-4 block py-1 pl-3 text-[22px] font-semibold leading-none text-fx-ink no-underline hover:text-fx-ink">FWI</Link>
       <div className="min-h-0 flex-1 overflow-y-auto pr-1"><NavList /></div>
       <div className="mt-4 space-y-2 border-t border-fx-line pt-4">
         <SiteSwitcher sites={sites} value={auth.site} />
@@ -84,9 +82,9 @@ export default function ProductShell() {
     </aside>
 
     <div className="lg:pl-60">
-      <p role="note" aria-label="Peringatan data demo" className="border-b border-fx-line bg-fx-sunken px-5 py-1.5 text-[11.5px] tracking-wide text-fx-ink3 lg:px-8">{DEMO_BANNER} · prototipe riset, bukan produksi</p>
+      <p role="note" aria-label="Peringatan data demo" className="border-b border-fx-line bg-fx-sunken px-5 py-1.5 text-[13px] text-fx-ink3 lg:px-8">{DEMO_BANNER}</p>
       <header className="flex items-center justify-between border-b border-fx-line bg-fx-surface px-5 py-2 lg:hidden">
-        <Link to="/ringkasan" className="flex items-center gap-2 text-[15px] font-semibold text-fx-ink no-underline"><span className="grid size-6 place-items-center rounded bg-fx-accent text-white"><Leaf aria-hidden size={13} /></span>FWI</Link>
+        <Link to="/ringkasan" className="fx-serif text-[20px] font-semibold text-fx-ink no-underline">FWI</Link>
         <SiteSwitcher sites={sites} value={auth.site} compact />
       </header>
       <main id="main-content" tabIndex={-1} className="mx-auto max-w-[1180px] px-5 py-6 pb-28 outline-none lg:px-8 lg:pb-10">
@@ -96,12 +94,12 @@ export default function ProductShell() {
         </Notice>}
         {auth.intents === null ? <div><Loading label="Memeriksa catatan tertunda sebelum membuka data…" /><Button onClick={recover}>Coba lagi</Button></div>
           : <div key={`${auth.session!.auth_context_id}:${auth.generation}:${auth.site}`}><Suspense fallback={<Loading label="Memuat halaman…" />}><Outlet /></Suspense></div>}
-        <p className="mt-10 border-t border-fx-line pt-4 text-xs text-fx-ink3">{HELD_NOTE} Pengukuran ulang tidak membuat kejadian baru. FWI bukan sistem resmi BGN.</p>
+        <p className="mt-10 border-t border-fx-line pt-4 text-[13px] text-fx-ink3">{HELD_NOTE} Pengukuran ulang tidak membuat kejadian baru. FWI bukan sistem resmi BGN.</p>
       </main>
     </div>
 
     <nav aria-label="Navigasi cepat" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-fx-line bg-fx-surface lg:hidden">
-      {MOBILE.map(i => <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] no-underline ${isActive ? 'font-semibold text-fx-accent' : 'text-fx-ink2'}`}>
+      {MOBILE.map(i => <NavLink key={i.to} to={i.to} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[13px] no-underline ${isActive ? 'border-fx-accent font-semibold text-fx-accent' : 'border-transparent text-fx-ink2'}`}>
         <i.icon aria-hidden size={19} />{i.label}</NavLink>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={openMenu} className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] text-fx-ink2">
         <Menu aria-hidden size={19} />Menu</button>
@@ -127,7 +125,7 @@ function SiteSwitcher({ sites, value, compact }: { sites: Array<{ site_id: strin
   return <div className={compact ? 'w-40' : ''}>
     {compact
       ? <label htmlFor={id} className="sr-only">Lokasi dapur</label>
-      : <label htmlFor={id} className="mb-1 block px-0.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-fx-ink3">Lokasi dapur yang dapat diakses</label>}
+      : <label htmlFor={id} className="mb-1 block text-[13px] font-semibold text-fx-ink3">Lokasi dapur yang dapat diakses</label>}
     <select id={id} value={value} onChange={e => selectSite(e.target.value)} disabled={sites.length < 2}>
       {sites.map((s, i) => <option key={s.site_id} value={s.site_id}>Lokasi dapur {i + 1}</option>)}
     </select>

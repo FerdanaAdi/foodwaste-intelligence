@@ -18,8 +18,8 @@ import { Notice } from '../ui/primitives';
  */
 function Frame({ trail, intro, children }: { trail: string; intro?: string; children: ReactNode }) {
   return <div className="fx-legacy">
-    <p className="mb-1 text-[12px] font-semibold uppercase tracking-[0.06em] text-fx-ink3">{trail}</p>
-    {intro && <p className="mb-4 max-w-2xl text-[13.5px] text-fx-ink2">{intro}</p>}
+    <p className="mb-1 text-[14px] text-fx-ink3">{trail}</p>
+    {intro && <p className="mb-4 max-w-2xl text-[15px] text-fx-ink2">{intro}</p>}
     {children}
   </div>;
 }
@@ -34,21 +34,21 @@ function Remap({ to, children }: { to: string; children: ReactNode }) {
 
 export const Bukti = () => <Remap to="/bukti"><Frame trail="Pemeriksaan" intro="Catat dan lihat bukti pendukung pengukuran, seperti foto atau lembar timbang. Bukti hanya melengkapi catatan; tidak mengubah angkanya."><BackendEvidencePage /></Frame></Remap>;
 export const Tinjauan = () => <Remap to="/tinjauan"><Frame trail="Pemeriksaan" intro="Ajukan usulan koreksi atau tinjauan. Catatan asli tidak pernah ditimpa; usulan dan keputusan tersimpan terpisah."><BackendReviewPage /></Frame></Remap>;
-export const Penerimaan = () => <Frame trail="Operasional · Penerimaan & stok"><BackendOperationsPage /></Frame>;
-export const Produksi = () => <Frame trail="Operasional · Produksi"><BackendProductionPage /></Frame>;
-export const Distribusi = () => <Frame trail="Operasional · Distribusi"><BackendDistributionPage /></Frame>;
+export const Penerimaan = () => <Frame trail="Operasional, penerimaan & stok"><BackendOperationsPage /></Frame>;
+export const Produksi = () => <Frame trail="Operasional, produksi"><BackendProductionPage /></Frame>;
+export const Distribusi = () => <Frame trail="Operasional, distribusi"><BackendDistributionPage /></Frame>;
 export const Laporan = () => <Frame trail="Laporan" intro="Unduh data sumber berformat CSV sesuai izin dan saringan yang sama dengan layar. XLSX belum didukung."><BackendExportLivePage /></Frame>;
 
 const SETTINGS = [{ to: '/pengaturan/akses', label: 'Akses lokasi' }, { to: '/pengaturan/referensi', label: 'Katalog referensi' }];
 export function PengaturanLayout({ children }: { children: ReactNode }) {
   return <div>
     <nav aria-label="Pengaturan" className="mb-4 flex gap-1 border-b border-fx-line">
-      {SETTINGS.map(s => <NavLink key={s.to} to={s.to} className={({ isActive }) => `-mb-px min-h-11 border-b-2 px-3 py-2.5 text-[13.5px] no-underline lg:min-h-10 ${isActive ? 'border-fx-accent font-semibold text-fx-ink' : 'border-transparent text-fx-ink3 hover:text-fx-ink'}`}>{s.label}</NavLink>)}
+      {SETTINGS.map(s => <NavLink key={s.to} to={s.to} className={({ isActive }) => `-mb-px min-h-11 border-b-2 px-3 py-2.5 text-[15px] no-underline lg:min-h-10 ${isActive ? 'border-fx-accent font-semibold text-fx-ink' : 'border-transparent text-fx-ink3 hover:text-fx-ink'}`}>{s.label}</NavLink>)}
     </nav>
     {children}
   </div>;
 }
-export const Akses = () => <PengaturanLayout><Frame trail="Pengaturan · Akses lokasi" intro="Siapa yang boleh membaca atau mencatat di lokasi ini. Setiap perubahan tercatat beserta alasannya.">
-  {permits('membership.manage') ? <BackendMembershipPage /> : <><h1 className="mb-3 text-[22px] font-semibold">Akses lokasi</h1><Notice tone="info" title="Hanya pengelola akses yang dapat membuka bagian ini">Akun Anda tidak punya izin mengelola akses lokasi. Hubungi pengelola. <Link to="/ringkasan">Kembali ke ringkasan</Link></Notice></>}
+export const Akses = () => <PengaturanLayout><Frame trail="Pengaturan, akses lokasi" intro="Siapa yang boleh membaca atau mencatat di lokasi ini. Setiap perubahan tercatat beserta alasannya.">
+  {permits('membership.manage') ? <BackendMembershipPage /> : <><h1 className="mb-3 text-[28px] font-medium">Akses lokasi</h1><Notice tone="info" title="Hanya pengelola akses yang dapat membuka bagian ini">Akun Anda tidak punya izin mengelola akses lokasi. Hubungi pengelola. <Link to="/ringkasan">Kembali ke ringkasan</Link></Notice></>}
 </Frame></PengaturanLayout>;
-export const Referensi = () => <PengaturanLayout><Frame trail="Pengaturan · Katalog referensi" intro="Daftar kode yang dipakai pada catatan (tahap, alasan, metode). Hanya dibaca; setiap kode punya versi dan riwayat."><BackendMasterPage /></Frame></PengaturanLayout>;
+export const Referensi = () => <PengaturanLayout><Frame trail="Pengaturan, katalog referensi" intro="Daftar kode yang dipakai pada catatan (tahap, alasan, metode). Hanya dibaca; setiap kode punya versi dan riwayat."><BackendMasterPage /></Frame></PengaturanLayout>;

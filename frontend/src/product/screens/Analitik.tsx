@@ -41,7 +41,7 @@ export default function Analitik() {
       <Field id="an-sampai" label="Sampai tanggal">{p => <input {...p} type="date" value={to ?? ''} onChange={e => set('sampai', e.target.value)} />}</Field>
       <div className="col-span-2 flex items-end"><Button onClick={() => setParams({}, { replace: true })} disabled={!qFrom && !qTo}>Pakai periode otomatis</Button></div>
     </form>
-    <p className="-mt-2 mb-4 text-xs text-fx-ink3">Periode otomatis: 30 hari sampai kejadian terbaru. Hari dihitung menurut UTC pada waktu kejadian.</p>
+    <p className="-mt-2 mb-4 text-[13px] text-fx-ink3">Periode otomatis: 30 hari sampai kejadian terbaru. Hari dihitung menurut UTC pada waktu kejadian.</p>
 
     {latest.status === 'loading' && <Loading label="Menentukan periode…" />}
     {latest.status === 'ready' && !newest && !qFrom && !qTo && <EmptyState title="Belum ada kejadian untuk dianalisis" why="Analitik muncul setelah ada kejadian yang tercatat." action={<Link to="/catat">Catat kejadian</Link>} />}
@@ -63,7 +63,7 @@ export default function Analitik() {
       <Section id="basis" title="Per keadaan pangan" description="Mentah, matang, dan tersaji dilaporkan terpisah.">
         {t.per_basis.length === 0 ? <EmptyState title="Belum ada pengukuran pada periode ini" why="Kejadian tanpa pengukuran tidak masuk ke tabel ini. Ini bukan 0 kg." action={<Link to="/mutu-data">Lihat kejadian yang perlu dilengkapi</Link>} />
           : <DataTable caption="Pengukuran per keadaan pangan" rows={t.per_basis} columns={columns} getRowId={b => b.mass_basis} />}
-        <p className="mt-2 text-xs text-fx-ink3">Rasio lintas keadaan pangan (misalnya mentah terhadap matang) tidak tersedia karena belum diizinkan secara metodologi.</p>
+        <p className="mt-2 text-[13px] text-fx-ink3">Rasio lintas keadaan pangan (misalnya mentah terhadap matang) tidak tersedia karena belum diizinkan secara metodologi.</p>
       </Section>
       <Section id="kirim" title="Pengiriman pada periode" description="Jumlah dikirim dan diterima ditampilkan terpisah.">
         {t.delivery_residuals.length === 0 ? <p className="text-[13px] text-fx-ink3">Tidak ada pengiriman pada periode ini.</p> :
@@ -73,7 +73,7 @@ export default function Analitik() {
             { id: 'terima', header: 'Diterima', align: 'right', cell: d => d.received_quantity === null ? 'Belum dicatat' : formatKg(d.received_quantity) },
             { id: 'status', header: 'Status', cell: d => d.received_quantity === null ? 'Menunggu penerimaan' : equalDecimal(d.dispatch_quantity, d.received_quantity) ? 'Jumlah sama' : 'Perlu ditinjau tim' },
           ] as Col<(typeof t.delivery_residuals)[number]>[]} />}
-        <p className="mt-2 text-xs text-fx-ink3">Jika jumlah berbeda, tim perlu meninjaunya. Perbedaan itu tidak otomatis berarti sisa pangan.</p>
+        <p className="mt-2 text-[13px] text-fx-ink3">Jika jumlah berbeda, tim perlu meninjaunya. Perbedaan itu tidak otomatis berarti sisa pangan.</p>
       </Section>
     </div>; })()}
   </>;

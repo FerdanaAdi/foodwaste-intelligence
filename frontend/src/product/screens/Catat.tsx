@@ -23,7 +23,7 @@ const norm = (v: string) => v.trim().replace(',', '.');
 
 function Radio({ name, value, checked, onChange, label, hint }: { name: string; value: string; checked: boolean; onChange: () => void; label: string; hint: string }) {
   const base = `${name}-${value}`;
-  return <label className={`flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 ${checked ? 'border-fx-accent bg-fx-accent-soft' : 'border-fx-line2 bg-fx-surface hover:bg-fx-sunken'}`}>
+  return <label className={`flex cursor-pointer items-start gap-3 rounded-[3px] border px-3 py-2.5 ${checked ? 'border-fx-accent bg-fx-accent-soft' : 'border-fx-line2 bg-fx-surface hover:bg-fx-sunken'}`}>
     <input type="radio" name={name} value={value} checked={checked} onChange={onChange} aria-labelledby={`${base}-l`} aria-describedby={`${base}-h`} className="mt-1 !min-h-0 !w-auto" />
     <span><span id={`${base}-l`} className="block font-medium">{label}</span><span id={`${base}-h`} className="block text-[13px] font-normal text-fx-ink3">{hint}</span></span>
   </label>;
@@ -67,7 +67,7 @@ function ErrorSummary({ errors }: { errors: Record<string, string> }) {
   const list = Object.entries(errors);
   useEffect(() => { if (list.length) ref.current?.focus(); }, [errors]);   // eslint-disable-line react-hooks/exhaustive-deps
   if (!list.length) return null;
-  return <div ref={ref} tabIndex={-1} role="alert" className="mb-4 rounded-md border border-fx-danger-line bg-fx-danger-soft px-3 py-2.5 text-[13px] text-fx-danger outline-none">
+  return <div ref={ref} tabIndex={-1} role="alert" className="mb-4 rounded-[3px] border border-fx-danger-line bg-fx-danger-soft px-3 py-2.5 text-[13px] text-fx-danger outline-none">
     <p className="font-semibold">Periksa {list.length} isian sebelum menyimpan</p>
     <ul className="mt-1 list-disc pl-5">{list.map(([k, m]) => <li key={k}><a href={`#${k}`} className="text-fx-danger">{m}</a></li>)}</ul>
   </div>;
@@ -129,7 +129,7 @@ function NewEvent({ invalid }: { invalid: boolean }) {
           {(['at_risk_surplus', 'actual_loss_discard'] as const).map(v => <Radio key={v} name="jenis" value={v} checked={type === v} onChange={() => setType(v)} label={EVENT_TYPE[v]} hint={EVENT_TYPE_HINT[v]} />)}
         </fieldset>
         <TimeField id="waktu" label="Kapan terjadi?" value={at} onChange={setAt} error={errors['waktu-d']} />
-        <details className="rounded-md border border-fx-line bg-fx-surface px-3 py-2">
+        <details className="border-y border-fx-line px-1 py-1">
           <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">Detail tambahan (opsional)</summary>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <Field id="tahap" label="Tahap kegiatan">{p => <select {...p} value={stage} onChange={e => setStage(e.target.value)}><option value="">Belum dicatat</option>{STAGE_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>}</Field>
@@ -222,14 +222,14 @@ function AddMeasurement({ eventId }: { eventId: string }) {
       <div>
         {event.status === 'loading' && <Loading label="Memuat kejadian…" />}
         {event.status === 'error' && <Notice tone="danger" title="Kejadian tidak dapat dibuka">{event.message} <Link to="/catat">Kembali ke catat kejadian</Link></Notice>}
-        {event.status === 'ready' && <div className="mb-5 rounded-md border border-fx-line bg-fx-surface px-3.5 py-3">
+        {event.status === 'ready' && <div className="mb-5 border-l-[3px] border-fx-accent bg-fx-surface py-1 pl-4">
           <p className="font-semibold">{EVENT_TYPE[event.data.event_type] ?? event.data.event_type} <span className="mono font-normal text-fx-ink3">#{shortRef(event.data.event_id)}</span></p>
           <p className="num text-[13px] text-fx-ink3">{formatDateTime(event.data.occurred_at)}</p>
         </div>}
         {!canWrite ? <Notice tone="info" title="Akun ini hanya dapat membaca">Anda tidak dapat menambah pengukuran.</Notice> : event.status === 'ready' && <form onSubmit={e => { void submit(e); }} noValidate className="space-y-5" aria-label="Pengukuran baru">
           <ErrorSummary errors={errors} />
           <fieldset id="status" tabIndex={-1} className="min-w-0 space-y-2 border-0 p-0">
-            <legend className="mb-1 p-0 text-[13px] font-medium">Apa hasil pengukurannya?</legend>
+            <legend className="mb-1 p-0 text-[15px] font-semibold">Apa hasil pengukurannya?</legend>
             {STATUS_ORDER.map(s => <Radio key={s} name="status" value={s} checked={d.status === s} label={OBSERVATION[s]} hint={OBSERVATION_HINT[s]}
               onChange={() => setD(x => ({ ...x, status: s, ...(ABSENT.has(s) ? { gross: '', tare: '', net: '' } : {}) }))} />)}
           </fieldset>
@@ -251,7 +251,7 @@ function AddMeasurement({ eventId }: { eventId: string }) {
             <Field id="provenance" label="Asal data" error={errors.provenance} hint="Siapa atau apa yang menjadi sumber angka.">{p => <><input {...p} list="asal" value={d.provenance} onChange={e => set('provenance', e.target.value)} /><datalist id="asal"><option value="Catatan petugas dapur" /><option value="Pembacaan timbangan" /><option value="Lembar catatan manual" /></datalist></>}</Field>
           </div>
           <TimeField id="waktu" label="Kapan diukur?" value={d.at} onChange={v => set('at', v)} error={errors['waktu-d']} />
-          <details className="rounded-md border border-fx-line bg-fx-surface px-3 py-2">
+          <details className="border-y border-fx-line px-1 py-1">
             <summary className="min-h-11 py-1 text-[13px] font-medium lg:min-h-9">Alat dan catatan sumber (opsional)</summary>
             <div className="mt-3 grid gap-4 sm:grid-cols-3">
               <Field id="alat" label="Kode alat">{p => <input {...p} value={d.instrument} onChange={e => set('instrument', e.target.value)} />}</Field>
@@ -270,12 +270,12 @@ function AddMeasurement({ eventId }: { eventId: string }) {
           {history.status === 'loading' && <Loading label="Memuat…" />}
           {history.status === 'error' && <Notice tone="danger">{history.message}</Notice>}
           {history.status === 'ready' && list.length === 0 && <EmptyState title="Belum ada pengukuran" why="Ini akan menjadi pengukuran pertama. Sebelum itu, kejadian dianggap belum ditimbang, bukan 0 kg." />}
-          {list.length > 0 && <ol className="divide-y divide-fx-line border-y border-fx-line">{list.map(m => <li key={m.measurement_id} className="py-2.5 text-[13px]">
+          {list.length > 0 && <ol className="divide-y divide-fx-line border-y border-fx-line">{list.map(m => <li key={m.measurement_id} className={`border-l-[3px] py-2.5 pl-3 text-[14px] ${m.observation_status === 'observed' || m.observation_status === 'measured_zero' ? 'border-fx-accent' : m.observation_status === 'estimated' ? 'border-fx-warn' : 'border-fx-line2'}`}>
             <div className="flex flex-wrap items-center gap-2"><Badge tone={m.observation_status === 'observed' || m.observation_status === 'measured_zero' ? 'accent' : m.observation_status === 'estimated' ? 'warn' : 'neutral'}>{OBSERVATION[m.observation_status]}</Badge>
               <span className="text-fx-ink3">{MASS_BASIS[m.mass_basis]}</span></div>
-            <p className="num mt-1 font-medium">{ABSENT.has(m.observation_status) ? 'Belum ada angka berat' : formatKg(m.net)} <span className="font-normal text-fx-ink3">· {formatDateTime(m.measured_at)}</span></p>
+            <p className="num mt-1 font-medium">{ABSENT.has(m.observation_status) ? 'Belum ada angka berat' : formatKg(m.net)} <span className="block text-[13px] font-normal text-fx-ink3">{formatDateTime(m.measured_at)}</span></p>
           </li>)}</ol>}
-          {history.status === 'ready' && list.length > 0 && <p className="mt-2 flex items-center gap-1.5 text-xs text-fx-ink3"><CheckCircle2 aria-hidden size={13} />Pengukuran ulang tetap bagian dari kejadian yang sama.</p>}
+          {history.status === 'ready' && list.length > 0 && <p className="mt-2 flex items-center gap-1.5 text-[13px] text-fx-ink3"><CheckCircle2 aria-hidden size={13} />Pengukuran ulang tetap bagian dari kejadian yang sama.</p>}
         </Section>
       </aside>
     </div>

@@ -41,7 +41,7 @@ export function TimeField({ id, label, value, onChange, error }: { id: string; l
         {ZONES.map(z => <option key={z.value} value={z.value}>{z.label}</option>)}
       </select>
     </div>
-    <p id={`${id}-hint`} className="mt-1 flex flex-wrap items-center gap-2 text-xs text-fx-ink3">Zona waktu tempat kejadian dicatat. <Button variant="ghost" className="px-2 text-xs sm:!min-h-8" onClick={now}>Isi dengan waktu sekarang</Button></p>
-    {error && <p id={`${id}-err`} className="mt-1 text-xs font-medium text-fx-danger">{error}</p>}
+    <p id={`${id}-hint`} className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-fx-ink3">Zona waktu tempat kejadian dicatat. <Button variant="ghost" className="px-2 text-[13px] sm:!min-h-8" onClick={now}>Isi dengan waktu sekarang</Button></p>
+    {error && <p id={`${id}-err`} className="mt-1 text-[13px] font-medium text-fx-danger">{error}</p>}
   </fieldset>;
 }

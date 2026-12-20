@@ -49,7 +49,7 @@ export default function Riwayat() {
     { id: 'tgl', header: 'Tanggal kegiatan', sort: r => r.operationDate ?? '', cell: r => <span className="num">{formatDate(r.operationDate)}</span> },
     { id: 'ukur', header: 'Pengukuran', cell: r => <div>
       <Badge tone={r.attention === 'ok' ? 'accent' : r.attention === 'unknown' ? 'neutral' : 'warn'}>{ATTENTION_LABEL[r.attention]}</Badge>
-      {r.measurementCount !== null && r.measurementCount > 0 && <p className="num mt-1 text-[12px] text-fx-ink3">{r.measurementCount} pengukuran: {[...new Set(r.statuses)].map(s => OBSERVATION[s as keyof typeof OBSERVATION] ?? s).join(', ')}</p>}
+      {r.measurementCount !== null && r.measurementCount > 0 && <p className="num mt-1 text-[13px] text-fx-ink3">{r.measurementCount} pengukuran, {[...new Set(r.statuses)].map(s => OBSERVATION[s as keyof typeof OBSERVATION] ?? s).join(', ')}</p>}
     </div> },
   ], [detailQuery, selectedId]);
 
@@ -82,7 +82,8 @@ export default function Riwayat() {
           why={filtered ? 'Tidak ada kejadian dengan saringan ini. Longgarkan saringan atau hapus semuanya.' : 'Kejadian yang Anda catat akan muncul di sini, terbaru di atas.'}
           action={filtered ? <Button onClick={() => setParams({}, { replace: true })}>Hapus saringan</Button> : <ButtonLink to="/catat" variant="primary">Catat kejadian</ButtonLink>} />}
         {rows.length > 0 && <>
-          <DataTable caption="Riwayat kejadian" rows={rows} columns={columns} getRowId={r => r.id} selectedId={selectedId} initialSort={[]} />
+          <DataTable caption="Riwayat kejadian" rows={rows} columns={columns} getRowId={r => r.id} selectedId={selectedId} initialSort={[]}
+            rail={r => r.attention === 'ok' ? 'ok' : r.attention === 'unknown' ? 'unknown' : 'attention'} />
           <nav aria-label="Halaman riwayat" className="mt-3 flex items-center justify-between text-[13px]">
             <p className="num text-fx-ink3" role="status">Menampilkan {from}–{to} dari {total}</p>
             <div className="flex gap-2"><Button disabled={page <= 1} onClick={() => goPage(page - 1)}>Sebelumnya</Button><Button disabled={to >= total} onClick={() => goPage(page + 1)}>Berikutnya</Button></div>
