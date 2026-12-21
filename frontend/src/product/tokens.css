@@ -234,7 +234,10 @@
 .product-task-navigation button:focus-visible { outline: 2px solid var(--color-fx-accent) !important; }
 .fx-legacy .product-secondary-panel { border-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; }
 .fx-legacy a.product-selected-record, .fx-legacy .product-selected-record { color: var(--color-fx-accent); }
-.fx-legacy .bg-sky-50, .fx-legacy [class*="bg-sky-"], .fx-legacy [class*="bg-blue-"] { background-color: var(--color-fx-accent-soft) !important; }
+/* Pale tints only. A substring selector here also matched the solid primary bg-sky-700 (later in source, same specificity,
+   !important) and turned white button text into 1.24:1 on accent-soft. Solid primaries keep the accent rule above. */
+.fx-legacy .bg-sky-50, .fx-legacy .bg-sky-100, .fx-legacy .bg-blue-50, .fx-legacy .bg-blue-100 { background-color: var(--color-fx-accent-soft) !important; }
+.fx-legacy .bg-sky-700:hover:not(:disabled) { background: var(--color-fx-accent-hover) !important; }
 .fx-legacy [class*="border-sky-"], .fx-legacy [class*="border-blue-"] { border-color: var(--color-fx-line2) !important; }
 .fx-legacy [class*="text-sky-"], .fx-legacy [class*="text-blue-"], .fx-legacy [class*="text-indigo-"] { color: var(--color-fx-accent) !important; }
 .fx-legacy .product-start-task { background: var(--color-fx-sunken) !important; border-color: var(--color-fx-line2) !important; }
