@@ -31,6 +31,7 @@ import { referenceFixtures } from "./data/referencedata/fixtures";
 const EvidencePanel = lazy(() => import("./components/evidence/EvidencePanel").then(m => ({ default: m.EvidencePanel })));
 import { evidenceFixtures } from "./data/evidence/fixtures";
 import ProductShell from "./product/shell/ProductShell";
+const HariOperasi = lazy(() => import("./product/screens/HariOperasi"));
 const Ringkasan = lazy(() => import("./product/screens/Ringkasan"));
 const Catat = lazy(() => import("./product/screens/Catat"));
 const Riwayat = lazy(() => import("./product/screens/Riwayat"));
@@ -61,6 +62,7 @@ export default function App() {
           <Route path="/operasional/penerimaan" element={<Penerimaan />} />
           <Route path="/operasional/produksi" element={<Produksi />} />
           <Route path="/operasional/distribusi" element={<Distribusi />} />
+          <Route path="/operasional/hari" element={<HariOperasi />} />
           <Route path="/laporan" element={<Laporan />} />
           <Route path="/pengaturan" element={<Navigate to="/pengaturan/akses" replace />} />
           <Route path="/pengaturan/akses" element={<Akses />} />

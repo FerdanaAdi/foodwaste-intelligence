@@ -1,3 +1,10 @@
+# Current task update — FWI-SPPG-VERTICAL-01
+- Local HEAD 5d320446d0ed5cfd40d016a9073c047b95cc8022, parent 4de24ecca52b4b4d005ad1edb1492c0894e1a890 verified; current task remains uncommitted/unstaged. Three pre-existing public-dataset files remain byte-unchanged.
+- Added /operasional/hari under the existing authenticated shell, reusing distribution/capture/audit. Public references remain 10 TERUJI / 20 DIKLAIM; no recipient allocation, actual waste or site mapping invented; all operational writes were explicit synthetic test inputs.
+- Fresh checks: pure baseline59 + mirror1 PASS; frontend29+57 PASS; PostgreSQL14+security4 PASS; typecheck/build PASS; sandbox-enabled Chrome HTTPS journey1 PASS. Desktop/mobile and audit screenshots inspected; both browser-owned schemas cleaned and absence verified. See docs/testing/FWI-SPPG-VERTICAL-01.md for commands, paths, earlier failures and warnings.
+- Preserved existing auth/site/UNKNOWN/audit contracts, HELD KPIs, external benchmarks and protected SEC. No backend/schema/dependency change, publication, production-readiness or field-validation claim. Review local diff before any separately authorized commit/integration.
+- Historical Workflow v3 / pilot / discovery snapshot follows unchanged; its pre-packaging state is historical, not the current HEAD.
+
 # FWI — current handoff
 
 - Local state: branch `kiro/fwi-product-transformation`, HEAD `d2f13e8f0a714dc534ff029a290203a1f725e508`; pilot and Workflow v3 remain uncommitted. This documentation reconciliation grants no staging, commit, integration, publication, merge, dashboard implementation or deployment authority.

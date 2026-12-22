@@ -29,10 +29,12 @@ function Radio({ name, value, checked, onChange, label, hint }: { name: string; 
   </label>;
 }
 
-export default function Catat() {
+type Workflow = { path: string; operationDate: string };
+const captureHref = (path: string, eventId: string) => path + (path.includes('?') ? '&' : '?') + 'kejadian=' + encodeURIComponent(eventId);
+export default function Catat({ workflow }: { workflow?: Workflow }) {
   const [params] = useSearchParams();
   const eventId = (params.get('kejadian') ?? '').toLowerCase();
-  return eventId && isUUID(eventId) ? <AddMeasurement key={eventId} eventId={eventId} /> : <NewEvent invalid={!!eventId} />;
+  return eventId && isUUID(eventId) ? <AddMeasurement key={eventId} eventId={eventId} /> : <NewEvent invalid={!!eventId} workflow={workflow} />;
 }
 
 /** Shared write bookkeeping: single flight, journal, UNKNOWN lock. Behaviour mirrors the legacy capture page. */
@@ -74,7 +76,7 @@ function ErrorSummary({ errors }: { errors: Record<string, string> }) {
 }
 
 /* ------------------------------------------------------------------ new event */
-function NewEvent({ invalid }: { invalid: boolean }) {
+function NewEvent({ invalid, workflow }: { invalid: boolean; workflow?: Workflow }) {
   const navigate = useNavigate();
   const guard = useWriteGuard();
   const saved = useRef(false);   // after a confirmed save, no further submit may reuse this draft
@@ -82,7 +84,7 @@ function NewEvent({ invalid }: { invalid: boolean }) {
   const [at, setAt] = useState('');
   const [stage, setStage] = useState('');
   const [step, setStep] = useState('');
-  const [opDate, setOpDate] = useState('');
+  const [opDate, setOpDate] = useState(workflow?.operationDate ?? '');
   const [edibility, setEdibility] = useState('');
   const [source, setSource] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -105,7 +107,7 @@ function NewEvent({ invalid }: { invalid: boolean }) {
     try {
       if (!guard.begin({ operation: 'event', eventId: null, state: 'pending' })) { setFb({ tone: 'danger', text: 'Penyimpanan sesi tidak tersedia. Tidak ada yang dikirim.' }); return; }
       const result = await createBackendEvent(input);
-      if (result.kind === 'saved') { saved.current = true; navigate(`/catat?kejadian=${encodeURIComponent(result.value.event_id)}&baru=1`, { replace: true }); guard.finish(); }
+      if (result.kind === 'saved') { saved.current = true; navigate(captureHref(workflow?.path ?? '/catat', result.value.event_id) + '&baru=1', { replace: true }); guard.finish(); }
       else if (result.kind === 'rejected') { guard.finish(); setFb({ tone: 'danger', text: 'Kejadian ditolak server. Periksa isian lalu coba lagi.' }); }
       else { guard.unknown({ operation: 'event', eventId: null, state: 'unknown' }); }
     } finally { guard.inFlight.current = false; guard.setBusy(false); }
@@ -150,7 +152,7 @@ function NewEvent({ invalid }: { invalid: boolean }) {
           {recent.status === 'error' && <Notice tone="danger">{recent.message}</Notice>}
           {recent.status === 'ready' && recentEvents.length === 0 && <EmptyState title="Belum ada kejadian" why="Catat kejadian pertama di formulir ini." />}
           {recentEvents.length > 0 && <ul className="divide-y divide-fx-line border-y border-fx-line">
-            {recentEvents.map(ev => <li key={ev.event_id}><Link to={`/catat?kejadian=${ev.event_id}`} className="block min-h-12 px-1 py-2 text-fx-ink no-underline hover:bg-fx-sunken hover:text-fx-ink">
+            {recentEvents.map(ev => <li key={ev.event_id}><Link to={captureHref(workflow?.path ?? '/catat', ev.event_id)} className="block min-h-12 px-1 py-2 text-fx-ink no-underline hover:bg-fx-sunken hover:text-fx-ink">
               <span className="block font-medium">{EVENT_TYPE[ev.event_type] ?? ev.event_type}</span>
               <span className="num block text-[13px] text-fx-ink3">{formatDateTime(ev.occurred_at)}</span></Link></li>)}
           </ul>}

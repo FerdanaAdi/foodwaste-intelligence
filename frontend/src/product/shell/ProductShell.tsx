@@ -26,6 +26,7 @@ const GROUPS: Array<{ title: string; items: Item[] }> = [
     { to: '/analitik', label: 'Analitik', icon: BarChart3 },
   ] },
   { title: 'Operasional', items: [
+    { to: '/operasional/hari', label: 'Hari operasi', icon: ClipboardList },
     { to: '/operasional/penerimaan', label: 'Penerimaan & stok', icon: PackageOpen },
     { to: '/operasional/produksi', label: 'Produksi', icon: UtensilsCrossed },
     { to: '/operasional/distribusi', label: 'Distribusi', icon: Truck },

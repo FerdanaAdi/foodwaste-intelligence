@@ -36,8 +36,9 @@ function MeasurementItem({ m }: { m: BackendMeasurement }) {
 }
 
 /** One event and its separate measurements. Remeasurement is another measurement of the same event; nothing is summed. */
-export default function EventDetail() {
-  const { eventId = '' } = useParams();
+export default function EventDetail({ eventId: selectedId }: { eventId?: string } = {}) {
+  const { eventId: routeId = '' } = useParams();
+  const eventId = selectedId ?? routeId;
   const { search } = useLocation();
   const [event] = useResource(s => readBackendEvent(eventId, s), [eventId]);
   const [meas] = useResource(s => readBackendMeasurements(eventId, s), [eventId]);

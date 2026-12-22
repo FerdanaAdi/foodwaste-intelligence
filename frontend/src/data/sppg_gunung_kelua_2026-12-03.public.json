@@ -1,0 +1,847 @@
+{
+  "format": "FWI public-source reference fixture v1",
+  "dataset_id": "sppg-samarinda-ulu-gunung-kelua-2026-12-03",
+  "record_kind": "public_reference_case_not_operational_seed",
+  "requested_operation_date": "2026-12-03",
+  "site_label": "SPPG Samarinda Ulu Gunung Kelua",
+  "reference_only": true,
+  "database_import_allowed": false,
+  "operational_records_created": false,
+  "source_material": "Public institutional claims and published aggregate research; not invented demonstration measurements. Operational realization remains unvalidated.",
+  "scope_contract": "Owner-authorized public reference dataset only; existing synthetic seed/auth/schema contracts are not changed.",
+  "baseline": {
+    "HEAD": "5d320446d0ed5cfd40d016a9073c047b95cc8022",
+    "pilot_commit": "4de24ecca52b4b4d005ad1edb1492c0894e1a890",
+    "workflow_commit": "5d320446d0ed5cfd40d016a9073c047b95cc8022"
+  },
+  "sources": {
+    "kolaka": {
+      "id": "kolaka",
+      "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+      "checked_at_utc": "2026-12-21T16:19:01.844983+00:00",
+      "http_status": 200,
+      "html_sha256": "c4f9727a4a2d1148e37c09af976a14037e4a61a73456126e776c855c3bd39e40",
+      "publication_date": "2027",
+      "doi": "10.56630/jago.v7i1.2100",
+      "title": "Potensi Pemanfaatan Food Waste Dari Program Makan Bergizi Gratis (MBG) Menjadi Upcycling Product Berbasis Agribisnis Dalam Konsep Ekonomi Sirkular",
+      "raw_html_retained": false,
+      "hash_note": "Hash of the inspected dynamic public response, not an immutable archived page or operational record.",
+      "reported_location": "SPPG Kolaka Lamokato, Kabupaten Kolaka, Sulawesi Tenggara",
+      "publication_year": "2027",
+      "date_warning": "Publisher citation metadata says 2027; online publication date/availability on 2026-12-03 is not established. Retrieved public page in December2026; keep separate external reference, not day-of-operation evidence."
+    },
+    "gunung_kelua": {
+      "id": "gunung_kelua",
+      "url": "https://www.instagram.com/p/DggnYVBI6--/",
+      "checked_at_utc": "2026-12-21T16:19:02.492605+00:00",
+      "http_status": 200,
+      "html_sha256": "ed228f83005b83f7b16f8ade10dcdad978f7ac1caf5844f3aff4311bb28f68a0",
+      "caption_metadata_length": 422,
+      "publication_date_text": "December 3, 2026",
+      "raw_html_retained": false,
+      "hash_note": "Hash of the inspected dynamic public response, not an immutable archived page or operational record.",
+      "metadata_publication_date": "2026-12-03",
+      "date_verification": "The public og:description explicitly states Kamis,3 Desember2026. Other supplied facts were not visible in the retrieved422-character caption metadata.",
+      "access_limit": "No login, media OCR or hidden/private API access performed."
+    },
+    "sungai_pinang": {
+      "id": "sungai_pinang",
+      "url": "https://www.instagram.com/p/DgG88M1Gl9f/",
+      "checked_at_utc": "2026-12-21T16:19:03.385430+00:00",
+      "http_status": 200,
+      "html_sha256": "4955a861f74f485da91b03847789cebb9ed9a14192f26686e3261cbed582bd4b",
+      "caption_metadata_length": 410,
+      "publication_date_text": "November 23, 2026",
+      "raw_html_retained": false,
+      "hash_note": "Hash of the inspected dynamic public response, not an immutable archived page or operational record.",
+      "metadata_publication_date": "2026-11-23",
+      "count_verification": "The1728 count was not visible in the retrieved410-character caption metadata; retain Owner-reported claim."
+    },
+    "tasikmalaya": {
+      "id": "tasikmalaya",
+      "url": "http://repo.poltekkestasikmalaya.ac.id/8346/",
+      "checked_at_utc": "2026-12-21T16:19:34.722558+00:00",
+      "http_status": 200,
+      "html_sha256": "e3aa05e6fd10fc56ac1de31bf79406987cd745c28197527ec6b41a0646f9e21d",
+      "readable_text_length": 4022,
+      "raw_html_retained": false,
+      "hash_note": "Hash of the inspected dynamic public response, not an immutable archived page or operational record.",
+      "record_title": "Gambaran Estimasi Plate Waste dan Nutrient Loss pada Program Makan Bergizi Gratis Di SPPG Panglayungan Cipedes 2 Kota Tasikmalaya",
+      "source_date": "2026-05-29",
+      "source_date_kind": "submitted",
+      "percentages_verified_in": "Public HTML metadata abstract (dot decimal spelling); not available in the visible-text extraction.",
+      "study_observation_dates": null
+    }
+  },
+  "facts": [
+    {
+      "id": "GK_DATE",
+      "scope": "gunung_kelua_day",
+      "field": "operation_date",
+      "value": "2026-12-03",
+      "unit": "ISO_date",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "Date matched public caption metadata; no claim that all operations were independently observed."
+    },
+    {
+      "id": "GK_LOCATION",
+      "scope": "gunung_kelua_day",
+      "field": "site_label",
+      "value": "SPPG Samarinda Ulu Gunung Kelua",
+      "unit": "site_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Owner-supplied site label; public account association is not independent physical-site verification."
+    },
+    {
+      "id": "GK_REG1",
+      "scope": "gunung_kelua_day",
+      "field": "menu.regular.1",
+      "value": "nasi putih",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_REG2",
+      "scope": "gunung_kelua_day",
+      "field": "menu.regular.2",
+      "value": "tahu goreng",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_REG3",
+      "scope": "gunung_kelua_day",
+      "field": "menu.regular.3",
+      "value": "capcay",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_REG4",
+      "scope": "gunung_kelua_day",
+      "field": "menu.regular.4",
+      "value": "telur woku daun kemangi",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_REG5",
+      "scope": "gunung_kelua_day",
+      "field": "menu.regular.5",
+      "value": "melon",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_BAL1",
+      "scope": "gunung_kelua_day",
+      "field": "menu.balita.1",
+      "value": "nasi tim wortel+daun kelor",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_BAL2",
+      "scope": "gunung_kelua_day",
+      "field": "menu.balita.2",
+      "value": "wortel rebus",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_BAL3",
+      "scope": "gunung_kelua_day",
+      "field": "menu.balita.3",
+      "value": "sop tahu",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_BAL4",
+      "scope": "gunung_kelua_day",
+      "field": "menu.balita.4",
+      "value": "telur rebus bumbu kecap",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_BAL5",
+      "scope": "gunung_kelua_day",
+      "field": "menu.balita.5",
+      "value": "melon",
+      "unit": "dish_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Menu listing only; no ingredient recipe, weight, portion split, nutrition or measured serving inferred."
+    },
+    {
+      "id": "GK_PORTIONS",
+      "scope": "gunung_kelua_day",
+      "field": "reported_portions",
+      "value": 1321,
+      "unit": "porsi",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Reported aggregate portions; not independently reconciled to production, delivered/served meals or recipient allocations."
+    },
+    {
+      "id": "GK_PRODUCTION_END",
+      "scope": "gunung_kelua_day",
+      "field": "schedule.production_end",
+      "value": {
+        "local_time": "08:00",
+        "utc_offset": "+08:00",
+        "timezone_label": "WITA"
+      },
+      "unit": "local_time",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Reported schedule on the requested date, not an audited completion/dispatch event. Consumption limit is a source claim, not regulatory or food-safety validation."
+    },
+    {
+      "id": "GK_DISTRIBUTION",
+      "scope": "gunung_kelua_day",
+      "field": "schedule.distribution",
+      "value": {
+        "local_time": "08:30",
+        "utc_offset": "+08:00",
+        "timezone_label": "WITA"
+      },
+      "unit": "local_time",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Reported schedule on the requested date, not an audited completion/dispatch event. Consumption limit is a source claim, not regulatory or food-safety validation."
+    },
+    {
+      "id": "GK_CONSUMPTION_LIMIT",
+      "scope": "gunung_kelua_day",
+      "field": "schedule.consumption_limit",
+      "value": {
+        "local_time": "12:00",
+        "utc_offset": "+08:00",
+        "timezone_label": "WITA"
+      },
+      "unit": "local_time",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Reported schedule on the requested date, not an audited completion/dispatch event. Consumption limit is a source claim, not regulatory or food-safety validation."
+    },
+    {
+      "id": "GK_RECIPIENT1",
+      "scope": "gunung_kelua_day",
+      "field": "recipient_school.1",
+      "value": "SMKN 2 Samarinda",
+      "unit": "institution_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "No allocation, headcount, address or personal/student record supplied."
+    },
+    {
+      "id": "GK_RECIPIENT2",
+      "scope": "gunung_kelua_day",
+      "field": "recipient_school.2",
+      "value": "SDN 012 Samarinda Ulu",
+      "unit": "institution_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "No allocation, headcount, address or personal/student record supplied."
+    },
+    {
+      "id": "GK_RECIPIENT3",
+      "scope": "gunung_kelua_day",
+      "field": "recipient_school.3",
+      "value": "MTs Muhammadiyah 1 Samarinda",
+      "unit": "institution_name",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "No allocation, headcount, address or personal/student record supplied."
+    },
+    {
+      "id": "GK_POSYANDU",
+      "scope": "gunung_kelua_day",
+      "field": "recipient_posyandu_count",
+      "value": 6,
+      "unit": "posyandu",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "gunung_kelua",
+        "url": "https://www.instagram.com/p/DggnYVBI6--/",
+        "date": "2026-12-03",
+        "date_kind": "operation_date",
+        "source_date": "2026-12-03",
+        "location": "SPPG Samarinda Ulu Gunung Kelua",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Aggregate six Posyandu; names and individual portion allocations unavailable."
+    },
+    {
+      "id": "SP_RECIPIENTS",
+      "scope": "external_sungai_pinang",
+      "field": "reported_recipients",
+      "value": 1728,
+      "unit": "penerima",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "sungai_pinang",
+        "url": "https://www.instagram.com/p/DgG88M1Gl9f/",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2026-11-23",
+        "location": "SPPG Sungai Pinang Luar",
+        "status": "DIKLAIM",
+        "status_meaning": "Supplied by Owner; not corroborated in the inspected source content."
+      },
+      "note": "Separate locality; metadata publication date2026-11-23, actual operation date unknown. Recipients are not assumed equivalent to portions."
+    },
+    {
+      "id": "K_DAYS",
+      "scope": "external_kolaka",
+      "field": "operational_days",
+      "value": 53,
+      "unit": "hari_operasional",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "External53-operational-day study only. Observation dates and explicit FWI mass bases are unavailable; study-reported aggregate is not FWI reportable mass."
+    },
+    {
+      "id": "K_TOTAL",
+      "scope": "external_kolaka",
+      "field": "reported_total_waste",
+      "value": "4092.75",
+      "unit": "kg",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "External53-operational-day study only. Observation dates and explicit FWI mass bases are unavailable; study-reported aggregate is not FWI reportable mass."
+    },
+    {
+      "id": "K_PREP",
+      "scope": "external_kolaka",
+      "field": "reported_preparation_waste",
+      "value": "1734.65",
+      "unit": "kg",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "External53-operational-day study only. Observation dates and explicit FWI mass bases are unavailable; study-reported aggregate is not FWI reportable mass."
+    },
+    {
+      "id": "K_RETURNS",
+      "scope": "external_kolaka",
+      "field": "reported_ompreng_returns_waste",
+      "value": "2358.10",
+      "unit": "kg",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "External53-operational-day study only. Observation dates and explicit FWI mass bases are unavailable; study-reported aggregate is not FWI reportable mass."
+    },
+    {
+      "id": "K_VEG_MASS",
+      "scope": "external_kolaka",
+      "field": "reported_vegetable_waste",
+      "value": "2041.25",
+      "unit": "kg",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Not a ratio, or numerical denominator unavailable; see note."
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "External53-operational-day study only. Observation dates and explicit FWI mass bases are unavailable; study-reported aggregate is not FWI reportable mass."
+    },
+    {
+      "id": "K_VEG_PERCENT",
+      "scope": "external_kolaka",
+      "field": "reported_vegetable_waste_share",
+      "value": "49.87",
+      "unit": "percent",
+      "denominator": {
+        "value": "4092.75",
+        "unit": "kg",
+        "meaning": "Reported total waste across the same53-operational-day study",
+        "fact_id": "K_TOTAL"
+      },
+      "provenance": {
+        "source_id": "kolaka",
+        "url": "https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2027",
+        "location": "SPPG Kolaka Lamokato, Kabupaten Kolaka",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "Reported study composition share; numerator2041.25kg. Not a Gunung Kelua measurement/KPI or approved cross-basis conversion."
+    },
+    {
+      "id": "T_PLANT",
+      "scope": "external_tasikmalaya",
+      "field": "plant_based_side_dish_plate_waste",
+      "value": "74.29",
+      "unit": "percent",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Component-specific average plate-waste percentage; exact numerical denominator and aggregation method not established from inspected metadata."
+      },
+      "provenance": {
+        "source_id": "tasikmalaya",
+        "url": "http://repo.poltekkestasikmalaya.ac.id/8346/",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2026-05-29",
+        "location": "SPPG Panglayungan Cipedes 2 Kota Tasikmalaya",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "Verified as a reported abstract statistic, not a sample-size or mass denominator. No inversion to grams/kg, percentage summation or transfer to Gunung Kelua."
+    },
+    {
+      "id": "T_VEG",
+      "scope": "external_tasikmalaya",
+      "field": "vegetable_plate_waste",
+      "value": "71.00",
+      "unit": "percent",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Component-specific average plate-waste percentage; exact numerical denominator and aggregation method not established from inspected metadata."
+      },
+      "provenance": {
+        "source_id": "tasikmalaya",
+        "url": "http://repo.poltekkestasikmalaya.ac.id/8346/",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2026-05-29",
+        "location": "SPPG Panglayungan Cipedes 2 Kota Tasikmalaya",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "Verified as a reported abstract statistic, not a sample-size or mass denominator. No inversion to grams/kg, percentage summation or transfer to Gunung Kelua."
+    },
+    {
+      "id": "T_STAPLE",
+      "scope": "external_tasikmalaya",
+      "field": "staple_plate_waste",
+      "value": "48.37",
+      "unit": "percent",
+      "denominator": {
+        "value": null,
+        "unit": null,
+        "meaning": "Component-specific average plate-waste percentage; exact numerical denominator and aggregation method not established from inspected metadata."
+      },
+      "provenance": {
+        "source_id": "tasikmalaya",
+        "url": "http://repo.poltekkestasikmalaya.ac.id/8346/",
+        "date": null,
+        "date_kind": "study_period_unknown",
+        "source_date": "2026-05-29",
+        "location": "SPPG Panglayungan Cipedes 2 Kota Tasikmalaya",
+        "status": "TERUJI",
+        "status_meaning": "Matches the retrieved public source/metadata as a reported claim; not field validation."
+      },
+      "note": "Verified as a reported abstract statistic, not a sample-size or mass denominator. No inversion to grams/kg, percentage summation or transfer to Gunung Kelua."
+    }
+  ],
+  "missing": {
+    "portion_allocation_by_recipient": null,
+    "regular_menu_portions": null,
+    "balita_menu_portions": null,
+    "ingredient_stock": null,
+    "ingredient_weights": null,
+    "prices": null,
+    "staff": null,
+    "actual_production_event": null,
+    "actual_dispatch_event": null,
+    "waste_events": null,
+    "measurements": null,
+    "waste_event_count": null,
+    "measurement_count": null,
+    "waste_mass_kg": null,
+    "gross_kg": null,
+    "tare_kg": null,
+    "net_kg": null,
+    "measurement_method": null,
+    "mass_basis": null,
+    "field_validation": null
+  },
+  "portion_reconciliation": {
+    "reported_portions": 1321,
+    "allocated_sum": null,
+    "difference": null,
+    "status": "BELUM_TERVERIFIKASI"
+  },
+  "calculations": {
+    "external_kolaka_only": {
+      "component_sum_kg": "4092.75",
+      "reported_total_kg": "4092.75",
+      "sum_matches": true,
+      "operational_days": 53,
+      "total_mean_kg_per_operational_day": "77.221698",
+      "preparation_mean_kg_per_operational_day": "32.729245",
+      "ompreng_returns_mean_kg_per_operational_day": "44.492453",
+      "vegetable_share_calculated_percent": "49.87",
+      "rounding": "6 decimal places for daily means;2 decimal places for share;ROUND_HALF_UP",
+      "arithmetic_only_not_FWI_reportable_mass": true,
+      "mass_basis_compatibility": "UNKNOWN; calculation reproduces externally reported aggregate only, not a FWI aggregation policy"
+    }
+  },
+  "held_kpis": {
+    "OP-08": {
+      "status": "HELD",
+      "value": null
+    },
+    "FI-02": {
+      "status": "HELD",
+      "value": null
+    },
+    "NI-03": {
+      "status": "HELD",
+      "value": null
+    }
+  },
+  "warnings": [
+    "No4December operation rows. External study/source dates are retained separately, not joined to the target day.",
+    "No waste external to Gunung Kelua is attributed to its operation.",
+    "Missing is unknown/null, never measured zero. No waste event or observation is fabricated.",
+    "No ratio between1321portions and1728recipients; distinct unit, locality and date.",
+    "No kg from Tasikmalaya percentages; component denominators unknown.",
+    "Kolaka citation year2027 is retained; availability at target operation date is unknown.",
+    "TERUJI verifies correspondence to a public source, not study validity, official status or field acceptance."
+  ]
+}
