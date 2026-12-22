@@ -1,0 +1,18 @@
+# FWI-SPPG-PUBLIC-DATASET-01
+
+One-day public-reference fixture: SPPG Samarinda Ulu Gunung Kelua,3 December2026 only. This is a real-world public case reference, not invented demo measurements, an operational import or field validation. Existing application/source/schema/seed contracts remain unchanged.
+
+- Base/local HEAD:5d320446d0ed5cfd40d016a9073c047b95cc8022. Pilot A4de24ecca52b4b4d005ad1edb1492c0894e1a890 has3 paths; Workflow B has20 paths and is its direct child.
+- Dataset: ../../tests/fixtures/sppg_gunung_kelua_2026-12-03.public.json. Reuses the repository JSON-fixture/testing convention, not a new application schema. No existing operational event schema can safely represent these facts without missing authenticated organization/site/event/measurement inputs; no fake identifiers or seed were created.
+- Every fact carries source URL, source/operation date distinction, location, unit, denominator and status. TERUJI means matching the inspected public source as a reported claim, not proven operational realization or scientific acceptance.
+- Gunung Kelua:3December2026 is supported by public Instagram metadata. Menu variants,1321portions,08:00/08:30/12:00WITA and listed recipient institutions remain DIKLAIM because the inspected caption metadata does not expose those details. No4December operation records or unsupported portion split.
+- Sungai Pinang Luar1728penerima remains DIKLAIM; public post metadata says23November2026. It is not1321porsi, a comparison denominator or a Gunung Kelua result.
+- Kolaka article abstract supports53operationaldays,4092.75kg total,1734.65kg preparation,2358.10kg returned-ompreng leftovers,2041.25kg vegetables and49.87%. The publisher citation year is2027; publication/observation dates and availability on3December2026 are not established. Keep it as a separate external reference.
+- Arithmetic only:1734.65+2358.10=4092.75kg; total/53=77.221698kg per reported operationalday; preparation/53=32.729245; omprengreturns/53=44.492453. Vegetable share rounds to49.87%. Unknown raw/cooked/served bases prohibit treating this as FWI reportable-mass aggregation.
+- Tasikmalaya public HTML metadata abstract supports reported average plate-waste74.29% plant-based side dishes,71.00% vegetables,48.37% staples. Numerical serving denominators/aggregation method remain unknown: no kg inference, percentage summation or transfer to Gunung Kelua. Repository date29May2026 is submission metadata, not an observation date.
+- Missing stock, ingredient weights, prices, staff, allocation, actual events, measurements and waste stay null. Missing is not zero; no waste generation/event count is invented. OP-08/FI-02/NI-03 remain HELD with null values.
+- Public retrieval used standard unauthenticated HTTP reads after browser-search access failed. No login, media OCR, credential access, private documents or database operations. Dynamic response hashes and verification limits are in the fixture; raw HTML was not retained.
+
+Verification: 59 PASS / 0 FAIL / 0 SKIP (0.17 s), existing Python environment; plugin autoload, pytest cache and bytecode disabled. Command: python -B -m pytest -p no:cacheprovider tests/test_sppg_public_dataset.py tests/test_domain_references.py tests/test_dataquality_readmodel.py -q. Pure fixture/domain/read-model tests only; no database, frontend or browser execution. No commit/push/production-readiness claim.
+
+Sources: [Gunung Kelua](https://www.instagram.com/p/DggnYVBI6--/), [Sungai Pinang](https://www.instagram.com/p/DgG88M1Gl9f/), [Kolaka](https://ojs.umada.ac.id/index.php/jago_tolis/article/view/2100), [Tasikmalaya](http://repo.poltekkestasikmalaya.ac.id/8346/).
