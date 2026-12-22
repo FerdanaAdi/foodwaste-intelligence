@@ -196,6 +196,9 @@ def add_movement(factory, lot_id, values, access=None, intent=None):
         if access:
             security.permit(access, lot.site_id, 'movement.create', conceal=True)
             security.consume_intent(access, intent, 'p1', lot.site_id)
+        # Serialize read-check-insert per lot, including distinct principals.
+        # Refresh before reading movements under READ COMMITTED.
+        session.refresh(lot, with_for_update=True)
         movements = session.scalars(select(P1InventoryMovement)
                                     .where(P1InventoryMovement.lot_id == lot_id)).all()
         stock = operations_domain.observed_stock(lot.quantity, movements)
