@@ -7,6 +7,7 @@ import { EventPicker } from '@/components/workspace/EventPicker';
 import BackendDistributionPage from '@/pages/BackendDistributionPage';
 import Catat from './Catat';
 import EventDetail from './EventDetail';
+import ServicePlanPanel from './ServicePlanPanel';
 import { Badge, Notice, PageHeader, Section } from '../ui/primitives';
 import { dayFacts, externalFacts, factText, publicOperationDay as day, type PublicFact } from '../adapters/publicOperationDay';
 const units: Record<string,string> = {ISO_date:'tanggal',site_name:'lokasi',dish_name:'menu',local_time:'jadwal',institution_name:'penerima',percent:'%'};
@@ -51,6 +52,7 @@ export default function HariOperasi() {
     {externalFacts.map(f=><Fact key={f.id} fact={f}/>)}</details>
   </div>
   <div hidden={step!=='distribusi'} className="mt-5">
+   {(visited.has('distribusi')||step==='distribusi')&&<ServicePlanPanel/>}
    <Section id="penerima-publik" title="Penerima yang dilaporkan" description="Nama publik belum dipetakan ke site berizin. Tidak ada pembagian otomatis dari 1.321 porsi."><ul>{recipients.map(f=><li key={f.id}><Fact fact={f}/><p className="py-1 text-[13px] text-fx-ink3">Alokasi porsi: belum tersedia (missing), bukan 0.</p></li>)}</ul></Section>
    <Notice className="mb-4">Formulir memakai site sesi, bukan identitas Gunung Kelua. Kuantitas distribusi adalah kg sesuai kontrak existing, bukan porsi. Isi hanya catatan terukur yang sah; tidak ada transaksi dari fixture.</Notice>
    {(visited.has('distribusi')||step==='distribusi')&&<div className="fx-legacy"><BackendDistributionPage/></div>}

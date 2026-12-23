@@ -70,7 +70,7 @@ export default function ProductShell() {
   const openMenu = () => { menu.current?.showModal?.(); setMenuOpen(true); };
   const closeMenu = () => { menu.current?.close?.(); setMenuOpen(false); };
 
-  return <div className="fx" ref={privateRoot}>
+  return <div className="fx grid h-dvh min-h-0 grid-rows-[minmax(0,1fr)_auto] overflow-hidden lg:block lg:h-auto lg:min-h-screen lg:overflow-visible" ref={privateRoot}>
     <a href="#main-content" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded-sm focus:border focus:border-fx-ink focus:bg-fx-surface focus:px-3 focus:py-2">Lompat ke konten utama</a>
 
     <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-fx-line bg-fx-surface px-4 py-6 lg:flex">
@@ -82,7 +82,7 @@ export default function ProductShell() {
       </div>
     </aside>
 
-    <div className="lg:pl-60">
+    <div className="min-h-0 overflow-y-auto scroll-pb-2 lg:overflow-visible lg:scroll-pb-0 lg:pl-60">
       <p role="note" aria-label="Peringatan data demo" className="border-b border-fx-line bg-fx-sunken px-5 py-1.5 text-[13px] text-fx-ink3 lg:px-8">{DEMO_BANNER}</p>
       <header className="flex items-center justify-between border-b border-fx-line bg-fx-surface px-5 py-2 lg:hidden">
         <Link to="/ringkasan" className="fx-serif text-[20px] font-semibold text-fx-ink no-underline">FWI</Link>
@@ -99,7 +99,7 @@ export default function ProductShell() {
       </main>
     </div>
 
-    <nav aria-label="Navigasi cepat" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-fx-line bg-fx-surface lg:hidden">
+    <nav aria-label="Navigasi cepat" className="z-30 grid grid-cols-5 border-t border-fx-line bg-fx-surface pb-[env(safe-area-inset-bottom,0px)] lg:hidden">
       {MOBILE.map(i => <NavLink key={i.to} to={i.to} aria-label={i.label} className={({ isActive }) => `flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[13px] no-underline ${isActive ? 'border-fx-accent font-semibold text-fx-accent' : 'border-transparent text-fx-ink2'}`}>
         <i.icon aria-hidden size={19} /><span className="whitespace-nowrap">{i.label === 'Catat kejadian' ? 'Catat' : i.label}</span></NavLink>)}
       <button type="button" aria-haspopup="dialog" aria-expanded={menuOpen} onClick={openMenu} className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] text-fx-ink2">

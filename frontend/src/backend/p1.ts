@@ -4,7 +4,7 @@ import { assertCurrent, authSnapshot, permits, protectedJson } from './auth';
 
 export type WriteResult<T> =
   | { kind: 'saved'; value: T }
-  | { kind: 'rejected'; message: string }
+  | { kind: 'rejected'; message: string; status?: number }
   | { kind: 'unknown'; message: string };
 
 export type Receipt = { receipt_id: string; organization_id: string; site_id: string;
@@ -319,9 +319,10 @@ export function readTrends(siteId: string, dateFrom: string, dateTo: string,
 }
 
 /** One single-use 'p1' intent plus one domain POST; never retried automatically. */
-async function p1PostOnce<T>(path: string, permission: string, body: Record<string, unknown>,
+export async function p1PostOnce<T>(path: string, permission: string, body: Record<string, unknown>,
                              parse: (value: unknown) => T, eventId: string | null = null,
-                             expectedStatus = 201): Promise<WriteResult<T>> {
+                             expectedStatus: number | readonly number[] = 201,
+                              onRegistered?: (intentId: string) => void): Promise<WriteResult<T>> {
   const auth = authSnapshot();
   if (!permits(permission) || (body.site_id !== undefined && body.site_id !== auth.site))
     return { kind: 'rejected', message: 'Tidak ada izin untuk operasi/site aktif.' };
@@ -341,6 +342,7 @@ async function p1PostOnce<T>(path: string, permission: string, body: Record<stri
     const intent = registration.value as { intent_id: string; state: string };
     if (!intent || !isUUID(intent.intent_id) || intent.state !== 'registered')
       return { kind: 'unknown', message: 'Respons intent tidak valid; tidak ada domain POST dikirim.' };
+    onRegistered?.(intent.intent_id);
     const { response, value: raw } = await protectedJson(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FWI-Intent': intent.intent_id },
       body: JSON.stringify(body),
@@ -349,10 +351,10 @@ async function p1PostOnce<T>(path: string, permission: string, body: Record<stri
     if ([400, 404, 409, 422].includes(response.status)) {
       sessionStorage.removeItem(journalKey);
       const detail = recordOf(raw).detail;
-      return { kind: 'rejected', message: `Server menolak operasi (HTTP ${response.status}): ` +
+      return { kind: 'rejected', ...(onRegistered ? { status: response.status } : {}), message: `Server menolak operasi (HTTP ${response.status}): ` +
         (typeof detail === 'string' && detail ? detail : STATUS_DETAIL[response.status] ?? 'periksa input.') };
     }
-    if (response.status !== expectedStatus)
+    if (!(Array.isArray(expectedStatus) ? expectedStatus.includes(response.status) : response.status === expectedStatus))
       return { kind: 'unknown', message: `HTTP ${response.status}; hasil commit tidak dapat dipastikan. Jangan kirim ulang.` };
     try { const value = parse(raw);
     sessionStorage.removeItem(journalKey);
@@ -369,7 +371,7 @@ export type MovementInput = { movement_type: string; direction: 'in' | 'out'; qu
 export type DispositionInput = { outcome_type: string; quantity: string; mass_basis: string;
   occurred_at: string; food_safety_status: string; handover_ref: string };
 
-const SYNTHETIC_ORG_ID = '11111111-1111-4111-8111-111111111111';
+export const SYNTHETIC_ORG_ID = '11111111-1111-4111-8111-111111111111';
 
 export async function createBackendReceipt(input: ReceiptInput): Promise<WriteResult<Receipt>> {
   const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
