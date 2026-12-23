@@ -71,3 +71,10 @@ class OperationOutput(BaseModel):
     operation_id: UUID
     deduplicated: bool
     plan: PlanOutput
+
+
+class LookupOutput(BaseModel):
+    intent_id: UUID
+    operation_id: UUID
+    business_operation_ref: str
+    plan: PlanOutput

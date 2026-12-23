@@ -177,6 +177,19 @@ def _plan_write(request, response, operation, *args):
     return result
 
 
+@router.get("/menus", response_model=list[schemas.MenuOutput])
+def read_menus(site_id: UUID, request: Request):
+    return invoke(request, service_plans.read_menus, site_id)
+
+
+@router.get("/service-plans/lookup", response_model=plans.LookupOutput)
+def lookup_service_plan(site_id: UUID, operation_date: date, service_ref: plans.Reference,
+                        menu_id: UUID, business_operation_ref: plans.Reference,
+                        intent_id: UUID, request: Request):
+    return invoke(request, service_plans.lookup_create, site_id, operation_date,
+                  service_ref, menu_id, business_operation_ref, intent_id)
+
+
 @router.post("/service-plans", response_model=plans.OperationOutput, status_code=201)
 def create_service_plan(body: plans.PlanInput, request: Request, response: Response):
     return _plan_write(request, response, service_plans.create_plan, body.model_dump())

@@ -459,8 +459,9 @@ def test_current_membership_is_checked_before_replay(stock_database, change, wri
         assert get_plan(client, pid).status_code == read_status
 
 
+@pytest.mark.parametrize("lookup_reader", [False, True])
 @pytest.mark.parametrize("finalize_writer", [False, True])
-def test_read_snapshot_is_consistent_during_concurrent_writes(stock_database, finalize_writer):
+def test_read_snapshot_is_consistent_during_concurrent_writes(stock_database, finalize_writer, lookup_reader):
     """Pause the reader after its parent SQL executes, commit writes on another connection."""
     import threading
     from concurrent.futures import ThreadPoolExecutor
@@ -502,7 +503,7 @@ def test_read_snapshot_is_consistent_during_concurrent_writes(stock_database, fi
         event.listen(Engine, "after_cursor_execute", pause_after_parent_sql)
         try:
             with ThreadPoolExecutor(max_workers=1) as pool:
-                pending = pool.submit(get_plan, reader, pid)
+                pending = pool.submit(lookup_plan, reader, menu.json()["menu_id"], created.json()) if lookup_reader else pool.submit(get_plan, reader, pid)
                 try:
                     barrier.wait(timeout=5)
                     total = p1_post(writer, BASE + "/" + pid + "/total",
@@ -524,7 +525,7 @@ def test_read_snapshot_is_consistent_during_concurrent_writes(stock_database, fi
             event.remove(Engine, "after_cursor_execute", pause_after_parent_sql)
         assert reader_pid and writer_pids and all(p != reader_pid[0] for p in writer_pids)
         assert reply.status_code == 200
-        observed = reply.json()
+        observed = reply.json()["plan"] if lookup_reader else reply.json()
         print("SERVICE_PLAN_READ_SNAPSHOT", {"finalize_writer": finalize_writer,
               "reader_pid": reader_pid[0], "writer_pids": sorted(writer_pids),
               "revision": observed["revision"], "total": observed["total_portions"],
@@ -532,3 +533,99 @@ def test_read_snapshot_is_consistent_during_concurrent_writes(stock_database, fi
         # Compare the whole response, including allocation metadata/provenance and status.
         assert observed in (old, new), "GET combined fields from different committed snapshots"
         assert get_plan(reader, pid).json() == new
+
+
+def lookup_plan(client, menu, operation, **overrides):
+    intents = client.get("/auth/intents").json()
+    matching = next(i for i in intents if i["result_id"] == operation["operation_id"])
+    params = dict(site_id=SITE_A, operation_date=DAY, service_ref="lunch", menu_id=menu,
+                  business_operation_ref="plan-create", intent_id=matching["intent_id"])
+    return client.get(BASE + "/lookup", params={**params, **overrides})
+
+
+def test_lookup_exact_create_identity_reads_current_snapshot_without_domain_writes(stock_database):
+    from fwi.infrastructure.database.models_service_plans import ServicePlanOperation
+    with plan_client(stock_database) as (client, menu):
+        created = new_plan(client, menu).json()
+        plan_id = created["plan"]["plan_id"]
+        allocate_to(client, plan_id, "alloc", 0)
+        with stock_database() as session:
+            before = session.scalar(select(func.count()).select_from(ServicePlanOperation))
+        response = lookup_plan(client, menu, created)
+        assert response.status_code == 200, response.text
+        value = response.json()
+        assert value["operation_id"] == created["operation_id"]
+        assert value["business_operation_ref"] == "plan-create"
+        assert value["plan"] == get_plan(client, plan_id).json()
+        assert value["plan"]["allocated_portions"] == 0
+        assert value["plan"]["total_portions"] == 10
+        assert response.headers["cache-control"] == "no-store"
+        with stock_database() as session:
+            assert session.scalar(select(func.count()).select_from(ServicePlanOperation)) == before
+
+
+@pytest.mark.parametrize("override", [
+    {"operation_date": "2026-12-04"}, {"service_ref": "another"},
+    {"business_operation_ref": "another"}, {"menu_id": "99999999-9999-4999-8999-999999999999"},
+    {"intent_id": "99999999-9999-4999-8999-999999999999"}, {"site_id": str(SITE_B_ID)},
+])
+def test_lookup_identity_mismatch_does_not_confirm_or_leak(stock_database, override):
+    with plan_client(stock_database) as (client, menu):
+        created = new_plan(client, menu).json()
+        result = lookup_plan(client, menu, created, **override)
+        assert result.status_code == 404, result.text
+        assert result.json() == {"detail": "not found"}
+
+
+def test_menu_catalogue_is_authorized_scoped_and_matches_persisted_source(stock_database):
+    with plan_client(stock_database) as (client, menu):
+        response = client.get("/p1/v0.1/menus", params={"site_id": SITE_A})
+        assert response.status_code == 200, response.text
+        values = response.json()
+        assert any(m["menu_id"] == menu and m["menu_code"] == "SYN-PLAN-MENU" for m in values)
+        assert all(m["site_id"] == SITE_A and m["organization_id"] == ORG for m in values)
+        assert response.headers["cache-control"] == "no-store"
+        foreign = client.get("/p1/v0.1/menus", params={"site_id": str(SITE_B_ID)})
+        assert foreign.status_code == 404
+
+
+def test_lookup_private_intent_and_menu_reader_permission_are_separate(stock_database):
+    from p1_support import register_p1_intent
+    with plan_client(stock_database) as (client, menu):
+        created = new_plan(client, menu).json()
+        intent = client.get("/auth/intents").json()[-1]["intent_id"]
+        uncommitted = register_p1_intent(client, SITE_A)
+        assert lookup_plan(client, menu, created, intent_id=uncommitted).status_code == 404
+        query = dict(site_id=SITE_A, operation_date=DAY, service_ref="lunch", menu_id=menu,
+                     business_operation_ref="plan-create", intent_id=intent)
+        login_client(client, "site_a_reader")
+        # Site readers can read menus/plans, never another principal's private receipt.
+        assert client.get("/p1/v0.1/menus", params={"site_id": SITE_A}).status_code == 200
+        assert get_plan(client, created["plan"]["plan_id"]).status_code == 200
+        assert client.get(BASE + "/lookup", params=query).status_code == 404
+        login_client(client, "site_b_writer")
+        assert client.get(BASE + "/lookup", params=query).status_code == 404
+        assert client.get("/p1/v0.1/menus", params={"site_id": SITE_A}).status_code == 404
+        client.cookies.clear()
+        assert client.get(BASE + "/lookup", params=query).status_code == 401
+        assert client.get("/p1/v0.1/menus", params={"site_id": SITE_A}).status_code == 401
+
+
+def test_lookup_and_menu_catalogue_recheck_revoked_membership(stock_database):
+    from fwi.infrastructure.database.models import Principal, Membership
+    with plan_client(stock_database) as (client, menu):
+        created = new_plan(client, menu).json()
+        assert lookup_plan(client, menu, created).status_code == 200
+        with stock_database() as session, session.begin():
+            principal = session.scalar(select(Principal).where(Principal.username == "site_a_writer"))
+            member = session.scalar(select(Membership).where(
+                Membership.principal_id == principal.principal_id, Membership.site_id == UUID(SITE_A)))
+            member.active = False
+        # GET /auth/intents also hides revoked-site receipts; query the known immutable intent directly.
+        from fwi.infrastructure.database.models import WriteIntent
+        with stock_database() as session:
+            intent = session.scalar(select(WriteIntent.intent_id).where(WriteIntent.result_id == UUID(created["operation_id"])))
+        params = dict(site_id=SITE_A, operation_date=DAY, service_ref="lunch", menu_id=menu,
+                      business_operation_ref="plan-create", intent_id=str(intent))
+        assert client.get(BASE + "/lookup", params=params).status_code == 404
+        assert client.get("/p1/v0.1/menus", params={"site_id": SITE_A}).status_code == 404

@@ -185,6 +185,22 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   assert.equal(probe('/p2/v0.1/recommendations/rules?unexpected=1'), 404);
   assert.equal(probe('/p1/v0.1/receipts', 'DELETE'), 405);
   // T3 Copilot POST: exact UUID path, no query; reads and other paths stay closed.
+  // Service plans: exact UUID/date/site reads and action-only POSTs, no generic wildcard.
+  const lookup = '/p1/v0.1/service-plans/lookup?site_id=' + site + '&operation_date=2026-12-03&service_ref=lunch&menu_id=' + site + '&business_operation_ref=SYN%2F1&intent_id=' + site;
+  assert.equal(probe('/p1/v0.1/menus?site_id=' + site), 503);
+  assert.equal(probe(lookup), 503);
+  assert.equal(probe(lookup.replace('service_ref=lunch', 'service_ref=' + encodeURIComponent('é'.repeat(120)))), 503);
+  assert.equal(probe(lookup.replace('business_operation_ref=SYN%2F1', 'business_operation_ref=' + encodeURIComponent('🍚'.repeat(120)))), 503);
+  for (const path of [lookup + '&extra=1', lookup.replace('&intent_id=' + site, ''), '/p1/v0.1/menus', '/p1/v0.1/menus?site_id=' + site + '&extra=1']) assert.equal(probe(path), 404);
+  assert.equal(probe(lookup, 'POST'), 404);
+  const plan = '/p1/v0.1/service-plans/' + site;
+  assert.equal(probe(plan + '?site_id=' + site + '&operation_date=2026-12-03'), 503);
+  assert.equal(probe('/p1/v0.1/service-plans', 'POST'), 503);
+  for (const action of ['total', 'allocations', 'finalize']) assert.equal(probe(plan + '/' + action, 'POST'), 503);
+  for (const path of [plan, plan + '?site_id=' + site, plan + '?site_id=' + site + '&operation_date=2026-12-03&extra=1',
+      plan + '?site_id=foreign&operation_date=2026-12-03', plan + '/operations', plan + '/finalize?retry=1']) {
+    assert.equal(probe(path), 404); assert.equal(probe(path, 'POST'), 404);
+  }
   const copilot = `/p2/v0.1/recommendations/${site}/copilot`;
   assert.equal(probe(copilot, 'POST'), 503);
   assert.equal(probe(copilot), 404);

@@ -200,3 +200,45 @@ def read_plan(factory, plan_id, site_id, operation_date, access=None, intent=Non
             raise p1.NotFound("service plan not found in context")
         return _view(session, records[0][0],
                      rows=[allocation for _, allocation in records if allocation is not None])
+
+
+def lookup_create(factory, site_id, operation_date, service_ref, menu_id,
+                  business_operation_ref, intent_id, access=None, intent=None):
+    """Confirm only the exact committed private intent and stable business identity."""
+    from fwi.infrastructure.database.models import WriteIntent
+    if access is None:
+        raise security.Denied(401)
+    with p1.unit(factory, access) as session:
+        security.permit(access, site_id, "service.read", conceal=True)
+        # Receipt identity and current plan/allocation data share one statement snapshot.
+        records = session.execute(select(ServicePlan, ServiceAllocation, ServicePlanOperation.operation_id)
+            .join(ServicePlanOperation, ServicePlanOperation.plan_id == ServicePlan.plan_id)
+            .join(WriteIntent, WriteIntent.result_id == ServicePlanOperation.operation_id)
+            .outerjoin(ServiceAllocation, ServiceAllocation.plan_id == ServicePlan.plan_id)
+            .where(ServicePlan.site_id == site_id, ServicePlan.operation_date == operation_date,
+                   ServicePlan.service_ref == service_ref, ServicePlan.menu_id == menu_id,
+                   ServicePlanOperation.action == "create", ServicePlanOperation.subject_ref == "",
+                   ServicePlanOperation.business_operation_ref == business_operation_ref,
+                   WriteIntent.intent_id == intent_id, WriteIntent.site_id == site_id,
+                   WriteIntent.principal_id == access.principal.principal_id,
+                   WriteIntent.kind == "p1", WriteIntent.state == "committed")
+            .order_by(ServiceAllocation.recipient_ref)).all()
+        if not records:
+            raise p1.NotFound("service plan not found in context")
+        return dict(intent_id=str(intent_id), operation_id=str(records[0][2]),
+                    business_operation_ref=business_operation_ref,
+                    plan=_view(session, records[0][0],
+                               rows=[row[1] for row in records if row[1] is not None]))
+
+
+def read_menus(factory, site_id, access=None, intent=None):
+    """Persisted operational menus only; no public-reference or fixture fallback."""
+    if access is None:
+        raise security.Denied(401)
+    with p1.unit(factory, access) as session:
+        security.permit(access, site_id, "menu.read", conceal=True)
+        rows = session.scalars(select(P1Menu).where(P1Menu.site_id == site_id)
+                               .order_by(P1Menu.menu_code, P1Menu.menu_id)).all()
+        return [dict(menu_id=str(m.menu_id), organization_id=str(m.organization_id),
+                     site_id=str(m.site_id), menu_code=m.menu_code, name=m.name,
+                     recorded_at=m.recorded_at) for m in rows]

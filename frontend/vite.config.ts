@@ -59,7 +59,10 @@ const P1_GET = new RegExp(`^/p1/v0\\.1/(?:receipts/${UUID}|receipts/${UUID}/lots
   `|recipes/${UUID}|batches/${UUID}|deliveries/${UUID}|services/${UUID}` +
   `|lineage/${LINEAGE_TYPE}/${UUID}|events/${UUID}/dispositions)$`);
 const P1_GET_QUERY = new RegExp(`^/p1/v0\\.1/receipts\\?site_id=${UUID}$` +
-  `|^/p1/v0\\.1/trends\\?site_id=${UUID}&date_from=${DATE}&date_to=${DATE}$`);
+  `|^/p1/v0\\.1/trends\\?site_id=${UUID}&date_from=${DATE}&date_to=${DATE}$` +
+  `|^/p1/v0\\.1/menus\\?site_id=${UUID}$` +
+  `|^/p1/v0\\.1/service-plans/lookup\\?site_id=${UUID}&operation_date=${DATE}&service_ref=[A-Za-z0-9_.%*+~-]{1,1440}&menu_id=${UUID}&business_operation_ref=[A-Za-z0-9_.%*+~-]{1,1440}&intent_id=${UUID}$` +
+  `|^/p1/v0\\.1/service-plans/${UUID}\\?site_id=${UUID}&operation_date=${DATE}$`);
 const P2_GET = new RegExp(`^/p2/v0\\.1/kpi$|^/p2/v0\\.1/kpi/${KPI_CODE}/preview` +
   `(?:\\?(?:numerator_basis=[a-z_]+&denominator_basis=[a-z_]+|numerator_basis=[a-z_]+|denominator_basis=[a-z_]+))?$` +
   `|^/p2/v0\\.1/cost-references/${UUID}(?:/valuation)?$` +
@@ -69,7 +72,7 @@ const P2_GET = new RegExp(`^/p2/v0\\.1/kpi$|^/p2/v0\\.1/kpi/${KPI_CODE}/preview`
   `|^/p2/v0\\.1/recommendations/${UUID}/grounded-context\\?site_id=${UUID}$`);
 const P1_POST = new RegExp(`^/p1/v0\\.1/(?:receipts|receipts/${UUID}/lots|lots/${UUID}/movements` +
   `|menus|recipes|batches|batches/${UUID}/io|runs|deliveries|deliveries/${UUID}/receiving` +
-  `|services|links|dispositions)$`);
+  `|services|links|dispositions|service-plans|service-plans/${UUID}/(?:total|allocations|finalize))$`);
 const P2_POST = new RegExp(`^/p2/v0\\.1/(?:cost-references` +
   `|recommendations/evaluate\\?site_id=${UUID}` +
   `|recommendations/${UUID}/acknowledge` +
