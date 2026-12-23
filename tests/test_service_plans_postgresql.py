@@ -322,7 +322,8 @@ def test_two_principals_serialize_business_operations(stock_database, monkeypatc
         print("SERVICE_PLAN_CONCURRENCY", scenario, [r.status_code for r in responses], "blocking_edge=True")
 
 
-def test_additive_upgrade_preserves_legacy_rows_and_rolls_back_partial_ddl(monkeypatch):
+@pytest.mark.parametrize("failed_table", ["p1_service_allocations", "p1_procurement_receipt_lines"])
+def test_additive_upgrade_preserves_legacy_rows_and_rolls_back_partial_ddl(monkeypatch, failed_table):
     import ast
     import os
     from pathlib import Path
@@ -378,7 +379,7 @@ def test_additive_upgrade_preserves_legacy_rows_and_rolls_back_partial_ddl(monke
 
         def fail_mid_upgrade(name, *args, **kwargs):
             result = original(name, *args, **kwargs)
-            if name == "p1_service_allocations":
+            if name == failed_table:
                 raise RuntimeError("Synthetic controlled DDL failure")
             return result
 
@@ -398,8 +399,10 @@ def test_additive_upgrade_preserves_legacy_rows_and_rolls_back_partial_ddl(monke
             for name, rows in before.items():
                 if name != "alembic_version":
                     assert after[name] == rows
-            assert after["alembic_version"][0]["version_num"] == "plan_0009"
-            for name in ("p1_service_plans", "p1_service_allocations", "p1_service_plan_operations"):
+            assert after["alembic_version"][0]["version_num"] == "proc_0010"
+            for name in ("p1_service_plans", "p1_service_allocations", "p1_service_plan_operations",
+                         "p1_procurement_orders", "p1_procurement_lines", "p1_procurement_allocations",
+                         "p1_procurement_receipt_lines", "p1_procurement_receipt_lots", "p1_procurement_operations"):
                 assert after[name] == [], "No invented historical data or backfill"
             assert compare_metadata(MigrationContext.configure(connection), Base.metadata) == []
         # Static guard verification only: no downgrade is executed.
