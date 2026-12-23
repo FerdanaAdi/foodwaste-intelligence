@@ -13,7 +13,7 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from fwi import __version__
-from fwi.api.routes import auth, demo, health, p1, p2, completion, ready, procurement
+from fwi.api.routes import auth, demo, health, p1, p2, completion, ready, procurement, execution
 from fwi.application import security
 from fwi.application.copilot_baseline import DeterministicBaselineProvider
 from fwi.application.copilot_contract import DEFAULT_TIMEOUT_SECONDS
@@ -50,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(p1.router)
     app.include_router(p2.router)
     app.include_router(procurement.router)
+    app.include_router(execution.router)
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, error):
         # Pydantic's default input echo can include credentials. Never return it.

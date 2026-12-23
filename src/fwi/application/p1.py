@@ -187,6 +187,48 @@ def read_lot(factory, lot_id, access=None, intent=None):
         return result
 
 
+def _batch_reference(value):
+    """Recognize UUID spelling aliases without reinterpreting opaque legacy labels."""
+    try:
+        return UUID(str(value).strip())
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _legacy_batch_issue_exists(session, batch):
+    """Caller holds this batch's lock; subsequent query sees preceding committed issues."""
+    references = session.scalars(select(P1InventoryMovement.target_ref).where(
+        P1InventoryMovement.site_id == batch.site_id,
+        P1InventoryMovement.organization_id == batch.organization_id,
+        P1InventoryMovement.movement_type == 'issue_to_batch',
+        P1InventoryMovement.direction == 'out',
+        P1InventoryMovement.target_ref.is_not(None))).all()
+    return any(_batch_reference(reference) == batch.batch_id for reference in references)
+
+
+def _lock_legacy_issue_batch(session, lot, values):
+    """Both boundaries acquire known batch -> lot, then check compatibility under lock."""
+    if values['movement_type'] != 'issue_to_batch' or values['direction'] != 'out':
+        return
+    identifier = _batch_reference(values.get('target_ref'))
+    if identifier is None:
+        return  # Historical opaque labels retain their original, unbound meaning.
+    batch = session.get(P1ProductionBatch, identifier)
+    if batch is None:
+        return  # An unresolved UUID remains an opaque reference, never an invented batch.
+    if batch.site_id != lot.site_id or batch.organization_id != lot.organization_id:
+        raise security.Denied(404)
+    batch = session.scalar(select(P1ProductionBatch).where(P1ProductionBatch.batch_id == identifier,
+        P1ProductionBatch.site_id == lot.site_id,
+        P1ProductionBatch.organization_id == lot.organization_id)
+        .with_for_update().execution_options(populate_existing=True))
+    if batch is None:
+        raise NotFound('batch not found in context')
+    from fwi.infrastructure.database.models_execution import Execution
+    if session.scalar(select(Execution.execution_id).where(Execution.batch_id == identifier)):
+        raise security.Denied(409)  # Use the atomic execution boundary, never a second legacy deduction.
+
+
 def add_movement(factory, lot_id, values, access=None, intent=None):
     operations_domain.validate_movement(values['movement_type'], values['direction'])
     with unit(factory, access) as session:
@@ -196,6 +238,7 @@ def add_movement(factory, lot_id, values, access=None, intent=None):
         if access:
             security.permit(access, lot.site_id, 'movement.create', conceal=True)
             security.consume_intent(access, intent, 'p1', lot.site_id)
+        _lock_legacy_issue_batch(session, lot, values)
         # Serialize read-check-insert per lot, including distinct principals.
         # Refresh before reading movements under READ COMMITTED.
         session.refresh(lot, with_for_update=True)
@@ -310,7 +353,8 @@ def add_batch_io(factory, batch_id, values, access=None, intent=None):
     if values['io_kind'] not in production_domain.PROVISIONAL_IO_KINDS:
         raise ValueError('unsupported provisional batch io kind')
     with unit(factory, access) as session:
-        batch = session.get(P1ProductionBatch, batch_id)
+        batch = session.scalar(select(P1ProductionBatch).where(P1ProductionBatch.batch_id == batch_id)
+                               .with_for_update().execution_options(populate_existing=True))
         if batch is None:
             raise NotFound('batch not found')
         if access:
@@ -321,6 +365,9 @@ def add_batch_io(factory, batch_id, values, access=None, intent=None):
             if lot is None or lot.organization_id != batch.organization_id \
                     or lot.site_id != batch.site_id:
                 raise security.Denied(403) if access else NotFound('source lot does not belong to site')
+        from fwi.infrastructure.database.models_execution import Execution
+        if values['io_kind'] == 'input' and session.scalar(select(Execution.execution_id).where(Execution.batch_id == batch_id)):
+            raise security.Denied(409)  # Managed batch inputs require atomic stock/input binding.
         record = P1BatchIO(batch_id=batch_id, recorded_at=datetime.now(timezone.utc), **values)
         session.add(record)
         audit(session, record, access.principal.principal_id if access else None)

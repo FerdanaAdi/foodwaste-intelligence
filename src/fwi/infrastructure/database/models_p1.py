@@ -364,3 +364,5 @@ class P2AlertSetting(Base):
 import fwi.infrastructure.database.models_service_plans  # noqa: E402,F401; additive metadata registration
 
 import fwi.infrastructure.database.models_procurement  # noqa: E402,F401; additive registration
+
+import fwi.infrastructure.database.models_execution  # noqa: E402,F401; additive registration
