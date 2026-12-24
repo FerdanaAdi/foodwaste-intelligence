@@ -63,6 +63,13 @@ const P1_GET_QUERY = new RegExp(`^/p1/v0\\.1/receipts\\?site_id=${UUID}$` +
   `|^/p1/v0\\.1/menus\\?site_id=${UUID}$` +
   `|^/p1/v0\\.1/service-plans/lookup\\?site_id=${UUID}&operation_date=${DATE}&service_ref=[A-Za-z0-9_.%*+~-]{1,1440}&menu_id=${UUID}&business_operation_ref=[A-Za-z0-9_.%*+~-]{1,1440}&intent_id=${UUID}$` +
   `|^/p1/v0\\.1/service-plans/${UUID}\\?site_id=${UUID}&operation_date=${DATE}$`);
+// Exact existing procurement/execution routes. No arbitrary path/query forwarding.
+const REF = '[A-Za-z0-9_.%*+~-]{1,1440}';
+const OPS_GET = new RegExp(`^/p1/v0\\.1/(?:procurement/orders|executions)/${UUID}\\?site_id=${UUID}&operation_date=${DATE}$` +
+  `|^/p1/v0\\.1/procurement/orders/lookup\\?site_id=${UUID}&order_ref=${REF}&business_operation_ref=${REF}&intent_id=${UUID}&action=(?:create|add_line|line|finalize|cancel|receive)&subject_ref=(?:${REF})?$` +
+  `|^/p1/v0\\.1/executions/lookup\\?site_id=${UUID}&batch_id=${UUID}&business_operation_ref=${REF}&intent_id=${UUID}$`);
+const OPS_POST = new RegExp(`^/p1/v0\\.1/(?:procurement/orders(?:/${UUID}/(?:lines(?:/${UUID})?|finalize|cancel|receipts))?` +
+  `|executions(?:/${UUID}/(?:inputs|portions|dispatches(?:/${UUID}/(?:observations|finalize))?))?)$`);
 const P2_GET = new RegExp(`^/p2/v0\\.1/kpi$|^/p2/v0\\.1/kpi/${KPI_CODE}/preview` +
   `(?:\\?(?:numerator_basis=[a-z_]+&denominator_basis=[a-z_]+|numerator_basis=[a-z_]+|denominator_basis=[a-z_]+))?$` +
   `|^/p2/v0\\.1/cost-references/${UUID}(?:/valuation)?$` +
@@ -99,8 +106,8 @@ export default defineConfig({
       server.middlewares.use((request, response, next) => {
         if (!request.url?.startsWith('/auth/') && !request.url?.startsWith("/demo/v0.1/") && !request.url?.startsWith("/p1/v0.1/") && !request.url?.startsWith("/p2/v0.1/")) { next(); return; }
         const [route, query = ""] = request.url.split("?");
-        const isP1Get = P1_GET.test(request.url) || P1_GET_QUERY.test(request.url) || P2_GET.test(request.url);
-        const isP1Post = P1_POST.test(request.url) || P2_POST.test(request.url);
+        const isP1Get = OPS_GET.test(request.url) || P1_GET.test(request.url) || P1_GET_QUERY.test(request.url) || P2_GET.test(request.url);
+        const isP1Post = OPS_POST.test(request.url) || P1_POST.test(request.url) || P2_POST.test(request.url);
         const isEvent = EVENT.test(route);
         const isHistory = MEASUREMENTS.test(route);
         const scopedGet = ["/p2/v0.1/recommendations", LEDGER_LIST, DATA_QUALITY, MASTER_NAMESPACES, MASTER_REFERENCES, MASTER_HISTORY, EVIDENCE, REVIEWS, EXPORT];

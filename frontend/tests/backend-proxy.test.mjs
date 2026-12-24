@@ -201,6 +201,21 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
       plan + '?site_id=foreign&operation_date=2026-12-03', plan + '/operations', plan + '/finalize?retry=1']) {
     assert.equal(probe(path), 404); assert.equal(probe(path, 'POST'), 404);
   }
+  // Stage3C: existing routes only; unknown actions, invalid identifiers and queries fail closed.
+  const procurement = '/p1/v0.1/procurement/orders', execution = '/p1/v0.1/executions';
+  for (const root of [procurement, execution]) {
+    assert.equal(probe(root, 'POST'), 503);
+    assert.equal(probe(root + '/' + site + '?site_id=' + site + '&operation_date=2026-12-03'), 503);
+    for (const path of [root, root + '/invalid?site_id=' + site + '&operation_date=2026-12-03', root + '/' + site + '?site_id=' + site + '&operation_date=2026-12-03&extra=1']) assert.equal(probe(path), 404);
+  }
+  for (const suffix of ['/lines', '/lines/' + site, '/finalize', '/cancel', '/receipts']) assert.equal(probe(procurement + '/' + site + suffix, 'POST'), 503);
+  for (const suffix of ['/inputs', '/portions', '/dispatches', '/dispatches/' + site + '/observations', '/dispatches/' + site + '/finalize']) {
+    assert.equal(probe(execution + '/' + site + suffix, 'POST'), 503);
+    assert.equal(probe(execution + '/' + site + suffix + '?retry=1', 'POST'), 404);
+  }
+  const procurementLookup = procurement + '/lookup?site_id=' + site + '&order_ref=SYN&business_operation_ref=SYN&intent_id=' + site + '&action=create&subject_ref=';
+  const executionLookup = execution + '/lookup?site_id=' + site + '&batch_id=' + site + '&business_operation_ref=SYN&intent_id=' + site;
+  for (const path of [procurementLookup, executionLookup]) {assert.equal(probe(path), 503);assert.equal(probe(path + '&extra=1'), 404);assert.equal(probe(path, 'POST'), 404);}
   const copilot = `/p2/v0.1/recommendations/${site}/copilot`;
   assert.equal(probe(copilot, 'POST'), 503);
   assert.equal(probe(copilot), 404);

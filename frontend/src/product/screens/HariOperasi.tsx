@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { authSnapshot } from '@/backend/auth';
 import { isUUID } from '@/backend/contract';
@@ -8,13 +8,17 @@ import BackendDistributionPage from '@/pages/BackendDistributionPage';
 import Catat from './Catat';
 import EventDetail from './EventDetail';
 import ServicePlanPanel from './ServicePlanPanel';
+const ProcurementPanel=lazy(()=>import('./ProcurementPanel'));
+const ExecutionPanel=lazy(()=>import('./ExecutionPanel'));
 import { Badge, Notice, PageHeader, Section } from '../ui/primitives';
 import { dayFacts, externalFacts, factText, publicOperationDay as day, type PublicFact } from '../adapters/publicOperationDay';
 const units: Record<string,string> = {ISO_date:'tanggal',site_name:'lokasi',dish_name:'menu',local_time:'jadwal',institution_name:'penerima',percent:'%'};
 const labels: Record<string,string> = {GK_DATE:'Tanggal kegiatan',GK_LOCATION:'Lokasi yang dilaporkan',GK_PORTIONS:'Porsi yang dilaporkan',GK_PRODUCTION_END:'Produksi selesai',GK_DISTRIBUTION:'Distribusi',GK_CONSUMPTION_LIMIT:'Batas konsumsi yang dilaporkan'};
 const tasks = [
   {id:'hari',title:'Hari operasi',description:'Menu, jadwal & sumber'},
+  {id:'pengadaan',title:'Pengadaan',description:'Pesanan, penerimaan & lot'},
   {id:'distribusi',title:'Distribusi penerima',description:'Rencana terpisah dari transaksi'},
+  {id:'pelaksanaan',title:'Pelaksanaan',description:'Produksi, porsi & distribusi'},
   {id:'sisa',title:'Pencatatan sisa',description:'Kejadian & pengukuran terpisah'},
   {id:'audit',title:'Audit',description:'Periksa catatan sumber'},
 ];
@@ -51,12 +55,14 @@ export default function HariOperasi() {
     <Notice tone="warn" className="my-3">Metadata artikel Kolaka: 2027. Ketersediaannya pada 3 Desember 2026 belum diketahui. Persentase Tasikmalaya tidak dikonversi menjadi kg.</Notice>
     {externalFacts.map(f=><Fact key={f.id} fact={f}/>)}</details>
   </div>
+  <div hidden={step!=='pengadaan'} className="mt-5">{(visited.has('pengadaan')||step==='pengadaan')&&<Suspense fallback={<p role="status">Memuat pengadaan…</p>}><ProcurementPanel/></Suspense>}</div>
   <div hidden={step!=='distribusi'} className="mt-5">
    {(visited.has('distribusi')||step==='distribusi')&&<ServicePlanPanel/>}
    <Section id="penerima-publik" title="Penerima yang dilaporkan" description="Nama publik belum dipetakan ke site berizin. Tidak ada pembagian otomatis dari 1.321 porsi."><ul>{recipients.map(f=><li key={f.id}><Fact fact={f}/><p className="py-1 text-[13px] text-fx-ink3">Alokasi porsi: belum tersedia (missing), bukan 0.</p></li>)}</ul></Section>
    <Notice className="mb-4">Formulir memakai site sesi, bukan identitas Gunung Kelua. Kuantitas distribusi adalah kg sesuai kontrak existing, bukan porsi. Isi hanya catatan terukur yang sah; tidak ada transaksi dari fixture.</Notice>
    {(visited.has('distribusi')||step==='distribusi')&&<div className="fx-legacy"><BackendDistributionPage/></div>}
   </div>
+  <div hidden={step!=='pelaksanaan'} className="mt-5">{(visited.has('pelaksanaan')||step==='pelaksanaan')&&<Suspense fallback={<p role="status">Memuat pelaksanaan…</p>}><ExecutionPanel/></Suspense>}</div>
   <div hidden={step!=='sisa'} className="mt-5">
    <Notice className="mb-4">Berat, stok, harga dan sisa pada sumber publik belum tersedia, bukan nol. Formulir memakai site berizin aktif. Isi waktu aktual, kategori, kondisi massa dan provenance pengukuran sendiri. Tidak ada angka publik yang disalin sebagai pengukuran.</Notice>
    {(visited.has('sisa')||step==='sisa')&&<Catat workflow={{path:'/operasional/hari?langkah=sisa',operationDate:day.requested_operation_date}}/>}
