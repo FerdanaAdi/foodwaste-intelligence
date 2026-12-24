@@ -1,22 +1,28 @@
 """One stock ledger, exact observations and registered-intent business recovery."""
 from uuid import uuid4
+from datetime import timezone
 from sqlalchemy import select
 from fwi.application import p1, security, service_plans
 from fwi.domain import operations
 from fwi.infrastructure.database.models import WriteIntent, WasteEvent
 from fwi.infrastructure.database.models_p1 import P1ProductionBatch as Batch, P1Recipe, P1Lot, P1BatchIO as IO, P1InventoryMovement as Movement
 from fwi.infrastructure.database.models_service_plans import ServicePlan as Plan, ServiceAllocation
-from fwi.infrastructure.database.models_execution import Execution as Run, ExecutionInput as Input, ExecutionDispatch as Dispatch, ExecutionOperation as Operation
+from fwi.infrastructure.database.models_execution import Execution as Run, ExecutionInput as Input, ExecutionDispatch as Dispatch, ExecutionOperation as Operation, DispatchObservation as Observation
 
 
 def _query():
-    return (select(Run,Batch,Plan,Input,IO,Movement,Dispatch,ServiceAllocation)
+    return (select(Run,Batch,Plan,Input,IO,Movement,Dispatch,ServiceAllocation,Observation)
         .select_from(Run).join(Batch,Batch.batch_id==Run.batch_id)
         .join(Plan,Plan.plan_id==Run.plan_id)
         .outerjoin(Input,Input.execution_id==Run.execution_id)
         .outerjoin(IO,IO.io_id==Input.io_id).outerjoin(Movement,Movement.movement_id==Input.movement_id)
         .outerjoin(Dispatch,Dispatch.execution_id==Run.execution_id)
-        .outerjoin(ServiceAllocation,ServiceAllocation.plan_id==Plan.plan_id))
+        .outerjoin(ServiceAllocation,ServiceAllocation.plan_id==Plan.plan_id)
+        .outerjoin(Observation,Observation.dispatch_id==Dispatch.dispatch_id))
+
+
+def _stamp(value):
+    return value.astimezone(timezone.utc).isoformat() if value is not None else None
 
 
 def _view(rows):
@@ -31,18 +37,45 @@ def _view(rows):
         if link is not None:
             inputs[str(io.io_id)]=dict(io_id=str(io.io_id),movement_id=str(movement.movement_id),
                 lot_id=str(io.source_lot_id),quantity=str(io.quantity),original_unit=io.original_unit,
-                mass_basis=io.mass_basis,occurred_at=io.occurred_at.isoformat(),provenance=link.provenance)
+                mass_basis=io.mass_basis,occurred_at=_stamp(io.occurred_at),provenance=link.provenance)
         if dispatch is not None:
-            serving_difference=(dispatch.served_portions-dispatch.dispatched_portions
-                if dispatch.served_portions is not None and dispatch.dispatched_portions is not None else None)
-            dispatches[str(dispatch.dispatch_id)]=dict(dispatch_id=str(dispatch.dispatch_id),
-                serving_variance_portions=serving_difference,serving_reconciliation_status=reconciliation(serving_difference),
+            item=dispatches.setdefault(str(dispatch.dispatch_id),dict(dispatch_id=str(dispatch.dispatch_id),
                 recipient_ref=dispatch.recipient_ref,dispatched_portions=dispatch.dispatched_portions,
-                served_portions=dispatch.served_portions,leftover_event_id=str(dispatch.leftover_event_id) if dispatch.leftover_event_id else None,
-                provenance=dispatch.provenance,occurred_at=dispatch.occurred_at.isoformat())
+                served_portions=dispatch.served_portions,original_served_portions=dispatch.served_portions,
+                leftover_event_id=str(dispatch.leftover_event_id) if dispatch.leftover_event_id else None,
+                provenance=dispatch.provenance,occurred_at=_stamp(dispatch.occurred_at),
+                dispatch_revision=dispatch.dispatch_revision or 0,
+                finalized_at=_stamp(dispatch.finalized_at),
+                finalized_by=str(dispatch.finalized_by) if dispatch.finalized_by else None,
+                finalization_provenance=dispatch.finalization_provenance,_observations={}))
+            observed=row[8] if len(row)>8 and isinstance(row[8],Observation) else None
+            if observed is not None:
+                item["_observations"][str(observed.observation_id)]=dict(
+                    observation_id=str(observed.observation_id),dispatch_revision=observed.dispatch_revision,
+                    business_operation_ref=observed.business_operation_ref,
+                    served_portions=observed.served_portions,
+                    leftover_event_id=str(observed.leftover_event_id) if observed.leftover_event_id else None,
+                    provenance=observed.provenance,actor_principal_id=str(observed.actor_principal_id),
+                    occurred_at=_stamp(observed.occurred_at),recorded_at=_stamp(observed.recorded_at))
         if recipient is not None:
             recipients[recipient.recipient_ref]=dict(recipient_ref=recipient.recipient_ref,
                 allocated_portions=recipient.allocated_portions,provenance=recipient.provenance)
+    for item in dispatches.values():
+        history=sorted(item.pop("_observations").values(),key=lambda o:o["dispatch_revision"])
+        event_ids={item["leftover_event_id"]} if item["leftover_event_id"] else set()
+        for observed in history:
+            # Cumulative count snapshots are NOT summed; null never erases a known fact.
+            if observed["served_portions"] is not None:
+                item["served_portions"]=observed["served_portions"]
+            if observed["leftover_event_id"]:
+                event_ids.add(observed["leftover_event_id"])
+        difference=(item["served_portions"]-item["dispatched_portions"]
+            if item["served_portions"] is not None and item["dispatched_portions"] is not None else None)
+        item.update(observations=history,leftover_event_ids=sorted(event_ids),
+            serving_variance_portions=difference,serving_reconciliation_status=reconciliation(difference),
+            status="finalized" if item["finalized_at"] is not None else "open",
+            served_recording_status="missing" if item["served_portions"] is None else "observed",
+            leftover_recording_status="referenced" if event_ids else "not_recorded")
     dispatched=[d["dispatched_portions"] for d in dispatches.values()]
     served=[d["served_portions"] for d in dispatches.values()]
     complete=bool(dispatched) and all(v is not None for v in dispatched)
@@ -61,7 +94,7 @@ def _view(rows):
         waste_mass=None,reportable_mass=None,provenance=run.provenance,
         inputs=[inputs[k] for k in sorted(inputs)],dispatches=[dispatches[k] for k in sorted(dispatches)],
         recipients=[recipients[k] for k in sorted(recipients)],
-        distinct_leftover_event_count=len({d["leftover_event_id"] for d in dispatches.values() if d["leftover_event_id"]}),
+        distinct_leftover_event_count=len({identifier for d in dispatches.values() for identifier in d["leftover_event_ids"]}),
         note="Plan total is shared context, not a batch allocation. Portion differences are not confirmed waste; no yield, mass conversion or effective measurement selected")
 
 
@@ -207,7 +240,7 @@ def change(factory,identifier,action,values,access=None,intent=None):
                 if event is None or event.site_id!=run.site_id or event.organization_id!=run.organization_id:
                     raise p1.NotFound("leftover event not found in site")
                 security.permit(access,run.site_id,"event.read",conceal=True)
-            observation=Dispatch(execution_id=identifier,**{k:values[k] for k in (
+            observation=Dispatch(execution_id=identifier,dispatch_revision=0,**{k:values[k] for k in (
                 "recipient_ref","dispatched_portions","served_portions","leftover_event_id","occurred_at","provenance")},
                 recorded_at=service_plans._now())
             session.add(observation);session.flush()
@@ -242,3 +275,64 @@ def lookup(factory,site_id,batch_id,business_operation_ref,intent_id,access=None
         if not rows:
             raise p1.NotFound("execution not found in context")
         return dict(intent_id=str(intent_id),operation_id=str(rows[0][-1]),execution=_view(rows))
+
+
+def observe_dispatch(factory,identifier,dispatch_id,action,values,access=None,intent=None):
+    """Append operational facts / lock one dispatch; never touch stock or original observations."""
+    # Path identity is part of fingerprint, preventing cross-dispatch replay substitution.
+    bound={**values,"dispatch_id":dispatch_id}
+    with p1.unit(factory,access) as session:
+        _context(session,access,bound,intent)
+        batch_id=session.scalar(select(Run.batch_id).where(Run.execution_id==identifier,
+            Run.site_id==bound["site_id"],Run.organization_id==bound["organization_id"]))
+        if batch_id is None:
+            raise p1.NotFound("execution not found in context")
+        _batch(session,batch_id,bound)
+        run=session.scalar(select(Run).where(Run.execution_id==identifier).with_for_update().execution_options(populate_existing=True))
+        security.permit(access,run.site_id,"delivery.create",conceal=True)
+        security.permit(access,run.site_id,"service.create",conceal=True)
+        dispatch=session.scalar(select(Dispatch).where(Dispatch.dispatch_id==dispatch_id,
+            Dispatch.execution_id==identifier).with_for_update().execution_options(populate_existing=True))
+        if dispatch is None or dispatch.recipient_ref!=bound["recipient_ref"]:
+            raise p1.NotFound("dispatch not found in context")
+        replay=_replay(session,access,run,action,bound)
+        if replay:
+            return replay
+        if dispatch.finalized_at is not None:
+            raise security.Denied(409)
+        revision=dispatch.dispatch_revision or 0
+        if bound["expected_dispatch_revision"]!=revision:
+            raise security.Denied(409)
+        _plan(session,run)
+        before=_read(session,identifier)
+        current=next(d for d in before["dispatches"] if d["dispatch_id"]==str(dispatch_id))
+        if action=="observe":
+            served=bound["served_portions"];event_id=bound["leftover_event_id"]
+            if served is None and event_id is None:
+                raise ValueError("Observation requires an explicit served snapshot or existing leftover event")
+            if served is not None and current["served_portions"] is not None and served<current["served_portions"]:
+                raise security.Denied(409)  # Decreasing a known cumulative count requires an approved correction.
+            if event_id is not None:
+                event=session.get(WasteEvent,event_id)
+                if event is None or event.site_id!=run.site_id or event.organization_id!=run.organization_id:
+                    raise p1.NotFound("leftover event not found in site")
+                security.permit(access,run.site_id,"event.read",conceal=True)
+            observed=Observation(dispatch_id=dispatch_id,dispatch_revision=revision+1,
+                business_operation_ref=bound["business_operation_ref"],served_portions=served,
+                leftover_event_id=event_id,provenance=bound["provenance"],
+                actor_principal_id=access.principal.principal_id,occurred_at=bound["occurred_at"],recorded_at=service_plans._now())
+            session.add(observed);session.flush()
+            p1.add_audit(session,entity_type=Observation.__tablename__,entity_id=observed.observation_id,
+                action="observed",actor=access.principal.principal_id)
+        elif action=="finalize":
+            # Final means locked, not a false assertion that missing data are complete or zero.
+            dispatch.finalized_at=service_plans._now()
+            dispatch.finalized_by=access.principal.principal_id
+            dispatch.finalization_provenance=bound["provenance"]
+        else:
+            raise ValueError("Unsupported dispatch action")
+        dispatch.dispatch_revision=revision+1
+        run.revision+=1
+        p1.add_audit(session,entity_type=Dispatch.__tablename__,entity_id=dispatch_id,
+            action="observed" if action=="observe" else "finalized",actor=access.principal.principal_id)
+        return _record(session,access,run,action,bound,before)

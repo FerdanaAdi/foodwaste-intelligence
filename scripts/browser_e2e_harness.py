@@ -158,7 +158,7 @@ def serve():
             config.attributes['connection'] = connection
             command.upgrade(config, 'head')
             revision = connection.scalar(text('SELECT version_num FROM alembic_version'))
-            if revision != 'exec_0011':
+            if revision != 'obs_0012':
                 raise RuntimeError('unexpected migration baseline')
             identity = dict(connection.execute(text('SELECT current_user AS role,current_database() AS database,version() AS version')).mappings().one())
         seed_demo(factory)

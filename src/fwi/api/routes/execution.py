@@ -37,3 +37,12 @@ def portions(execution_id:UUID,body:schemas.ActualPortions,request:Request,respo
 @router.post("/{execution_id}/dispatches")
 def dispatch(execution_id:UUID,body:schemas.Dispatch,request:Request,response:Response):
     return write(request,response,execution.change,execution_id,"dispatch",body.model_dump())
+
+
+@router.post("/{execution_id}/dispatches/{dispatch_id}/observations")
+def observe(execution_id:UUID,dispatch_id:UUID,body:schemas.DispatchObservation,request:Request,response:Response):
+    return write(request,response,execution.observe_dispatch,execution_id,dispatch_id,"observe",body.model_dump())
+
+@router.post("/{execution_id}/dispatches/{dispatch_id}/finalize")
+def finalize_dispatch(execution_id:UUID,dispatch_id:UUID,body:schemas.DispatchCommand,request:Request,response:Response):
+    return write(request,response,execution.observe_dispatch,execution_id,dispatch_id,"finalize",body.model_dump())

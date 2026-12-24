@@ -33,3 +33,13 @@ class Dispatch(RevisionCommand):
     served_portions: Portions | None = None
     leftover_event_id: UUID | None = None
     occurred_at: AwareDatetime
+
+class DispatchCommand(Command):
+    recipient_ref: Reference
+    expected_dispatch_revision: Annotated[int, Field(strict=True,ge=0,le=2147483647)]
+
+class DispatchObservation(DispatchCommand):
+    # Explicit cumulative served snapshot, not a delta or a waste-mass observation.
+    served_portions: Portions | None = None
+    leftover_event_id: UUID | None = None
+    occurred_at: AwareDatetime

@@ -36,12 +36,21 @@ class ExecutionDispatch(Base):
     __tablename__ = "p1_execution_dispatches"
     __table_args__ = (
         CheckConstraint("dispatched_portions IS NULL OR dispatched_portions >= 0",name="execution_dispatch_count"),
-        CheckConstraint("served_portions IS NULL OR served_portions >= 0",name="execution_served_count"))
+        CheckConstraint("served_portions IS NULL OR served_portions >= 0",name="execution_served_count"),
+        CheckConstraint("dispatch_revision IS NULL OR dispatch_revision >= 0",name="dispatch_revision_nonnegative"),
+        CheckConstraint("(finalized_at IS NULL AND finalized_by IS NULL AND finalization_provenance IS NULL) OR "
+                        "(finalized_at IS NOT NULL AND finalized_by IS NOT NULL AND finalization_provenance IS NOT NULL "
+                        "AND length(trim(finalization_provenance)) > 0)",name="dispatch_finalization_consistent"),
+        ForeignKeyConstraint(["finalized_by"],["auth_principals.principal_id"],name="fk_dispatch_finalized_by"))
     dispatch_id: Mapped[UUID] = mapped_column(Uuid,primary_key=True,default=uuid4)
     execution_id: Mapped[UUID] = mapped_column(ForeignKey("p1_executions.execution_id"),index=True)
     recipient_ref: Mapped[str] = mapped_column(String(120))
     dispatched_portions: Mapped[int | None] = mapped_column(Integer)
     served_portions: Mapped[int | None] = mapped_column(Integer)
+    dispatch_revision: Mapped[int | None] = mapped_column(Integer)
+    finalized_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finalized_by: Mapped[UUID | None] = mapped_column(Uuid)
+    finalization_provenance: Mapped[str | None] = mapped_column(String(1000))
     leftover_event_id: Mapped[UUID | None] = mapped_column(ForeignKey("waste_events.event_id"))
     provenance: Mapped[str] = mapped_column(String(1000))
     occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -51,7 +60,7 @@ class ExecutionOperation(Base):
     __tablename__ = "p1_execution_operations"
     __table_args__ = (
         UniqueConstraint("execution_id","business_operation_ref",name="execution_operation_identity"),
-        CheckConstraint("action IN ('create','inputs','portions','dispatch')",name="execution_operation_action"))
+        CheckConstraint("action IN ('create','inputs','portions','dispatch','observe','finalize')",name="execution_operation_action"))
     operation_id: Mapped[UUID] = mapped_column(Uuid,primary_key=True,default=uuid4)
     execution_id: Mapped[UUID] = mapped_column(ForeignKey("p1_executions.execution_id"),index=True)
     action: Mapped[str] = mapped_column(String(16))
@@ -61,4 +70,23 @@ class ExecutionOperation(Base):
     provenance: Mapped[str] = mapped_column(String(1000))
     before: Mapped[dict | None] = mapped_column(JSONB)
     result: Mapped[dict] = mapped_column(JSONB)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+class DispatchObservation(Base):
+    """Immutable cumulative count snapshot / event reference; never an added dispatch."""
+    __tablename__ = "p1_dispatch_observations"
+    __table_args__ = (
+        UniqueConstraint("dispatch_id","dispatch_revision",name="dispatch_observation_revision"),
+        CheckConstraint("dispatch_revision > 0",name="dispatch_observation_positive_revision"),
+        CheckConstraint("served_portions IS NULL OR served_portions >= 0",name="dispatch_observed_served"),
+        CheckConstraint("served_portions IS NOT NULL OR leftover_event_id IS NOT NULL",name="dispatch_observation_has_fact"))
+    observation_id: Mapped[UUID] = mapped_column(Uuid,primary_key=True,default=uuid4)
+    dispatch_id: Mapped[UUID] = mapped_column(ForeignKey("p1_execution_dispatches.dispatch_id"),index=True)
+    dispatch_revision: Mapped[int] = mapped_column(Integer)
+    business_operation_ref: Mapped[str] = mapped_column(String(120))
+    served_portions: Mapped[int | None] = mapped_column(Integer)
+    leftover_event_id: Mapped[UUID | None] = mapped_column(ForeignKey("waste_events.event_id"))
+    provenance: Mapped[str] = mapped_column(String(1000))
+    actor_principal_id: Mapped[UUID] = mapped_column(ForeignKey("auth_principals.principal_id"))
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
