@@ -43,7 +43,7 @@ def test_upgrade_obs0012_preserves_history_and_rolls_back_partial_ddl(fail_ddl):
         finally:
             if fail_ddl:event.remove(factory.kw['bind'],'before_cursor_execute',fail)
         with factory.kw['bind'].connect() as c:
-            assert c.scalar(text('SELECT version_num FROM alembic_version'))==('obs_0012' if fail_ddl else 'ccp_0013')
+            assert c.scalar(text('SELECT version_num FROM alembic_version'))==('obs_0012' if fail_ddl else 'fin_0014')
             assert {t:c.scalar(text('SELECT count(*) FROM "'+t+'"')) for t in before}==before
             if fail_ddl:assert not any(t.startswith('p1_ccp_') for t in inspect(c).get_table_names())
             else:

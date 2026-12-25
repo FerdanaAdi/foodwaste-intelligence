@@ -75,14 +75,18 @@ def create_cost_reference(factory, values, access=None, intent=None):
     if values['scope_type'] not in {'item', 'lot', 'batch'}:
         raise ValueError('unsupported provisional cost reference scope')
     with unit(factory, access) as session:
-        if access:
-            security.permit(access, values['site_id'], 'costref.create')
-            security.consume_intent(access, intent, 'p1', values['site_id'])
+        from fwi.application import finance
+        finance.permit(access,values['site_id'],'record')
+        from fwi.application.p1 import _require_site
+        _require_site(session,values['organization_id'],values['site_id'],access)
+        finance.legacy_scope(session,values['scope_type'],values['scope_ref'],values['site_id'],values['organization_id'])
+        security.consume_intent(access,intent,'p1',values['site_id'])
         record = P2CostReference(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
         session.flush()
-        if access:
-            security.complete_intent(access, record.cost_reference_id, None)
+        security.security_audit(session,access.principal.principal_id,P2CostReference.__tablename__,
+            record.cost_reference_id,'reference_created',values['price_source'])
+        security.complete_intent(access, record.cost_reference_id, None)
         return _cost_view(record)
 
 
@@ -91,8 +95,9 @@ def read_cost_reference(factory, cost_reference_id, access=None, intent=None):
         record = session.get(P2CostReference, cost_reference_id)
         if record is None:
             raise NotFound('cost reference not found')
-        if access:
-            security.permit(access, record.site_id, 'costref.read', conceal=True)
+        from fwi.application import finance
+        finance.permit(access,record.site_id,'read')
+        finance.legacy_scope(session,record.scope_type,record.scope_ref,record.site_id,record.organization_id)
         return _cost_view(record)
 
 

@@ -72,13 +72,23 @@ def test_registry_is_read_only_and_versions_preserved(database):  # P2-AC-02
         app.state.session_factory.kw['bind'].dispose()
 
 
+
+def finance_fixture_target(factory,client,kind):
+    """Explicit finance grants + real owned targets only in disposable test schema."""
+    from test_finance_postgresql import grant
+    from test_execution_postgresql import setup
+    grant(factory)
+    run,lots,_=setup(client)
+    return lots[0] if kind=='lot' else run['batch_id']
+
 def test_missing_price_is_na_never_zero_and_valuation_blocked(database):  # P2-AC-05
     app = create_app()
     try:
         with TestClient(app) as client:
+            target = finance_fixture_target(database,client,'lot')
             created = p1_post(client, '/p2/v0.1/cost-references', dict(
                 organization_id=ORG, site_id=SITE_A, scope_type='lot',
-                scope_ref='22222222-2222-4222-8222-222222222222', currency='IDR',
+                scope_ref=target, currency='IDR',
                 amount=None, unit_basis='kg_raw', price_source='SYN-PRICE-A',
                 price_date='2026-11-01', method_version='managerial-est-v0'), SITE_A)
             assert created.status_code == 201, created.text
@@ -99,16 +109,17 @@ def test_new_cost_version_cannot_silently_change_history(database):  # P2-AC-06
     app = create_app()
     try:
         with TestClient(app) as client:
+            target = finance_fixture_target(database,client,'batch')
             first = p1_post(client, '/p2/v0.1/cost-references', dict(
                 organization_id=ORG, site_id=SITE_A, scope_type='batch',
-                scope_ref='22222222-2222-4222-8222-222222222223', currency='IDR',
+                scope_ref=target, currency='IDR',
                 amount='10000.00', unit_basis='kg_raw', price_source='SYN-PRICE-A',
                 price_date='2026-11-01', method_version='managerial-est-v0'), SITE_A)
             assert first.status_code == 201
             first_id = first.json()['cost_reference_id']
             second = p1_post(client, '/p2/v0.1/cost-references', dict(
                 organization_id=ORG, site_id=SITE_A, scope_type='batch',
-                scope_ref='22222222-2222-4222-8222-222222222223', currency='IDR',
+                scope_ref=target, currency='IDR',
                 amount='12000.00', unit_basis='kg_raw', price_source='SYN-PRICE-B',
                 price_date='2026-11-08', method_version='managerial-est-v1'), SITE_A)
             assert second.status_code == 201
