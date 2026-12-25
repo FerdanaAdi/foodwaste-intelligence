@@ -366,3 +366,5 @@ import fwi.infrastructure.database.models_service_plans  # noqa: E402,F401; addi
 import fwi.infrastructure.database.models_procurement  # noqa: E402,F401; additive registration
 
 import fwi.infrastructure.database.models_execution  # noqa: E402,F401; additive registration
+
+import fwi.infrastructure.database.models_ccp  # noqa: E402,F401; additive CCP registration

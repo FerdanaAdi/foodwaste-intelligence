@@ -399,7 +399,7 @@ def test_additive_upgrade_preserves_legacy_rows_and_rolls_back_partial_ddl(monke
             for name, rows in before.items():
                 if name != "alembic_version":
                     assert after[name] == rows
-            assert after["alembic_version"][0]["version_num"] == "obs_0012"
+            assert after["alembic_version"][0]["version_num"] == "ccp_0013"
             for name in ("p1_service_plans", "p1_service_allocations", "p1_service_plan_operations",
                          "p1_procurement_orders", "p1_procurement_lines", "p1_procurement_allocations",
                          "p1_procurement_receipt_lines", "p1_procurement_receipt_lots", "p1_procurement_operations",

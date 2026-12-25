@@ -75,7 +75,7 @@ def test_exec0011_dispatch_history_is_preserved_and_partial_ddl_rolls_back(monke
             assert "observe" not in next(x["sqltext"] for x in checks if x["name"]=="execution_operation_action")
         with factory.kw["bind"].begin() as c:
             config.attributes["connection"]=c;command.upgrade(config,"head")
-            assert c.scalar(text("SELECT version_num FROM alembic_version"))=="obs_0012"
+            assert c.scalar(text("SELECT version_num FROM alembic_version"))=="ccp_0013"
             after=dict(c.execute(text("SELECT * FROM p1_execution_dispatches")).mappings().one())
             assert {k:after[k] for k in before}==before
             assert all(after[k] is None for k in ["dispatch_revision","finalized_at","finalized_by","finalization_provenance"])
