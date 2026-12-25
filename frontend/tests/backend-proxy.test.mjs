@@ -216,6 +216,22 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   const procurementLookup = procurement + '/lookup?site_id=' + site + '&order_ref=SYN&business_operation_ref=SYN&intent_id=' + site + '&action=create&subject_ref=';
   const executionLookup = execution + '/lookup?site_id=' + site + '&batch_id=' + site + '&business_operation_ref=SYN&intent_id=' + site;
   for (const path of [procurementLookup, executionLookup]) {assert.equal(probe(path), 503);assert.equal(probe(path + '&extra=1'), 404);assert.equal(probe(path, 'POST'), 404);}
+  // Stage4C: exact CCP/finance entity reads, lookups and action POSTs; no release/total/listing route.
+  const ccp = '/p1/v0.1/ccp', finance = '/p2/v0.1/finance';
+  for (const path of [ccp + '/sops/' + site + '?site_id=' + site, ccp + '/observations/' + site + '?site_id=' + site, finance + '/facts/' + site + '?site_id=' + site]) {
+    assert.equal(probe(path), 503); assert.equal(probe(path + '&extra=1'), 404); assert.equal(probe(path, 'POST'), 404);
+    assert.equal(probe(path.split('?')[0]), 404); assert.equal(probe(path.replace('?site_id=' + site, '?site_id=foreign')), 404);
+  }
+  for (const root of [ccp, finance]) {
+    const recordLookup = root + '/lookup?site_id=' + site + '&business_operation_ref=SYN&intent_id=' + site;
+    assert.equal(probe(recordLookup), 503); assert.equal(probe(recordLookup + '&extra=1'), 404); assert.equal(probe(recordLookup, 'POST'), 404);
+  }
+  for (const path of [ccp + '/sops', ccp + '/sops/' + site + '/approval', ccp + '/observations', ...['deviations', 'corrections', 'verifications'].map(s => ccp + '/observations/' + site + '/' + s),
+      finance + '/facts', ...['revisions', 'bindings', 'reviews'].map(s => finance + '/facts/' + site + '/' + s)]) {
+    assert.equal(probe(path, 'POST'), 503); assert.equal(probe(path + '?retry=1', 'POST'), 404);
+  }
+  for (const path of [ccp + '/observations/' + site + '/release', ccp + '/sops/invalid/approval', finance + '/facts/' + site + '/valuation', finance + '/totals', ccp + '/sops?site_id=' + site, finance + '/facts?site_id=' + site])
+    { assert.equal(probe(path, 'POST'), 404); assert.equal(probe(path), 404); }
   const copilot = `/p2/v0.1/recommendations/${site}/copilot`;
   assert.equal(probe(copilot, 'POST'), 503);
   assert.equal(probe(copilot), 404);

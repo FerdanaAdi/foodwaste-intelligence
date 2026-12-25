@@ -1,6 +1,6 @@
 import {useState,useSyncExternalStore} from 'react';
 import {authSnapshot,subscribeAuth,permits} from '@/backend/auth';
-import {rows,text,quantity,portions,uuid,type Row} from '@/backend/operations';
+import {rows,text,quantity,portions,uuid,instant,InputError,type Row} from '@/backend/operations';
 import DispatchObservationPanel from './DispatchObservationPanel';
 import {Button,Notice,Section} from '../ui/primitives';
 import {Field,OperationControls,useOperations,inputClass} from './ProcurementPanel';
@@ -9,10 +9,10 @@ function ExecutionEditor(){
  const op=useOperations('execution'),s=op.snapshot;
  const [batch,setBatch]=useState(''),[plan,setPlan]=useState(''),[revision,setRevision]=useState(''),[lot,setLot]=useState(''),[amount,setAmount]=useState(''),[unit,setUnit]=useState(''),[basis,setBasis]=useState(''),[at,setAt]=useState(''),[actual,setActual]=useState(''),[recipient,setRecipient]=useState(''),[dispatched,setDispatched]=useState('');
  const run=(action:string)=>{try{let data:Row={expected_revision:s?.revision};
-  if(action==='create')data={batch_id:uuid(batch),plan_id:uuid(plan),plan_revision:portions(revision)};
-  if(action==='inputs'){if(!/(Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at)))throw new Error('Isi timestamp input dengan offset UTC eksplisit.');const q=quantity(amount);if(q===null)throw new Error('Kuantitas input terukur wajib diisi; 0 berbeda dari missing.');data.items=[{lot_id:uuid(lot),quantity:q,original_unit:unit,mass_basis:basis,occurred_at:at,provenance:op.source}];}
-  if(action==='portions')data.actual_portions=portions(actual);
-  if(action==='dispatch'){if(!/(Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at)))throw new Error('Isi timestamp distribusi dengan offset UTC eksplisit.');if(!s||!rows(s.recipients).some(r=>r.recipient_ref===recipient))throw new Error('Pilih penerima eksternal dari rencana server.');Object.assign(data,{recipient_ref:recipient,dispatched_portions:portions(dispatched),served_portions:null,leftover_event_id:null,occurred_at:at});}
+  if(action==='create'){const planRevision=portions(revision,'Revisi rencana tersimpan');if(planRevision===null||planRevision<1)throw new InputError('Revisi rencana tersimpan: isi revisi rencana server (1 atau lebih).');data={batch_id:uuid(batch,'ID batch produksi tersimpan'),plan_id:uuid(plan,'ID rencana layanan tersimpan'),plan_revision:planRevision};}
+  if(action==='inputs'){const occurred=instant(at,'Waktu input/distribusi');const q=quantity(amount,'Kuantitas input lot');if(q===null)throw new Error('Kuantitas input terukur wajib diisi; 0 berbeda dari missing.');if(!unit.trim()||!basis.trim())throw new InputError('Satuan asli dan basis massa input wajib diisi dari pengukuran; tidak ada konversi atau basis bawaan.');data.items=[{lot_id:uuid(lot,'ID lot tersimpan'),quantity:q,original_unit:unit,mass_basis:basis,occurred_at:occurred,provenance:op.source}];}
+  if(action==='portions')data.actual_portions=portions(actual,'Porsi aktual terukur');
+  if(action==='dispatch'){const occurred=instant(at,'Waktu input/distribusi');if(!s||!rows(s.recipients).some(r=>r.recipient_ref===recipient))throw new Error('Pilih penerima eksternal dari rencana server.');Object.assign(data,{recipient_ref:recipient,dispatched_portions:portions(dispatched,'Porsi distribusi'),served_portions:null,leftover_event_id:null,occurred_at:occurred});}
   void op.send(action,data,String(s?.batch_id??batch));
  }catch(e){op.report(e);}};
  const write=permits('batch.create');

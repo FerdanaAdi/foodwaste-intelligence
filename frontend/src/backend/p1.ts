@@ -1,6 +1,6 @@
 /** Provisional P1/P2 candidate client. Strict reads; one-intent POSTs that never retry. */
 import { isUUID } from './contract';
-import { assertCurrent, authSnapshot, permits, protectedJson } from './auth';
+import { AuthFailure, assertCurrent, authSnapshot, permits, protectedJson } from './auth';
 
 export type WriteResult<T> =
   | { kind: 'saved'; value: T }
@@ -322,7 +322,8 @@ export function readTrends(siteId: string, dateFrom: string, dateTo: string,
 export async function p1PostOnce<T>(path: string, permission: string, body: Record<string, unknown>,
                              parse: (value: unknown) => T, eventId: string | null = null,
                              expectedStatus: number | readonly number[] = 201,
-                              onRegistered?: (intentId: string) => void): Promise<WriteResult<T>> {
+                              onRegistered?: (intentId: string) => void,
+                              onDefinitive?: (status: number | undefined) => void): Promise<WriteResult<T>> {
   const auth = authSnapshot();
   if (!permits(permission) || (body.site_id !== undefined && body.site_id !== auth.site))
     return { kind: 'rejected', message: 'Tidak ada izin untuk operasi/site aktif.' };
@@ -331,6 +332,15 @@ export async function p1PostOnce<T>(path: string, permission: string, body: Reco
     if (sessionStorage.getItem(journalKey)) return {kind:'unknown',message:'Operasi pada target ini belum terkonfirmasi; jangan kirim ulang.'};
     sessionStorage.setItem(journalKey,'pending');
   } catch { return {kind:'unknown',message:'Penyimpanan pengaman tidak tersedia; POST tidak dikirim.'}; }
+  // Opt-in (onDefinitive): an outcome is definitive only when the domain POST was never sent, or the
+  // server answered it with an identity-verified 403 (authorization runs before any commit). Keys were
+  // captured from the original context, so cleanup does not depend on the auth state that follows.
+  let domainSent = false;
+  const definitive = (status: number | undefined, message: string): WriteResult<T> => {
+    try { sessionStorage.removeItem(journalKey); } catch { /* Journal stays fail-closed. */ }
+    onDefinitive?.(status);
+    return { kind: 'rejected', ...(status === undefined ? {} : { status }), message };
+  };
   try {
     const registration = await protectedJson('/auth/intents', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -338,11 +348,14 @@ export async function p1PostOnce<T>(path: string, permission: string, body: Reco
     });
     assertCurrent(auth);
     if (registration.response.status !== 201)
-      return { kind: 'unknown', message: 'Registrasi intent belum terkonfirmasi; domain POST tidak dikirim.' };
+      return onDefinitive ? definitive(registration.response.status, `Registrasi intent ditolak (HTTP ${registration.response.status}); domain POST tidak dikirim.`)
+        : { kind: 'unknown', message: 'Registrasi intent belum terkonfirmasi; domain POST tidak dikirim.' };
     const intent = registration.value as { intent_id: string; state: string };
     if (!intent || !isUUID(intent.intent_id) || intent.state !== 'registered')
-      return { kind: 'unknown', message: 'Respons intent tidak valid; tidak ada domain POST dikirim.' };
+      return onDefinitive ? definitive(undefined, 'Respons intent tidak valid; tidak ada domain POST dikirim.')
+        : { kind: 'unknown', message: 'Respons intent tidak valid; tidak ada domain POST dikirim.' };
     onRegistered?.(intent.intent_id);
+    domainSent = true;
     const { response, value: raw } = await protectedJson(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FWI-Intent': intent.intent_id },
       body: JSON.stringify(body),
@@ -360,7 +373,12 @@ export async function p1PostOnce<T>(path: string, permission: string, body: Reco
     sessionStorage.removeItem(journalKey);
     return { kind: 'saved', value }; }
     catch { return { kind: 'unknown', message: 'Respons sukses tidak valid; hasil commit belum dapat dipastikan.' }; }
-  } catch {
+  } catch (error) {
+    const status = error instanceof AuthFailure ? error.status : undefined;
+    if (onDefinitive && !domainSent)
+      return definitive(status, 'Registrasi intent gagal sebelum domain POST; tidak ada perubahan server dari operasi ini.');
+    if (onDefinitive && status === 403)
+      return definitive(403, 'Server menolak otorisasi (HTTP 403) sebelum commit. Sesi ditutup sesuai kebijakan; draft dipertahankan; tidak ada POST ulang.');
     return { kind: 'unknown', message: 'Respons POST tidak diterima (jaringan/timeout); mungkin sudah commit. Jangan kirim ulang.' };
   }
 }

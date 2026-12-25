@@ -10,6 +10,8 @@ import EventDetail from './EventDetail';
 import ServicePlanPanel from './ServicePlanPanel';
 const ProcurementPanel=lazy(()=>import('./ProcurementPanel'));
 const ExecutionPanel=lazy(()=>import('./ExecutionPanel'));
+const CcpPanel=lazy(()=>import('./CcpPanel'));
+const FinancePanel=lazy(()=>import('./FinancePanel'));
 import { Badge, Notice, PageHeader, Section } from '../ui/primitives';
 import { dayFacts, externalFacts, factText, publicOperationDay as day, type PublicFact } from '../adapters/publicOperationDay';
 const units: Record<string,string> = {ISO_date:'tanggal',site_name:'lokasi',dish_name:'menu',local_time:'jadwal',institution_name:'penerima',percent:'%'};
@@ -19,6 +21,8 @@ const tasks = [
   {id:'pengadaan',title:'Pengadaan',description:'Pesanan, penerimaan & lot'},
   {id:'distribusi',title:'Distribusi penerima',description:'Rencana terpisah dari transaksi'},
   {id:'pelaksanaan',title:'Pelaksanaan',description:'Produksi, porsi & distribusi'},
+  {id:'ccp',title:'Observasi CCP',description:'Tujuh tahap, SOP berversi & tindak lanjut'},
+  {id:'biaya',title:'Fakta biaya',description:'Lima kategori terpisah, tanpa total'},
   {id:'sisa',title:'Pencatatan sisa',description:'Kejadian & pengukuran terpisah'},
   {id:'audit',title:'Audit',description:'Periksa catatan sumber'},
 ];
@@ -63,6 +67,8 @@ export default function HariOperasi() {
    {(visited.has('distribusi')||step==='distribusi')&&<div className="fx-legacy"><BackendDistributionPage/></div>}
   </div>
   <div hidden={step!=='pelaksanaan'} className="mt-5">{(visited.has('pelaksanaan')||step==='pelaksanaan')&&<Suspense fallback={<p role="status">Memuat pelaksanaan…</p>}><ExecutionPanel/></Suspense>}</div>
+  <div hidden={step!=='ccp'} className="mt-5">{(visited.has('ccp')||step==='ccp')&&<Suspense fallback={<p role="status">Memuat observasi CCP…</p>}><CcpPanel operationDate={day.requested_operation_date}/></Suspense>}</div>
+  <div hidden={step!=='biaya'} className="mt-5">{(visited.has('biaya')||step==='biaya')&&<Suspense fallback={<p role="status">Memuat fakta biaya…</p>}><FinancePanel operationDate={day.requested_operation_date}/></Suspense>}</div>
   <div hidden={step!=='sisa'} className="mt-5">
    <Notice className="mb-4">Berat, stok, harga dan sisa pada sumber publik belum tersedia, bukan nol. Formulir memakai site berizin aktif. Isi waktu aktual, kategori, kondisi massa dan provenance pengukuran sendiri. Tidak ada angka publik yang disalin sebagai pengukuran.</Notice>
    {(visited.has('sisa')||step==='sisa')&&<Catat workflow={{path:'/operasional/hari?langkah=sisa',operationDate:day.requested_operation_date}}/>}

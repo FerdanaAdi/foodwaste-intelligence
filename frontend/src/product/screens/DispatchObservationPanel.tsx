@@ -1,13 +1,13 @@
 import {useState} from 'react';
 import {permits} from '@/backend/auth';
-import {rows,text,portions,uuid,type Row} from '@/backend/operations';
+import {rows,text,portions,uuid,instant,type Row} from '@/backend/operations';
 import {Button,Notice} from '../ui/primitives';
 import {Field,type useOperations} from './ProcurementPanel';
 export default function DispatchObservationPanel({dispatch:d,op,batchId}:{dispatch:Row;op:ReturnType<typeof useOperations>;batchId:string}){
  const [served,setServed]=useState(''),[event,setEvent]=useState(''),[at,setAt]=useState(''),[confirm,setConfirm]=useState(false);
  const final=d.status==='finalized';
  const run=(action:'observe'|'finalize')=>{try{const data:Row={recipient_ref:d.recipient_ref,expected_dispatch_revision:d.dispatch_revision};
-  if(action==='observe'){const count=portions(served);if(count===null&&!event.trim())throw new Error('Isi snapshot pelayanan atau pilih ID kejadian sisa tersimpan.');if(!/(Z|[+-]\d{2}:\d{2})$/.test(at)||!Number.isFinite(Date.parse(at)))throw new Error('Isi timestamp observasi dengan offset UTC eksplisit.');Object.assign(data,{served_portions:count,leftover_event_id:event.trim()?uuid(event):null,occurred_at:at});}
+  if(action==='observe'){const count=portions(served,'Pelayanan kumulatif');if(count===null&&!event.trim())throw new Error('Isi snapshot pelayanan atau pilih ID kejadian sisa tersimpan.');const occurred=instant(at,'Waktu observasi');Object.assign(data,{served_portions:count,leftover_event_id:event.trim()?uuid(event,'ID kejadian sisa tersimpan'):null,occurred_at:occurred});}
   if(final||action==='finalize'&&!confirm)return;
   void op.send(action,data,batchId,uuid(d.dispatch_id));
  }catch(e){op.report(e);}};

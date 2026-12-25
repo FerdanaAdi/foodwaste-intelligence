@@ -67,9 +67,15 @@ const P1_GET_QUERY = new RegExp(`^/p1/v0\\.1/receipts\\?site_id=${UUID}$` +
 const REF = '[A-Za-z0-9_.%*+~-]{1,1440}';
 const OPS_GET = new RegExp(`^/p1/v0\\.1/(?:procurement/orders|executions)/${UUID}\\?site_id=${UUID}&operation_date=${DATE}$` +
   `|^/p1/v0\\.1/procurement/orders/lookup\\?site_id=${UUID}&order_ref=${REF}&business_operation_ref=${REF}&intent_id=${UUID}&action=(?:create|add_line|line|finalize|cancel|receive)&subject_ref=(?:${REF})?$` +
-  `|^/p1/v0\\.1/executions/lookup\\?site_id=${UUID}&batch_id=${UUID}&business_operation_ref=${REF}&intent_id=${UUID}$`);
+  `|^/p1/v0\\.1/executions/lookup\\?site_id=${UUID}&batch_id=${UUID}&business_operation_ref=${REF}&intent_id=${UUID}$` +
+  // Stage4C: exact existing CCP/finance entity reads and actor-bound committed-intent lookups only.
+  `|^/p1/v0\\.1/ccp/(?:sops|observations)/${UUID}\\?site_id=${UUID}$` +
+  `|^/p2/v0\\.1/finance/facts/${UUID}\\?site_id=${UUID}$` +
+  `|^/p(?:1/v0\\.1/ccp|2/v0\\.1/finance)/lookup\\?site_id=${UUID}&business_operation_ref=${REF}&intent_id=${UUID}$`);
 const OPS_POST = new RegExp(`^/p1/v0\\.1/(?:procurement/orders(?:/${UUID}/(?:lines(?:/${UUID})?|finalize|cancel|receipts))?` +
-  `|executions(?:/${UUID}/(?:inputs|portions|dispatches(?:/${UUID}/(?:observations|finalize))?))?)$`);
+  `|executions(?:/${UUID}/(?:inputs|portions|dispatches(?:/${UUID}/(?:observations|finalize))?))?` +
+  `|ccp/(?:sops(?:/${UUID}/approval)?|observations(?:/${UUID}/(?:deviations|corrections|verifications))?))$` +
+  `|^/p2/v0\\.1/finance/facts(?:/${UUID}/(?:revisions|bindings|reviews))?$`);
 const P2_GET = new RegExp(`^/p2/v0\\.1/kpi$|^/p2/v0\\.1/kpi/${KPI_CODE}/preview` +
   `(?:\\?(?:numerator_basis=[a-z_]+&denominator_basis=[a-z_]+|numerator_basis=[a-z_]+|denominator_basis=[a-z_]+))?$` +
   `|^/p2/v0\\.1/cost-references/${UUID}(?:/valuation)?$` +
