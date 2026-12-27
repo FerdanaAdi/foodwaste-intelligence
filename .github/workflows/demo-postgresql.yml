@@ -122,8 +122,13 @@ jobs:
           PYTEST
       - run: npm ci
         working-directory: frontend
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
+      - name: Verify runner-provided Chrome for sandboxed E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Use the runner-supported Chrome path; never fall back to an unsandboxed browser.
+          test -x /opt/google/chrome/chrome
+          /opt/google/chrome/chrome --version
       - name: Provision ephemeral loopback TLS and isolated Chromium trust
         shell: bash
         run: |
@@ -225,7 +230,7 @@ jobs:
             // Chromium uses only a run-owned HOME/NSS DB; no system trust store is modified.
             for (const profile of ['trusted', 'missing', 'wrong']) {
               const home = `${dir}/home-${profile}`;
-              const browser = await chromium.launch({ env: { ...process.env, HOME: home,
+              const browser = await chromium.launch({ channel: 'chrome', chromiumSandbox: true, env: { ...process.env, HOME: home,
                 XDG_DATA_HOME: `${home}/.local/share` } });
               try {
                 const page = await browser.newPage();

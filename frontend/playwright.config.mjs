@@ -32,6 +32,7 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never' }], ['json', { outputFile: 'browser-evidence/results.json' }]],
   use: {
     baseURL: `https://127.0.0.1:${port}`,
+    launchOptions: { chromiumSandbox: true },
     ignoreHTTPSErrors: temporaryTLS,
     ...(isolated ? { proxy: { server: `http://127.0.0.1:${process.env.FWI_TEST_TUNNEL_PORT}`, bypass: '<-loopback>' } } : {}),
     // Authenticated traces can contain Cookie/CSRF/credential values. Do not
@@ -40,7 +41,8 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'],
-    ...(process.env.FWI_LOCAL_SYNTHETIC_DEMO === '1' ? { channel: 'chrome' } : {}),
+    // One supported Chrome launch path locally and in CI; missing Chrome fails closed.
+    channel: 'chrome',
   } }],
   webServer: {
     command: `npm run dev -- --port ${vitePort}`,
