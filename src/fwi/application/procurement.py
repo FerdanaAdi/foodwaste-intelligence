@@ -276,7 +276,7 @@ def receive(factory, order_id, values, access=None, intent=None):
             source_ref=values["receipt_ref"], received_at=values["received_at"],
             note=values["provenance"][:500], recorded_at=service_plans._now())
         session.add(receipt);session.flush()
-        p1.audit(session, receipt, access.principal.principal_id)
+        p1.audit(session, receipt, access.principal.principal_id, entity_id=receipt.receipt_id)
         pending_lots = []
         for item in sorted(values["lines"],key=lambda x:str(x["line_id"])):
             line = session.get(Line, item["line_id"])

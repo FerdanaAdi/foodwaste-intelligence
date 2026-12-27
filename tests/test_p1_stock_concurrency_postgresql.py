@@ -72,6 +72,7 @@ def movement_snapshot(factory, lot_id):
             P1InventoryMovement.lot_id == UUID(lot_id))).all()
         audits = session.scalars(select(AuditEvent).where(
             AuditEvent.entity_type == "p1_inventory_movements")).all()
+        assert {a.entity_id for a in audits} == {row.movement_id for row in rows}
         return {"movements": len(rows), "movement_audits": len(audits),
                 "audit_actors": [str(a.actor_principal_id) for a in audits]}
 
@@ -156,8 +157,8 @@ def test_audit_failure_rolls_back_movement_intent_and_releases_lot(stock_databas
         baseline = movement_snapshot(factory, lot_id)
         original_audit = p1.audit
 
-        def failing_audit(session, record, actor=None, event_id=None):
-            original_audit(session, record, actor, event_id)
+        def failing_audit(session, record, actor=None, event_id=None, *, entity_id):
+            original_audit(session, record, actor, event_id, entity_id=entity_id)
             if isinstance(record, P1InventoryMovement):
                 raise SQLAlchemyError("Stage2 controlled failure after movement and audit flush")
 

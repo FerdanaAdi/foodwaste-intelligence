@@ -69,7 +69,10 @@ def wiring(monkeypatch):
         monkeypatch.setattr(execution,"_context",lambda *a:None)
         monkeypatch.setattr(execution,"_plan",lambda *a:session.plan)
         monkeypatch.setattr(execution,"_record",lambda *a:{"created":True})
-        monkeypatch.setattr(p1,"audit",lambda *a:session.audits.append(a[1]))
+        def audit_target(db, record, actor=None, event_id=None, *, entity_id):
+            assert entity_id == record.movement_id and entity_id != record.lot_id
+            session.audits.append(record)
+        monkeypatch.setattr(p1,"audit",audit_target)
     return connect
 
 def create(session):
