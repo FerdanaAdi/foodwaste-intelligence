@@ -23,7 +23,7 @@ Paket untuk **FoodWaste Intelligence (FWI)**: penggunaan Codex, Google Antigravi
 - FWI sebagai **lapisan analitik/decision support**, bukan pengganti sistem resmi BGN.
 - FWI-02 arsitektur konseptual v1.0; FWI-03 metodologi v1.3; FWI-04 blueprint MVP v0.1.
 - Desain masih **stack-agnostic**, sehingga template ini **tidak memilih Next.js/Supabase/hosting**.
-- G0 desk-validation selesai, G1–G5 belum boleh dianggap disetujui/selesai hanya karena dibuat prototipe.
+- G0 desk-validation selesai. G1 disetujui Owner tunggal sebagai baseline desain internal FWI-03 v1.3 (`docs/sources/FWI-03-G1-DECISION-RECORD.md`). G2–G5 belum dimulai dan tidak boleh dianggap disetujui/selesai hanya karena dibuat prototipe.
 - Prototipe **data sintetis**, tanpa API pemerintah yang belum diizinkan.
 
 ## Isi paket

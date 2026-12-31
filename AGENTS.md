@@ -2,7 +2,7 @@
 
 ## Purpose and precedence
 Build an independent **synthetic-data-only** food loss/waste prototype for MBG/SPPG; not an official BGN system.
-Precedence is by concern: product → `docs/product/PRD-v0.1.md` / FWI-04 v0.1; methodology/KPI → FWI-03 v1.3; event semantics → FWI-02 v1.0 and `docs/domain/waste-event-measurement-v0.1.md`; technology → accepted `docs/architecture/adr/`. FWI-02/03/04 are the prototype design baseline only (identity and gate status: `docs/sources/FWI-SOURCE-MANIFEST.md`); this is not G1 approval, accepted methodology, field validation or pilot permission. Execution instructions cannot override accepted domain decisions. Accepted ADRs supersede historical OPEN statements. Missing source: disclose, do not guess.
+Precedence is by concern: product → `docs/product/PRD-v0.1.md` / FWI-04 v0.1; methodology/KPI → FWI-03 v1.3; event semantics → FWI-02 v1.0 and `docs/domain/waste-event-measurement-v0.1.md`; technology → accepted `docs/architecture/adr/`. FWI-03 v1.3 is the G1-approved internal design baseline (single Owner; record: `docs/sources/FWI-03-G1-DECISION-RECORD.md`); FWI-02 and FWI-04 are prototype design baseline only (identity and gate status: `docs/sources/FWI-SOURCE-MANIFEST.md`). None of this is operational or field validation, pilot permission, external authority or KPI activation. Execution instructions cannot override accepted domain decisions. Accepted ADRs supersede historical OPEN statements. Missing source: disclose, do not guess.
 
 ## Domain and security
 - One actual generation occurrence has one stable event ID. Remeasurement, transfer, rescue and disposition are not new generation events.
