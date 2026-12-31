@@ -7,7 +7,11 @@ Safety rules enforced here:
 - every write targets ONE explicit schema and requires -Schema; names must match ^fwi_[a-z0-9_]+$;
 - restore refuses a schema that already holds data unless the caller names a NEW schema (nothing is overwritten);
 - the only DROP is -Command Cleanup, which refuses any schema that does not carry this script's rehearsal marker comment,
-  so it can only remove a schema a rehearsal created; Backup, Restore, Ready and Preflight never drop or overwrite anything.
+  so it can only remove a schema a rehearsal created; Backup, Restore, Ready and Preflight never drop or overwrite anything;
+- a backup holds credential and session hashes, so Backup writes only into an existing private directory outside this
+  repository and all of its worktrees, given by -Out or FWI_BACKUP_ROOT (there is no default): an absolute local path in
+  canonical form, no '.' or '..' segments, no symbolic link or junction on the path, owner and Allow rules limited to the
+  current user, SYSTEM and Administrators.
 Usage: powershell -File deploy/fwi-ops.ps1 -Command <Preflight|Ready|Backup|Restore|Cleanup> [-Schema s] [-File f] [-Out dir]
 #>
 param(
@@ -17,7 +21,42 @@ param(
   [string]$Database = 'fwi_demo_test', [string]$PgUser = 'fwi_test', [string]$BaseUrl = 'https://127.0.0.1:8000', [string]$CaFile
 )
 $ErrorActionPreference = 'Stop'
-if (-not $Out) { $Out = Join-Path $PSScriptRoot 'backups' }
+if (-not $Out) { $Out = $env:FWI_BACKUP_ROOT }
+function BackupRoot([string]$path) {
+  # A backup holds credential and session hashes: accept only an existing private directory outside every worktree.
+  if (-not $path) { Fail 'provide -Out or FWI_BACKUP_ROOT: an existing private directory outside the repository (there is no default)' }
+  if ($path -notmatch '^[A-Za-z]:\\' -or $path.Contains('/') -or $path.Substring(2) -match '[:*?"<>|\[\]]') { Fail 'backup root must be an absolute local path such as D:\fwi-backups' }
+  if (@($path.Substring(3).Split('\') | Where-Object { $_ -eq '.' -or $_ -eq '..' }).Count -or $path.Substring(2).Contains('\\')) { Fail 'backup root must not contain . or .. segments or empty segments' }
+  $full = [IO.Path]::GetFullPath($path).TrimEnd('\')
+  if ($full -ne $path.TrimEnd('\')) { Fail 'backup root must be given in canonical form' }
+  if ($full -match '^[A-Za-z]:$') { Fail 'backup root must not be a drive root' }
+  $repo = Split-Path $PSScriptRoot -Parent
+  $list = & git -C $repo worktree list --porcelain 2>$null
+  if ($LASTEXITCODE -ne 0) { Fail 'cannot list the repository worktrees; refusing to choose a backup root' }
+  $trees = @($repo) + @($list | Where-Object { $_ -like 'worktree *' } | ForEach-Object { $_.Substring(9) })
+  foreach ($t in $trees) {
+    $tf = [IO.Path]::GetFullPath($t).TrimEnd('\')
+    if ($full -ieq $tf -or $full.StartsWith($tf + '\', [StringComparison]::OrdinalIgnoreCase) -or $tf.StartsWith($full + '\', [StringComparison]::OrdinalIgnoreCase)) { Fail 'backup root must be outside the repository and its worktrees' }
+  }
+  if (-not (Test-Path -LiteralPath $full -PathType Container)) { Fail 'backup root must be an existing directory' }
+  for ($p = $full; $p; $p = Split-Path $p -Parent) {
+    if ((Get-Item -LiteralPath $p -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) { Fail 'backup root must not be or sit under a symbolic link or junction' }
+  }
+  # Effective DACL: explicit and inherited rules, as for FWI_EVIDENCE_ROOT in src/fwi/application/p0_completion.py.
+  $acl = [IO.Directory]::GetAccessControl($full)
+  $sid = [Security.Principal.SecurityIdentifier]
+  $user = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+  $allowed = @($user, 'S-1-5-18', 'S-1-5-32-544')
+  if ($acl.GetOwner($sid).Value -notin $allowed) { Fail 'backup root owner must be the current user, SYSTEM or Administrators' }
+  $own = $false
+  foreach ($rule in $acl.GetAccessRules($true, $true, $sid)) {
+    if ($rule.AccessControlType -ne 'Allow') { continue }
+    if ($rule.IdentityReference.Value -notin $allowed) { Fail 'backup root grants access beyond the current user, SYSTEM and Administrators' }
+    if ($rule.IdentityReference.Value -eq $user) { $own = $true }
+  }
+  if (-not $own) { Fail 'backup root must grant access to the current user' }
+  $full
+}
 $marker = 'fwi-ops-rehearsal'
 function Fail($m) { Write-Error $m; exit 2 }
 function Psql([string]$sql) { $env:PGOPTIONS = '-c client_min_messages=warning'; & "$PgBin\psql.exe" -h $PgHost -p $PgPort -U $PgUser -d $Database -w -X -q -tA -v ON_ERROR_STOP=1 -c $sql 2>&1 }
@@ -47,9 +86,9 @@ switch ($Command) {
   }
   'Backup' {
     RequireSchema
-    New-Item -ItemType Directory -Force $Out | Out-Null
+    $root = BackupRoot $Out
     $stamp = (Get-Date).ToUniversalTime().ToString('yyyyMMddTHHmmssZ')
-    $target = Join-Path $Out "$Schema-$stamp.dump"
+    $target = Join-Path $root "$Schema-$stamp.dump"
     & "$PgBin\pg_dump.exe" -h $PgHost -p $PgPort -U $PgUser -d $Database -w --schema=$Schema --format=custom --no-owner --no-privileges --file=$target
     if ($LASTEXITCODE -ne 0) { Fail 'pg_dump failed' }
     $hash = (Get-FileHash $target -Algorithm SHA256).Hash

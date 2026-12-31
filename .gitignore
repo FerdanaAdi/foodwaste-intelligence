@@ -25,5 +25,10 @@ repomix-output.*
 data/private/
 fixtures/real/
 
+# Database backups never belong in the repository (deploy/fwi-ops.ps1 refuses an in-repository output root)
+deploy/backups/
+*.dump
+*.dump.sha256
+
 # Python packaging build artifacts
 *.egg-info/

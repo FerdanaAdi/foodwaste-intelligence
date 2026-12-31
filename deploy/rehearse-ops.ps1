@@ -10,9 +10,14 @@ $py = 'D:\Projects\foodwaste-intelligence\.venv\Scripts\python.exe'
 $pgbin = 'C:\Program Files\PostgreSQL\18\bin'
 $out = Join-Path ([IO.Path]::GetTempPath()) ('fwi-rehearsal-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 New-Item -ItemType Directory $out | Out-Null
+# fwi-ops.ps1 accepts only a private backup root: the current user, SYSTEM and Administrators, no inherited rules.
+$me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+& icacls $out /inheritance:r /grant:r "*${me}:(OI)(CI)F" '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
+Remove-Item Env:FWI_BACKUP_ROOT -ErrorAction SilentlyContinue
 $results = [ordered]@{}
 function Step($name, [scriptblock]$body) { try { $r = & $body; $results[$name] = if ($r -eq $false) { 'FAIL' } else { 'PASS' } } catch { $results[$name] = "FAIL: $($_.Exception.Message)" }; "{0,-52} {1}" -f $name, $results[$name] }
 function Ops { param([string[]]$a) $p = Start-Process powershell -ArgumentList (@('-NoProfile','-File',$ops) + $a) -NoNewWindow -Wait -PassThru -RedirectStandardOutput (Join-Path $out 'o.txt') -RedirectStandardError (Join-Path $out 'e.txt'); $p.ExitCode }
+function Refused([string[]]$a, [string]$why) { $rc = Ops $a; ($rc -ne 0) -and ((Get-Content (Join-Path $out 'e.txt') -Raw) -match [regex]::Escape($why)) }
 function Q([string]$sql) { (& "$pgbin\psql.exe" -h 127.0.0.1 -U fwi_test -d fwi_demo_test -w -X -q -tA -c $sql 2>&1) -join "`n" }
 function Digest([string]$schema) {
   $tabs = 'waste_events', 'measurements', 'p1_deliveries', 'p2_recommendations', 'audit_events', 'sites', 'organizations'
@@ -42,6 +47,13 @@ try {
   Step 'GET /health is liveness only (200)' { (& curl.exe -sS --ssl-no-revoke --cacert $env:FWI_BACKEND_CA_FILE -o NUL -w '%{http_code}' "$base/health") -eq '200' }
   Step 'GET /ready is 200 ready:true on the migrated schema' { $r = & curl.exe -sS --ssl-no-revoke --cacert $env:FWI_BACKEND_CA_FILE -w '|%{http_code}' "$base/ready"; ($r -match '"ready":true') -and ($r -match '\|200$') }
   $before = Digest $source; "source digest: $before"
+  Step 'backup refuses a missing -Out and FWI_BACKUP_ROOT' { Refused @('-Command','Backup','-Schema',$source) 'provide -Out or FWI_BACKUP_ROOT' }
+  Step 'backup refuses a relative output root' { Refused @('-Command','Backup','-Schema',$source,'-Out','backups') 'must be an absolute local path' }
+  Step 'backup refuses . or .. segments' { Refused @('-Command','Backup','-Schema',$source,'-Out',"$out\..\x") '. or .. segments' }
+  Step 'backup refuses a root inside the repository' { $st0 = (& git -C $repo status --porcelain=v1 --untracked-files=all) -join "`n"; (Refused @('-Command','Backup','-Schema',$source,'-Out',(Join-Path $repo 'deploy')) 'outside the repository and its worktrees') -and (((& git -C $repo status --porcelain=v1 --untracked-files=all) -join "`n") -eq $st0) }
+  Step 'backup refuses a junction on the path' { $j = "$out-j"; New-Item -ItemType Junction -Path $j -Value $out | Out-Null; try { Refused @('-Command','Backup','-Schema',$source,'-Out',$j) 'symbolic link or junction' } finally { [IO.Directory]::Delete($j, $false) } }
+  Step 'backup refuses a root with broad access' { $w = "$out-w"; New-Item -ItemType Directory $w | Out-Null; & icacls $w /grant '*S-1-5-32-545:(OI)(CI)RX' | Out-Null; try { Refused @('-Command','Backup','-Schema',$source,'-Out',$w) 'grants access beyond' } finally { Remove-Item -LiteralPath $w -Recurse -Force } }
+  Step 'git ignores backup archives' { $ok = $true; foreach ($p in 'deploy/backups/x.dump', 'x.dump', 'docs/x.dump.sha256') { & git -C $repo check-ignore -q -- $p; if ($LASTEXITCODE -ne 0) { $ok = $false } }; $ok }
   $dump = $null
   Step 'backup: dump + sha256 + archive readable' { $o = & powershell -NoProfile -File $ops -Command Backup -Schema $source -Out $out; $script:dump = ($o | Select-String '^backup: (.+)$').Matches.Groups[1].Value; (Test-Path $script:dump) -and (Test-Path "$script:dump.sha256") }
   Step 'restore into a NEW schema (single transaction)' { & powershell -NoProfile -File $ops -Command Restore -Schema $restored -File $dump | Out-Null; $LASTEXITCODE -eq 0 -and (Q "select count(*) from pg_namespace where nspname='$restored'") -eq '1' }
@@ -56,10 +68,13 @@ try {
   Step 'simulated bad change is caught by /ready (503 behind)' { Q "update `"$restored`".alembic_version set version_num = 'demo_0001'" | Out-Null; (AppReady $restored) -match '^503 .*migrations_behind' }
   Step 'rollback = restore pre-change backup into a new schema' { & powershell -NoProfile -File $ops -Command Restore -Schema $rolledBack -File $dump | Out-Null; $LASTEXITCODE -eq 0 }
   Step 'rolled-back schema identical to the original and ready' { ((Digest $rolledBack) -eq $before) -and ((AppReady $rolledBack) -match '^200 .*ready.*True') }
+  Step 'backup via FWI_BACKUP_ROOT writes only into that root' { Start-Sleep -Seconds 1; $env:FWI_BACKUP_ROOT = $out; try { $o = & powershell -NoProfile -File $ops -Command Backup -Schema $source } finally { Remove-Item Env:FWI_BACKUP_ROOT -ErrorAction SilentlyContinue }; $d = ($o | Select-String '^backup: (.+)$').Matches.Groups[1].Value; $d -and (Test-Path -LiteralPath $d) -and ((Split-Path $d -Parent) -ieq $out.TrimEnd('\')) }
   Step 'source schema untouched by every step above' { (Digest $source) -eq $before }
 } finally {
   foreach ($s in $restored, $rolledBack) { if ((Q "select count(*) from pg_namespace where nspname='$s'") -eq '1') { Ops @('-Command','Cleanup','-Schema',$s) | Out-Null } }
   if (Test-Path "${out}") { Get-ChildItem $out -Filter '*.dump*' | Remove-Item -Force; }
+  if (Test-Path -LiteralPath "$out-j") { [IO.Directory]::Delete("$out-j", $false) }
+  if (Test-Path -LiteralPath "$out-w") { Remove-Item -LiteralPath "$out-w" -Recurse -Force }
   if (-not $h.HasExited) { $h.StandardInput.WriteLine('{"command":"stop"}'); $h.StandardInput.Flush(); [void]$h.WaitForExit(60000) }
   Start-Sleep 2
   if (-not $h.HasExited) { $h.Kill() }

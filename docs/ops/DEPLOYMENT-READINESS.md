@@ -27,19 +27,21 @@ publik **tidak** tercakup, tidak diuji, dan tidak diizinkan oleh batas proyek. T
 
 | Perintah | Perilaku yang dijaga |
 |---|---|
-| `Backup -Schema s` | `pg_dump` format kustom satu skema, `.sha256`, arsip diverifikasi dapat dibaca |
+| `Backup -Schema s -Out d` (atau `FWI_BACKUP_ROOT`) | tidak ada lokasi bawaan; root wajib direktori yang sudah ada dengan path lokal absolut dalam bentuk kanonik, di luar repositori dan semua worktree-nya, tanpa segmen `.`/`..`, tanpa symlink atau junction pada path, dan pemilik serta aturan Allow hanya pengguna saat ini, SYSTEM dan Administrators; `pg_dump` format kustom satu skema, `.sha256`, arsip diverifikasi dapat dibaca |
 | `Restore -Schema baru -File f` | menolak tanpa `.sha256`, menolak checksum berbeda, menolak skema yang sudah ada (tidak menimpa), satu transaksi (`psql -1`) sehingga hasilnya utuh atau tidak ada |
 | Pemutaran balik | pulihkan cadangan pra-perubahan ke skema baru lalu arahkan aplikasi ke sana; skema bermasalah tetap utuh untuk diperiksa |
 | `Cleanup -Schema s` | satu-satunya `DROP`; menolak skema tanpa penanda rehearsal |
 | `Preflight`, `Ready` | pemeriksaan lingkungan dan pemanggilan `/ready` |
 
+Cadangan memuat hash kredensial dan sesi, jadi tidak boleh disimpan di dalam repositori. `.gitignore` mengabaikan `deploy/backups/`, `*.dump` dan `*.dump.sha256` sebagai pertahanan tambahan.
+
 ## 4. Latihan terisolasi (bukti)
 
 `deploy/rehearse-ops.ps1` dijalankan lewat `deploy/run-isolated.ps1` (TLS milik run, backend dari repositori **ini**):
-**13/13 langkah lulus**, exit 0. Isi: preflight; `/health` 200; `/ready` 200; cadangan; pemulihan ke skema baru dengan **hitungan dan
+**21/21 langkah lulus**, exit 0 (run 31 Desember 2026). Isi: preflight; `/health` 200; `/ready` 200; enam penolakan root cadangan (tanpa `-Out`/`FWI_BACKUP_ROOT`, path relatif, segmen `..`, di dalam repositori, junction, ACL terlalu luas); `git check-ignore` untuk arsip cadangan; cadangan; pemulihan ke skema baru dengan **hitungan dan
 digest baris identik** (tabel `waste_events`, `measurements`, `p1_deliveries`, `p2_recommendations`, `audit_events`, `sites`,
 `organizations`); penolakan menimpa; penolakan arsip yang diubah; aplikasi siap pada salinan; perubahan buruk terdeteksi `/ready` 503;
-pemutaran balik identik dengan aslinya dan siap; skema sumber tidak berubah. Harness menutup dengan `cleanup_verified: true`,
+pemutaran balik identik dengan aslinya dan siap; cadangan lewat `FWI_BACKUP_ROOT`; skema sumber tidak berubah. Harness menutup dengan `cleanup_verified: true`,
 0 skema sisa, direktori TLS dihapus.
 
 ## 5. Daftar periksa
