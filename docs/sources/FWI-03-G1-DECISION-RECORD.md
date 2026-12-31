@@ -111,12 +111,13 @@ The condition text and target gate are quoted verbatim from the G1 approval regi
 |---|---|---|---|---|---|---|---|
 | CR-000 | 2026-12-31 | G1 approval: DEC-01 to DEC-13 SETUJU; DEC-08 keeps OP-08, FI-02 and NI-03 HELD | Owner decision on package FWI-SPPG-D01-G1-CONSOLIDATED-01 | FWI-03 v1.3 becomes the G1-approved internal design baseline; no definition or formula changes | Owner | FWI-03 v1.3, unchanged | this record; `docs/sources/FWI-SOURCE-MANIFEST.md`; `AGENTS.md`; `README.md`; `docs/ai/HANDOFF.md` |
 | CR-001 | 2026-12-31 | New G2 question MET-07 | No register question covers releasing OP-08 from hold; COST-06 and NUT-05 cover FI-02 and NI-03 | The G2 question set grows from 27 to 28; no gate status changes | Owner | G2 question set; registers unchanged | this record |
+| CR-002 | 2026-12-31 | New G2 question PRV-06 | No register question covers DEC-09 and finding G2-09 (data exchange without presumed API access) | The G2 question set grows from 28 to 29; no gate status changes | Owner | G2 question set; registers unchanged | this record; `docs/product/FWI-DATA-PRIVACY-RETENTION-v0.1.md` |
 
 - Audit trail: this record, the source manifest, the handoff entry for this decision, and the local commit that adds them. Pushing that commit is a separate Owner decision.
 
 ## G2 reviewer slots
 
-Status: five slots DEFINED/UNASSIGNED. G2 remains NOT_STARTED; no reviewer is assigned and no review has started. Question set: the 27 register questions plus MET-07 (CR-001), 28 in total. Findings: 8 open and 3 on hold (G2-04, G2-05, G2-06).
+Status: five slots DEFINED/UNASSIGNED. G2 remains NOT_STARTED; no reviewer is assigned and no review has started. Question set: the 27 register questions plus MET-07 (CR-001) and PRV-06 (CR-002), 29 in total. Findings: 8 open and 3 on hold (G2-04, G2-05, G2-06).
 
 | Slot | Questions | Findings | Competence |
 |---|---|---|---|
@@ -124,7 +125,7 @@ Status: five slots DEFINED/UNASSIGNED. G2 remains NOT_STARTED; no reviewer is as
 | R2 Cost accounting and MFCA | COST-01 to COST-06 | G2-05, G2-10 | MFCA (ISO 14051) and cost accounting |
 | R3 Nutrition | NUT-01 to NUT-05 | G2-06, G2-11 | food composition, edible portion (BDD), nutrition standards for the target groups |
 | R4 Food safety | FS-01 to FS-05 | G2-07 | food safety for catering and food rescue |
-| R5 Privacy and data governance | PRV-01 to PRV-05 | G2-08, G2-09 | personal data protection law (UU PDP), children's data, data security |
+| R5 Privacy and data governance | PRV-01 to PRV-06 | G2-08, G2-09 | personal data protection law (UU PDP), children's data, data security |
 
 Deliverables are the "Output Diminta" of each question in the execution register, sheet "G2 Expert Questions":
 
@@ -132,7 +133,7 @@ Deliverables are the "Output Diminta" of each question in the execution register
 - R2: COST-01: Peta entitas/cost object. COST-02: Peta quantity centres. COST-03: Matriks pool-driver. COST-04: Kontrol double count. COST-05: Label dan batas penggunaan. COST-06: Hold-release criteria FI-02.
 - R3: NUT-01: Protokol mapping gizi. NUT-02: Aturan konversi. NUT-03: Batas interpretasi dashboard. NUT-04: Nutrition safeguard. NUT-05: Hold-release criteria NI-03.
 - R4: FS-01: Decision rights dan safety gate. FS-02: Kriteria verifikasi per skenario. FS-03: Daftar larangan/hold. FS-04: Hard-stop rules. FS-05: Evidence checklist.
-- R5: PRV-01: Keputusan minimisasi data. PRV-02: Controller/processor map. PRV-03: Child-data safeguard. PRV-04: Privacy/security control matrix. PRV-05: Field minimisation rules.
+- R5: PRV-01: Keputusan minimisasi data. PRV-02: Controller/processor map. PRV-03: Child-data safeguard. PRV-04: Privacy/security control matrix. PRV-05: Field minimisation rules. PRV-06: Data-exchange boundary dan kontrol ekspor (CR-002).
 
 Conflict rules for assignment:
 
@@ -147,7 +148,7 @@ Authority limits:
 - G2 results enter the baseline only as change requests. Dossier, section 1: "Perubahan hasil G2 masuk sebagai change request terhadap baseline, bukan mengganti sejarah keputusan."
 - A reviewer does not approve G1, activate a KPI, set a threshold alone or permit fieldwork.
 
-Remaining gap: DEC-09 and finding G2-09 have no G2 question. Closing it needs a separate change request.
+Gap closed: DEC-09 and finding G2-09 are covered by PRV-06 (CR-002).
 
 ## MET-07 (CR-001)
 
@@ -156,6 +157,14 @@ Remaining gap: DEC-09 and finding G2-09 have no G2 question. Closing it needs a 
 - Minimum evidence: distinguishable dispatch, receipt, return, damage, redistribution and mass-loss events, plus custody (from finding G2-04 and the DEC-08 rationale).
 - Output: OP-08 hold-release criteria.
 - Status: Belum ditugaskan (UNASSIGNED). The registers are not modified; MET-07 exists in this record only.
+
+## PRV-06 (CR-002)
+
+- Slot: R5. Domain: Privasi & tata kelola data (finding G2-09 is "Tata kelola data"). DEC / KPI: DEC-09.
+- Question, in register style: "Pertukaran data apa yang diizinkan (ekspor/impor manual, berbagi berkas), siapa pemilik datanya, dan kontrol apa yang wajib tanpa mengasumsikan akses API?"
+- Minimum evidence: a data-flow map, the list of exports and imports, the data owner, and written permission for any outbound exchange (from finding G2-09 and condition C-05).
+- Output: data-exchange boundary and export controls.
+- Status: Belum ditugaskan (UNASSIGNED). The registers are not modified; PRV-06 exists in this record only. Policy context: `docs/product/FWI-DATA-PRIVACY-RETENTION-v0.1.md`.
 
 ## Sources
 
