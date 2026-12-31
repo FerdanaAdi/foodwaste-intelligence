@@ -5,7 +5,7 @@ import subprocess
 from pathlib import Path
 from uuid import UUID,uuid4
 from sqlalchemy import select
-from fwi.application import security,master,evidence_store,review_store
+from fwi.application import security,master,evidence_store,review_store,media_metadata
 from fwi.infrastructure.database.models import (MasterNamespaceApproval,MasterAdministration,ReviewAuthority,
     EvidenceReference,EvidenceFile,CorrectionProposal,ProposalApproval)
 MAX_FILE_BYTES=10*1024*1024
@@ -82,6 +82,9 @@ def store_file(access,evidence_id,content,media_type,root):
     if row.kind!='attachment':raise security.Denied(409)
     if access.session.get(EvidenceFile,evidence_id) is not None:raise security.Denied(409)
     if media_type not in TYPES or not content.startswith(TYPES[media_type]) or not 0<len(content)<=MAX_FILE_BYTES:raise security.Denied(400)
+    # D07-3/BL-2: store only metadata-free bytes; sha256 and size_bytes describe exactly the stored bytes.
+    try:content=media_metadata.sanitize(media_type,content)
+    except media_metadata.Rejected:raise security.Denied(400) from None
     identifier=uuid4();path=root/identifier.hex
     with path.open('xb') as stream:
         stream.write(content);stream.flush();os.fsync(stream.fileno())
