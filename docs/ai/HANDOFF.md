@@ -1,3 +1,13 @@
+# Current task - FINAL LOCAL ACCEPTANCE (2027-01-01 WITA)
+- Owner approved candidate 7d722f0138725c186bc5e67d474812feae56617a; published to PR38 draft. ADR-005 LOCAL_OPERATOR is active; previous synthetic-only/no-login-blocked handoff statements below are historical.
+- DB blocker fixed in a489e7772b7dbe02caec4174ce19bac14384cb8c: default operator fwi_dev/fwi_demo_dev/fwi_local_operator; UUID test fixtures remain fwi_test/fwi_demo_test. Persistent operator folder is outside the repository. No example records copied into operator data.
+- Fresh local acceptance: primary browser 46 checks, restart browser 29 checks, extended 13 real form POSTs (production/distribution/final dispatch/five finance categories); 65 table digests unchanged at restart; backups/restores match 65 tables; Host/Origin 403 and non-loopback TCP rejected.
+- Fresh PG/metadata checks: 102 PASS plus 24 evidence-upload/closure PASS. SEC49 hashes/status match; KPI HELD. Task schemas/profiles cleaned, operator data retained. Private backup/evidence must not be published.
+- Security audit exposed dev-only jsdom -> ws 8.23.1: patch to 8.23.4 within existing semver, lockfile only, npm audit 0. No new dependency, override, application/auth change or timeout/assertion relaxation.
+- Test lifecycle: original full runs 758 PASS/1 FAIL (sppg-operation-day transition); isolated 8 PASS; paired reproduction failed despite saved POST and ready auth. Awaited user-event click fixes the paired run (37 PASS). Final full-run/CI must be checked on exact current HEAD; raw failures retained, not classified flaky.
+- Local evidence directory basename: final-local-acceptance-20270101T204934 (outside source). HANDOVER.md contains commands, failed/green logs, screenshots and data boundaries. Launcher: deploy/fwi-local.cmd start|status|stop|restart. URL https://127.0.0.1:5173/ringkasan in launcher Chrome profile.
+- PR38 remains draft; no merge/deploy or field-readiness claim. Local CSV import acceptance used provenance-labelled example data; external source truth is not independently verified by the import.
+
 # Current task update - FWI-LOCAL-RELEASE-01
 - Committed and pushed to PR38 (draft, fast-forward 61e7bf4..f569917, no force, no merge or deploy): 3033679 D13 source manifest, 7277641 G1 record, fe09796 D07+D09 privacy and retention, 52c1cfa BL1 backup root, f569917 BL2 evidence metadata.
 - CI run 52997952795 on f569917: synthetic-tests, frontend-tests and chromium-browser-integrity all success. No CI fix was needed.

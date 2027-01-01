@@ -58,6 +58,7 @@ it('prefills only the operation date; invalid capture is blocked without a reque
  expect(screen.getByLabelText('Kapan terjadi?, tanggal')).toHaveValue('2026-12-03');
 });
 it('saves an explicit event on the authorized site and preserves the vertical route for measurement',async()=>{
+ const user=userEvent.setup();
  let body:Record<string,unknown>={};
  const f=serve((path,options)=>{if(path==='/demo/v0.1/events'&&options?.method==='POST'){body=JSON.parse(String(options.body));return json({...event,...body},201);}});
  mount('?langkah=sisa');await screen.findByRole('heading',{name:'Catat kejadian'});
@@ -65,7 +66,7 @@ it('saves an explicit event on the authorized site and preserves the vertical ro
  fireEvent.change(screen.getByLabelText('Kapan terjadi?, tanggal'),{target:{value:'2026-12-03'}});
  fireEvent.change(screen.getByLabelText('Kapan terjadi?, jam'),{target:{value:'12:00'}});
  fireEvent.change(screen.getByLabelText('Kapan terjadi?, zona waktu'),{target:{value:'+08:00'}});
- fireEvent.click(screen.getByRole('button',{name:'Simpan kejadian'}));
+ await user.click(screen.getByRole('button',{name:'Simpan kejadian'}));
  await screen.findByRole('heading',{name:'Tambah pengukuran'});
  expect(body).toMatchObject({site_id:sessionA.sites[0].site_id,operation_date:'2026-12-03',occurred_at:'2026-12-03T12:00:00+08:00'});
  expect(body).not.toHaveProperty('net');expect(body).not.toHaveProperty('dispatch_quantity');
