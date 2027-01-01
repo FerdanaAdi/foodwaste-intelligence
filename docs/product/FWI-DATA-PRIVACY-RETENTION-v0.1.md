@@ -64,6 +64,18 @@ Repository state at base `72776413a3392697488cfd7b200cd3cf803f38e4`. All stored 
 | K10 | decision D14 | decision D14 | Owner | not applicable (synthetic) | pending D14 |
 | K11 | end of run | drop the schema | Owner | not applicable (synthetic) | in practice |
 
+## Amendment: LOCAL_OPERATOR mode (ADR-005)
+
+The Owner allowed a local mode by instruction on 2027-01-01 (WITA): one operator on one computer, loopback only, no account (`docs/architecture/adr/ADR-005_local-operator-mode.md`). This amendment changes the data scope for that mode only.
+
+- Allowed in LOCAL_OPERATOR: MANUAL aggregate data typed by the operator (weights, portions, quantities, references) and PUBLIC aggregate figures imported with their source. Each measurement is labelled MANUAL, PUBLIC or SYNTHETIC from its provenance.
+- Still prohibited in every mode: personal data, children's or student data, photos of people, and names in free text or `recipient_ref` (recipients are school or site codes). D07-1 to D07-5 apply in full.
+- Unchanged: FIELD/REMOTE use, any personal data, the data controller, the legal basis and real-data durations remain BLOCKED. G2 remains NOT_STARTED. OP-08, FI-02 and NI-03 remain HELD.
+- K1: one internal principal `local-operator` without a password or personal data. K2: local sessions follow the existing lifetimes.
+- K3: the operator may close an own unconfirmed save (registered intent) that is at least 2 minutes old, after checking the history; the row is removed and the audit event `closed_unconfirmed` stays. This is the local form of "purge after reconciliation".
+- K4 to K7: stored in the local schema (default `fwi_local_operator`) until the operator removes them; there is no purge or deletion tool yet (BL-4, BL-5).
+- K9: backups with `deploy/fwi-ops.ps1` stay outside the repository (BL-1) and are not encrypted (BL-6); keep them on an encrypted, access-restricted disk. K10: journey evidence stays outside the repository.
+
 ## Alternatives not chosen
 
 - D07, individual or photo pilot now: rejected; there is no controller or legal basis, and PRV-05 is unanswered.
