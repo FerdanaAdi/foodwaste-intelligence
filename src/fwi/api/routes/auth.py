@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 from sqlalchemy import select
 
-from fwi.application import demo, security, membership_admin
+from fwi.application import demo, local_operator, security, membership_admin
 from fwi.infrastructure.database.models import Membership, MembershipAdmin, WasteEvent, WriteIntent
 
 router = APIRouter(prefix='/auth', tags=['synthetic authentication'])
@@ -19,8 +19,14 @@ def factory(request):
     return value
 
 
+def local_mode(request):
+    return getattr(request.app.state, 'runtime_mode', local_operator.STANDARD) == local_operator.LOCAL
+
+
 def authenticated(request: Request):
     security.transport(request, write=request.method != 'GET')
+    if local_mode(request):
+        local_operator.check_request(request)
     with security.protected(factory(request), request.cookies.get(security.SESSION_COOKIE),
             request.headers.get('x-csrf-token'), write=request.method != 'GET', activity=False) as access:
         bind_context(request, access)
@@ -49,8 +55,33 @@ class IntentInput(BaseModel):
     event_id: UUID | None = None
 
 
+@router.get('/mode')
+def runtime_mode(request: Request, response: Response):
+    security.transport(request)
+    response.headers['Cache-Control'] = 'no-store'
+    if not local_mode(request):
+        return {'mode': local_operator.STANDARD}
+    local_operator.check_request(request)
+    return {'mode': local_operator.LOCAL, 'data_origins': ['MANUAL', 'PUBLIC']}
+
+
+@router.post('/local-session')
+def local_session(request: Request, response: Response):
+    """LOCAL_OPERATOR only: a session for the one internal principal, without login, for a loopback browser."""
+    if not local_mode(request):
+        raise security.Denied(404)
+    security.transport(request, write=True)
+    local_operator.check_request(request)
+    secret, csrf, identity = local_operator.issue_session(factory(request))
+    request.state.auth_context = identity
+    cookie(response, security.SESSION_COOKIE, secret)
+    return {'csrf_token': csrf}
+
+
 @router.get('/preauth')
 def preauth(request: Request, response: Response):
+    if local_mode(request):
+        raise security.Denied(404)  # no password login in LOCAL_OPERATOR mode
     security.transport(request)
     secret, csrf = security.bootstrap(factory(request))
     cookie(response, security.PREAUTH_COOKIE, secret)
@@ -59,6 +90,8 @@ def preauth(request: Request, response: Response):
 
 @router.post('/login')
 def login(body: Credentials, request: Request, response: Response):
+    if local_mode(request):
+        raise security.Denied(404)  # no password login in LOCAL_OPERATOR mode
     security.transport(request, write=True)
     secret, csrf, identity = security.login(factory(request), body.username, body.password,
         request.cookies.get(security.PREAUTH_COOKIE), request.headers.get('x-csrf-token'),
@@ -83,6 +116,10 @@ def context(request: Request, response: Response):
         result = {'principal_id': str(access.principal.principal_id),
                   'auth_context_id': str(access.login_session.session_id), 'csrf_token': security.csrf_for(secret),
                   'sites': [{'site_id': site, 'permissions': sorted(actions)} for site, actions in sorted(sites.items())]}
+        if local_mode(request):
+            # One operator, one organization: the browser writes and checks records for this organization only.
+            result['runtime_mode'] = local_operator.LOCAL
+            result['organization_id'] = str(local_operator.ORGANIZATION_ID)
     response.headers['Cache-Control'] = 'no-store'
     return result
 
