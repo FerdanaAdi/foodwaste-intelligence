@@ -39,6 +39,7 @@ const EventDetail = lazy(() => import("./product/screens/EventDetail"));
 const MutuData = lazy(() => import("./product/screens/MutuData"));
 const Rekomendasi = lazy(() => import("./product/screens/Rekomendasi"));
 const Analitik = lazy(() => import("./product/screens/Analitik"));
+const LokalOperator = lazy(() => import("./product/screens/LokalOperator"));
 const host = (name: "Akses" | "Bukti" | "Distribusi" | "Laporan" | "Penerimaan" | "Produksi" | "Referensi" | "Tinjauan") =>
   lazy(() => import("./product/screens/Hosts").then(m => ({ default: m[name] })));
 const Akses = host("Akses"), Bukti = host("Bukti"), Distribusi = host("Distribusi"), Laporan = host("Laporan"),
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="/operasional/produksi" element={<Produksi />} />
           <Route path="/operasional/distribusi" element={<Distribusi />} />
           <Route path="/operasional/hari" element={<HariOperasi />} />
+          <Route path="/lokal" element={<LokalOperator />} />
           <Route path="/laporan" element={<Laporan />} />
           <Route path="/pengaturan" element={<Navigate to="/pengaturan/akses" replace />} />
           <Route path="/pengaturan/akses" element={<Akses />} />

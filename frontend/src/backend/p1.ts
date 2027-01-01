@@ -1,6 +1,6 @@
 /** Provisional P1/P2 candidate client. Strict reads; one-intent POSTs that never retry. */
 import { isUUID } from './contract';
-import { AuthFailure, assertCurrent, authSnapshot, permits, protectedJson } from './auth';
+import { AuthFailure, assertCurrent, authSnapshot, organizationId, permits, protectedJson } from './auth';
 
 export type WriteResult<T> =
   | { kind: 'saved'; value: T }
@@ -392,7 +392,7 @@ export type DispositionInput = { outcome_type: string; quantity: string; mass_ba
 export const SYNTHETIC_ORG_ID = '11111111-1111-4111-8111-111111111111';
 
 export async function createBackendReceipt(input: ReceiptInput): Promise<WriteResult<Receipt>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     source_ref: input.source_ref, received_at: input.received_at, note: input.note || null };
   return p1PostOnce('/p1/v0.1/receipts', 'receipt.create', body, parseReceipt);
 }
@@ -423,7 +423,7 @@ export async function createBackendMovement(lotId: string, input: MovementInput)
 
 export async function createBackendDisposition(eventId: string,
                                                input: DispositionInput): Promise<WriteResult<Disposition>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, event_id: eventId,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, event_id: eventId,
     outcome_type: input.outcome_type, quantity: input.quantity, original_unit: 'kg',
     mass_basis: input.mass_basis, occurred_at: input.occurred_at,
     food_safety_status: input.food_safety_status, handover_ref: input.handover_ref || null };
@@ -603,7 +603,7 @@ export function parseAlertRules(value: unknown): AlertRule[] {
 
 export async function createBackendMenu(input: { menu_code: string; name: string,
 }): Promise<WriteResult<{ menu_id: string; menu_code: string }>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input };
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input };
   return p1PostOnce('/p1/v0.1/menus', 'menu.create', body, value => {
     const record = recordOf(value);
     return { menu_id: uuidField(record, 'menu_id'), menu_code: stringField(record, 'menu_code') };
@@ -614,7 +614,7 @@ export async function createBackendRecipe(input: {
   recipe_code: string; version_no: string; menu_id: string;
   lines: { item_code: string; quantity: string; mass_basis: string }[],
 }): Promise<WriteResult<Recipe>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     recipe_code: input.recipe_code, version_no: Number(input.version_no),
     menu_id: input.menu_id || null,
     lines: input.lines.map(line => ({ ...line, original_unit: 'kg' })) };
@@ -624,7 +624,7 @@ export async function createBackendRecipe(input: {
 export async function createBackendBatch(input: {
   recipe_id: string; operation_date: string; planned_output: string; mass_basis: string,
 }): Promise<WriteResult<{ batch_id: string; recipe_id: string }>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input,
     planned_output: input.planned_output || null, original_unit: 'kg' };
   return p1PostOnce('/p1/v0.1/batches', 'batch.create', body, value => {
     const record = recordOf(value);
@@ -656,7 +656,7 @@ export function readService(serviceId: string, signal?: AbortSignal): Promise<Se
 export async function createBackendDelivery(input: {
   to_site_id: string; dispatch_quantity: string; mass_basis: string; dispatched_at: string,
 }): Promise<WriteResult<Delivery>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, run_id: null,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, run_id: null,
     from_site_id: authSnapshot().site, ...input, original_unit: 'kg' };
   return p1PostOnce('/p1/v0.1/deliveries', 'delivery.create', body, parseDelivery);
 }
@@ -672,7 +672,7 @@ export async function createBackendService(input: {
   delivery_id: string; served_count: string; served_mass: string; mass_basis: string;
   sampling_frame: string; sample_size: string; sampling_method: string,
 }): Promise<WriteResult<Service>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     delivery_id: input.delivery_id || null,
     served_count: input.served_count === '' ? null : Number(input.served_count),
     served_mass: input.served_mass || null,
@@ -705,7 +705,7 @@ export async function createBackendCostReference(input: {
   scope_type: string; scope_ref: string; currency: string; amount: string; unit_basis: string;
   price_source: string; price_date: string; method_version: string,
 }): Promise<WriteResult<CostReference>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input,
     amount: input.amount || null, price_date: input.price_date || null };
   return p1PostOnce('/p2/v0.1/cost-references', 'costref.create', body, parseCostReference);
 }

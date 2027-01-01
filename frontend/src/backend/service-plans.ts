@@ -1,7 +1,7 @@
 /** Existing API, explicit intents and GET reconciliation; never POST replay. */
-import { authSnapshot, assertCurrent, protectedJson, readIntents } from './auth';
+import { authSnapshot, assertCurrent, organizationId, protectedJson, readIntents } from './auth';
 import { isUUID } from './contract';
-import { p1PostOnce, SYNTHETIC_ORG_ID, type WriteResult } from './p1';
+import { p1PostOnce, type WriteResult } from './p1';
 export type Allocation = {allocation_id:string;recipient_ref:string;allocated_portions:number|null;provenance:string;recorded_at:string};
 export type ServicePlan = {plan_id:string;organization_id:string;site_id:string;operation_date:string;service_ref:string;menu_id:string;
  total_portions:number|null;allocated_portions:number|null;missing_allocations:number;status:'draft'|'finalized';revision:number;
@@ -67,7 +67,7 @@ export async function writeServicePlan(action:'create'|'total'|'allocations'|'fi
  if(action==='create'&&text(data.service_ref)&&uuid(data.menu_id)&&text(data.business_operation_ref))
   attempt.identity={service_ref:data.service_ref,menu_id:data.menu_id,business_operation_ref:data.business_operation_ref};
  try{persistAttempt(attempt);}catch{return {kind:'unknown',message:'Metadata pengaman tidak dapat disimpan; POST tidak dikirim.',attempt};}
- const result=await p1PostOnce(path,'service.create',{...data,organization_id:SYNTHETIC_ORG_ID,site_id:context.site,operation_date:date,...(plan?{expected_revision:plan.revision}:{})},
+ const result=await p1PostOnce(path,'service.create',{...data,organization_id:organizationId(),site_id:context.site,operation_date:date,...(plan?{expected_revision:plan.revision}:{})},
   raw=>{const op=object(raw);requireValue(uuid(op.operation_id)&&typeof op.deduplicated==='boolean');
    return {operation_id:op.operation_id,deduplicated:op.deduplicated,plan:parseServicePlan(op.plan,context.site,date,plan?.plan_id)};},
   null,[200,201],id=>{attempt.intentId=id;persistAttempt(attempt);});
@@ -91,7 +91,7 @@ export async function reconcileServicePlan(attempt:PlanAttempt):Promise<{message
   const receipt=object(value);
   requireValue(receipt.intent_id===attempt.intentId&&receipt.operation_id===intent.result_id&&receipt.business_operation_ref===identity.business_operation_ref);
   plan=parseServicePlan(receipt.plan,attempt.context.site,attempt.date);
-  requireValue(plan.organization_id===SYNTHETIC_ORG_ID&&plan.menu_id===identity.menu_id&&plan.service_ref===identity.service_ref);
+  requireValue(plan.organization_id===organizationId()&&plan.menu_id===identity.menu_id&&plan.service_ref===identity.service_ref);
  }
  assertCurrent(attempt.context);
  clearAttempt(attempt);
@@ -104,7 +104,7 @@ export async function readServiceMenus(signal?:AbortSignal):Promise<Menu[]>{
  const {response,value}=await protectedJson('/p1/v0.1/menus?site_id='+encodeURIComponent(context.site),{},signal);
  assertCurrent(context);requireValue(response.ok&&Array.isArray(value));const ids=new Set<string>();
  return value.map(raw=>{const m=object(raw);
-  requireValue(uuid(m.menu_id)&&m.organization_id===SYNTHETIC_ORG_ID&&m.site_id===context.site&&text(m.menu_code)&&text(m.name)&&stamp(m.recorded_at)&&!ids.has(m.menu_id));
+  requireValue(uuid(m.menu_id)&&m.organization_id===organizationId()&&m.site_id===context.site&&text(m.menu_code)&&text(m.name)&&stamp(m.recorded_at)&&!ids.has(m.menu_id));
   ids.add(m.menu_id);return m as unknown as Menu;
  });
 }

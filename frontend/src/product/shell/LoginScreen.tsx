@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router';
 import { ShieldCheck } from 'lucide-react';
-import { checkSession, invalidateAuth, login } from '@/backend/auth';
+import { checkSession, invalidateAuth, localOperatorSeen, login } from '@/backend/auth';
 import { Button, Field, Loading, Notice } from '../ui/primitives';
 
 /** Plain-language login feedback. The neutral "please sign in" prompt is not an error; protocol detail is not shown. */
@@ -15,11 +15,30 @@ function loginMessage(raw: string): { tone: 'danger' | 'warn'; text: string } | 
   return { tone: 'danger', text: 'Belum berhasil masuk. Coba lagi.' };
 }
 
+/** LOCAL_OPERATOR (ADR-005): no account form. The session opens automatically for this computer's browser only. */
+function LocalSession({ phase, message }: { phase: 'checking' | 'anonymous' | 'blocked'; message: string }) {
+  const closed = /ditutup|diverifikasi kembali/.test(message);
+  return <main className="flex min-h-screen items-center px-6 py-10 sm:px-12">
+    <section aria-labelledby="lokal-h" className="mx-auto w-full max-w-md">
+      <p className="fx-serif mb-6 text-[20px] font-semibold">FoodWaste Intelligence</p>
+      <h1 id="lokal-h" className="text-[28px] font-medium">Operator lokal</h1>
+      <p className="mt-1.5 text-[15px] text-fx-ink2">Mode ini tidak memakai akun atau kata sandi. Sesi hanya dibuka untuk browser di komputer ini.</p>
+      <div className="mt-5 space-y-3">
+        {message && !closed && phase !== 'checking' && <Notice tone="danger">{message}</Notice>}
+        {phase === 'checking' ? <Loading label="Membuka sesi operator lokal…" />
+          : <Button variant="primary" className="w-full" onClick={() => { invalidateAuth('', 'checking'); void checkSession(); }}>Buka sesi lokal</Button>}
+      </div>
+      <p className="mt-6 flex items-center gap-2 text-[13px] text-fx-ink3"><ShieldCheck aria-hidden size={14} />Prototipe riset independen. Bukan sistem resmi BGN.</p>
+    </section>
+  </main>;
+}
+
 /** Sign-in. Credentials are cleared on every submit and whenever the session context changes (existing security rule). */
 export default function LoginScreen({ phase, message, notice }: { phase: 'checking' | 'anonymous' | 'blocked'; message: string; notice: string }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const navigate = useNavigate();
+  if (localOperatorSeen()) return <LocalSession phase={phase} message={message} />;
   return <main className="grid min-h-screen lg:grid-cols-[minmax(0,1fr)_minmax(0,28rem)]">
     <section aria-label="Tentang FWI" className="hidden bg-fx-ink px-14 py-12 text-[#e6e8e2] lg:flex lg:flex-col lg:justify-between">
       <div className="fx-serif text-[22px] font-semibold">FoodWaste Intelligence</div>

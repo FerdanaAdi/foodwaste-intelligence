@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
 import { authSnapshot, subscribeAuth, checkSession, invalidateAuth, listenForAuthChanges,
-  login, logout, readIntents, selectSite } from '@/backend/auth';
+  localOperatorSeen, login, logout, readIntents, selectSite } from '@/backend/auth';
 import { CAPTURE_JOURNAL_KEY } from '@/backend/write';
 import { isUUID } from '@/backend/contract';
 
@@ -62,7 +62,9 @@ export default function BackendAuthBoundary() {
     <details className="ux-technical"><summary>Tentang keamanan sesi latihan</summary><p>Cookie sesi HttpOnly; hanya HTTPS lokal yang disetujui. Data DemoStore tetap terpisah.</p></details>
     {auth.message && <p role="alert">{auth.message}</p>}
     {loginNotice && <p role="status">{loginNotice}</p>}
-    {auth.phase === 'checking' ? <p role="status">Memverifikasi sesi…</p> : <form className="space-y-3" onSubmit={e => {
+    {auth.phase === 'checking' ? <p role="status">Memverifikasi sesi…</p> : localOperatorSeen()
+      ? <p role="status">Mode operator lokal tidak memakai akun atau kata sandi. Klik Periksa sesi untuk membuka sesi lokal.</p>
+      : <form className="space-y-3" onSubmit={e => {
       e.preventDefault(); setLoginNotice(''); const credential = password, account = username; setPassword(''); setUsername('');
       void login(account, credential).then(() => navigate('/backend-demo', { replace: true })).catch(() => {});
     }}>

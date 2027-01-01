@@ -3,11 +3,12 @@ import {authSnapshot,subscribeAuth,assertCurrent,permits} from '@/backend/auth';
 import {BACKEND_MASS_BASES} from '@/backend/contract';
 import {reference as canonicalReference,commandPath,operationJournal,subscribeOperations,readOperation,recoverOperation,writeOperation,rows,text,quantity,portions,uuid,instant,InputError,type Attempt,type Module,type Row,type Snapshot} from '@/backend/operations';
 import {Button,Notice,Section} from '../ui/primitives';
+import {initialOperationDate} from '../lib/operationDate';
 export const inputClass='w-full min-w-0 rounded border border-fx-line bg-white px-3 py-2 text-[15px] text-fx-ink focus-visible:outline-2 focus-visible:outline-offset-2';
 export function Field({label,value,onChange,type='text'}:{label:string;value:string;onChange:(s:string)=>void;type?:string}){return <label className="block min-w-0 text-[14px]">{label}<input className={inputClass} type={type} value={value} onChange={e=>onChange(e.target.value)}/></label>;}
 export function useOperations(module:Module){
  const context=useRef(authSnapshot()).current,alive=useRef(false),seq=useRef(0),gate=useRef(false);
- const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[id,setId]=useState(''),[date,setDate]=useState('2026-12-03'),[reference,setReference]=useState(''),[source,setSource]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[conflict,setConflict]=useState(false),[conflictReady,setConflictReady]=useState(false);
+ const [snapshot,setSnapshot]=useState<Snapshot|null>(null),[id,setId]=useState(''),[date,setDate]=useState(()=>initialOperationDate('2026-12-03')),[reference,setReference]=useState(''),[source,setSource]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[conflict,setConflict]=useState(false),[conflictReady,setConflictReady]=useState(false);
  const journal=useSyncExternalStore(subscribeOperations,operationJournal),owned=useRef<Attempt|null>(journal.pending?.module===module?journal.pending:null),seen=useRef(journal.resolution);
  const pending=journal.pending??(journal.invalid?{module,action:'create'} as Attempt:null);
  const resolution=journal.resolution,ownResolution=resolution&&resolution!==seen.current&&owned.current?.module===resolution.attempt.module&&owned.current?.path===resolution.attempt.path&&owned.current?.reference===resolution.attempt.reference;

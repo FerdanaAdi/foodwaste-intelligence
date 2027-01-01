@@ -1,7 +1,7 @@
 /** Existing procurement/execution APIs. Decimal quantities stay strings; UNKNOWN never replays. */
-import {authSnapshot,subscribeAuth,assertCurrent,protectedJson,readIntents} from './auth';
+import {authSnapshot,subscribeAuth,assertCurrent,organizationId,protectedJson,readIntents} from './auth';
 import {isUUID} from './contract';
-import {p1PostOnce,SYNTHETIC_ORG_ID} from './p1';
+import {p1PostOnce} from './p1';
 export type Row=Record<string,unknown>;
 export type Snapshot=Row&{organization_id:string;site_id:string;operation_date:string;revision:number;provenance:string};
 export type Module='procurement'|'execution'|'ccp'|'finance';
@@ -78,7 +78,7 @@ function publishJournal(patch:Partial<Journal>={}){journal={...operationJournal(
 export function pendingOperation():Attempt|null{const j=operationJournal();requireValue(!j.invalid);return j.pending;}
 
 export function parseSnapshot(m:Module,v:unknown,site:string,date:string,id?:string):Snapshot{
- const s=row(v),pk=m==='procurement'?'order_id':'execution_id';uuid(s[pk]);requireValue(s.site_id===site&&s.organization_id===SYNTHETIC_ORG_ID&&s.operation_date===date&&(!id||s[pk]===uuid(id))&&Number.isSafeInteger(s.revision)&&Number(s.revision)>0&&typeof s.provenance==='string');
+ const s=row(v),pk=m==='procurement'?'order_id':'execution_id';uuid(s[pk]);requireValue(s.site_id===site&&s.organization_id===organizationId()&&s.operation_date===date&&(!id||s[pk]===uuid(id))&&Number.isSafeInteger(s.revision)&&Number(s.revision)>0&&typeof s.provenance==='string');
  if(m==='procurement'){
   requireValue(['draft','finalized','cancelled'].includes(String(s.status))&&typeof s.order_ref==='string');
   for(const l of rows(s.lines)){uuid(l.line_id);requireValue(typeof l.original_unit==='string');for(const f of ['ordered_quantity','received_quantity','remaining_quantity','variance_quantity'])requireValue(l[f]===null||typeof l[f]==='string'&&/^[+-]?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/.test(l[f] as string));rows(l.allocations);rows(l.receipts);for(const lot of rows(l.lots)){uuid(lot.lot_id);requireValue(typeof lot.quantity==='string');}}
@@ -105,7 +105,7 @@ function entry(e:Row){requireValue(isId(e.actor_principal_id)&&instantText(e.rec
 /** Site/org-scoped CCP or finance entity. Numbers stay strings; computed totals/valuations are rejected. */
 export function parseRecord(kind:RecordKind,v:unknown,site:string,id?:string):Row{
  const s=row(v),pk=kind==='sop'?'sop_version_id':kind==='observation'?'observation_id':'fact_id';uuid(s[pk]);
- requireValue(s.site_id===site&&s.organization_id===SYNTHETIC_ORG_ID&&(!id||s[pk]===uuid(id)));entry(s);
+ requireValue(s.site_id===site&&s.organization_id===organizationId()&&(!id||s[pk]===uuid(id)));entry(s);
  if(kind==='sop'){
   requireValue(typeof s.sop_ref==='string'&&revisionOf(s.version)&&(CCP_STAGES as readonly unknown[]).includes(s.stage)&&['needs_validation','invalid'].includes(String(s.validation_status))&&signedText(s.lower_limit)&&signedText(s.upper_limit)&&typeof s.original_unit==='string'&&typeof s.service_ref==='string'&&typeof s.source_ref==='string'&&typeof s.effective_from==='string'&&(s.effective_until===null||typeof s.effective_until==='string'));
   if(s.approval!==undefined&&s.approval!==null){const e=row(s.approval);entry(e);requireValue(e.kind==='sop_approval'&&e.sop_version_id===s.sop_version_id&&typeof e.detail==='string');}
@@ -139,7 +139,7 @@ const writePermission:Record<Module,string>={procurement:'receipt.create',execut
 export type DefinitiveRejection=(status:number|undefined)=>void;
 async function journaledWrite<T>(a:Attempt,data:Row,parse:(raw:unknown,site:string)=>T,onDefinitive?:DefinitiveRejection){const c=authSnapshot();assertCurrent(c);Object.assign(a,validateAttempt(a));const dataBody=payload(data) as Row;requireValue(!pendingOperation()&&!operationJournal().busy);const k=key();sessionStorage.setItem(k,JSON.stringify(a));publishJournal({busy:true});
  // CCP/finance schemas forbid extra fields; only procurement/execution carry the operation day in every command.
- const body=isRecordModule(a.module)?{...dataBody,organization_id:SYNTHETIC_ORG_ID,site_id:c.site,business_operation_ref:a.reference}:{...dataBody,organization_id:SYNTHETIC_ORG_ID,site_id:c.site,operation_date:a.date,business_operation_ref:a.reference};
+ const body=isRecordModule(a.module)?{...dataBody,organization_id:organizationId(),site_id:c.site,business_operation_ref:a.reference}:{...dataBody,organization_id:organizationId(),site_id:c.site,operation_date:a.date,business_operation_ref:a.reference};
  try{
  // k is bound to the original principal/site, so a definitive rejection clears exactly this attempt even if auth closes.
  const result=await p1PostOnce(a.path,writePermission[a.module],body,raw=>parse(raw,c.site),null,[200,201],intentId=>{a.intentId=intentId;sessionStorage.setItem(k,JSON.stringify(a));publishJournal();},

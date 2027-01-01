@@ -3,11 +3,11 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { BACKEND_MASS_BASES, BACKEND_STATUSES, isUUID, type BackendEvent, type BackendMeasurement } from "@/backend/contract";
 import { readBackendEvent, readBackendMeasurements } from "@/backend/client";
 import {
-  SYNTHETIC_ORG_ID, clearCaptureJournal, createBackendEvent, createBackendMeasurement,
+  clearCaptureJournal, createBackendEvent, createBackendMeasurement,
   eventErrors, measurementErrors, readCaptureJournal, saveCaptureJournal,
   type CaptureJournal, type EventInput, type MeasurementInput,
 } from "@/backend/write";
-import { authSnapshot, permits, subscribeAuth } from '@/backend/auth';
+import { authSnapshot, organizationId, permits, subscribeAuth } from '@/backend/auth';
 import { UncertainResultState } from '@/components/states/DisplayStates';
 
 import { PageHeading, EventContext, PolicyNotice, TimestampInput, observationLabels, basisLabels } from '@/components/operational/OperationalUI';
@@ -27,7 +27,7 @@ export default function BackendCapturePage() {
   const [eventId, setEventId] = useState<string | null>(null);
   const [confirmedEvent, setConfirmedEvent] = useState<BackendEvent | null>(null);
   const [history, setHistory] = useState<BackendMeasurement[] | null>(null);
-  const [eventInput, setEventInput] = useState<EventInput>({ organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, event_type: "" as EventInput["event_type"], occurred_at: "", stage_code: "", process_step: "", operation_date: "" });
+  const [eventInput, setEventInput] = useState<EventInput>({ organization_id: organizationId(), site_id: authSnapshot().site, event_type: "" as EventInput["event_type"], occurred_at: "", stage_code: "", process_step: "", operation_date: "" });
   const [measurement, setMeasurement] = useState<MeasurementInput>(initialMeasurement);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [readFeedback, setReadFeedback] = useState<string | null>(null);

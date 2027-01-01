@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { CheckCircle2 } from 'lucide-react';
-import { authSnapshot, permits } from '@/backend/auth';
+import { authSnapshot, organizationId, permits } from '@/backend/auth';
 import { listBackendEvents, readBackendEvent, readBackendMeasurements } from '@/backend/client';
 import { BACKEND_MASS_BASES, isAwareTimestamp, isUUID, type BackendMeasurement } from '@/backend/contract';
-import { SYNTHETIC_ORG_ID, clearCaptureJournal, createBackendEvent, createBackendMeasurement, eventErrors, measurementErrors,
+import { clearCaptureJournal, createBackendEvent, createBackendMeasurement, eventErrors, measurementErrors,
   readCaptureJournal, saveCaptureJournal, type CaptureJournal, type EventInput, type MeasurementInput } from '@/backend/write';
 import { useSyncExternalStore } from 'react';
 import { subscribeAuth } from '@/backend/auth';
@@ -98,7 +98,7 @@ function NewEvent({ invalid, workflow }: { invalid: boolean; workflow?: Workflow
     if (!type) next['jenis'] = 'Pilih jenis kejadian.';
     if (!at || !isAwareTimestamp(at)) next['waktu-d'] = 'Isi tanggal dan jam kejadian.';
     if (edibility && !source.trim()) next['sumber-klasifikasi'] = 'Isi sumber penilaian bagian pangan, atau kosongkan pilihan bagian pangan.';
-    const input: EventInput = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, event_type: type as EventInput['event_type'], occurred_at: at,
+    const input: EventInput = { organization_id: organizationId(), site_id: authSnapshot().site, event_type: type as EventInput['event_type'], occurred_at: at,
       stage_code: stage, process_step: step, operation_date: opDate,
       ...(edibility ? { edibility_status: edibility as EventInput['edibility_status'], classification_source: source } : {}) };
     if (!Object.keys(next).length) Object.assign(next, Object.fromEntries(Object.entries(eventErrors(input)).map(([k, m]) => [k === 'occurred_at' ? 'waktu-d' : k, m])));

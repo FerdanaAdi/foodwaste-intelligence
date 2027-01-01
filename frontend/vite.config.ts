@@ -39,6 +39,11 @@ const MASTER_HISTORY = "/demo/v0.1/master/references/history";
 const EVIDENCE = "/demo/v0.1/evidence";
 const REVIEWS = "/demo/v0.1/reviews";
 const EXPORT = "/demo/v0.1/export";
+// LOCAL_OPERATOR mode (ADR-005). The backend answers these only when it runs in that mode; otherwise 404.
+const LOCAL_PREFIX = "/local/v0.1/";
+const LOCAL_GET = ["/auth/mode", "/local/v0.1/setup"];
+const LOCAL_POST = ["/auth/local-session", "/local/v0.1/setup", "/local/v0.1/public-imports"];
+const LOCAL_CLOSE = /^\/local\/v0\.1\/intents\/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\/close$/;
 const QUERY_KEYS: Record<string, string[]> = {
   ["/auth/memberships"]: ["site_id"],
   [LEDGER_LIST]: ["site_id", "event_type", "stage_code", "operation_date_from", "operation_date_to", "page", "page_size"],
@@ -110,7 +115,7 @@ export default defineConfig({
     name: "fwi-synthetic-demo-scoped-proxy",
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        if (!request.url?.startsWith('/auth/') && !request.url?.startsWith("/demo/v0.1/") && !request.url?.startsWith("/p1/v0.1/") && !request.url?.startsWith("/p2/v0.1/")) { next(); return; }
+        if (!request.url?.startsWith('/auth/') && !request.url?.startsWith("/demo/v0.1/") && !request.url?.startsWith("/p1/v0.1/") && !request.url?.startsWith("/p2/v0.1/") && !request.url?.startsWith(LOCAL_PREFIX)) { next(); return; }
         const [route, query = ""] = request.url.split("?");
         const isP1Get = OPS_GET.test(request.url) || P1_GET.test(request.url) || P1_GET_QUERY.test(request.url) || P2_GET.test(request.url);
         const isP1Post = OPS_POST.test(request.url) || P1_POST.test(request.url) || P2_POST.test(request.url);
@@ -119,8 +124,8 @@ export default defineConfig({
         const scopedGet = ["/p2/v0.1/recommendations", LEDGER_LIST, DATA_QUALITY, MASTER_NAMESPACES, MASTER_REFERENCES, MASTER_HISTORY, EVIDENCE, REVIEWS, EXPORT];
         const scopedPost = [EVIDENCE, REVIEWS];
         const method = request.method;
-        const allowed = method === "GET" ? (EVIDENCE_CONTENT.test(route) || route === "/demo/v0.1/administration" || isP1Get || isEvent || isHistory || ['/auth/preauth','/auth/session','/auth/intents','/auth/memberships', ...scopedGet].includes(route))
-          : method === "POST" ? (EVIDENCE_CONTENT.test(route) || PROPOSAL_APPROVAL.test(route) || route === MASTER_REFERENCES || isP1Post || route === EVENT_CREATE || isHistory || ['/auth/login','/auth/logout','/auth/intents','/auth/memberships', ...scopedPost].includes(route)) : false;
+        const allowed = method === "GET" ? (EVIDENCE_CONTENT.test(route) || route === "/demo/v0.1/administration" || isP1Get || isEvent || isHistory || ['/auth/preauth','/auth/session','/auth/intents','/auth/memberships', ...LOCAL_GET, ...scopedGet].includes(route))
+          : method === "POST" ? (EVIDENCE_CONTENT.test(route) || PROPOSAL_APPROVAL.test(route) || route === MASTER_REFERENCES || isP1Post || route === EVENT_CREATE || isHistory || ['/auth/login','/auth/logout','/auth/intents','/auth/memberships', ...LOCAL_POST, ...scopedPost].includes(route) || LOCAL_CLOSE.test(route)) : false;
         if (!allowed) {
           response.statusCode = method === "GET" || method === "POST" ? 404 : 405;
           response.end("Synthetic demo route/method not allowed."); return;
@@ -167,7 +172,7 @@ export default defineConfig({
     https,
     strictPort: true,
     proxy: {
-      "^/(?:auth/(?:preauth|session|login|logout|intents|memberships)(?:\\?.*)?|demo/v0\\.1/(?:events(?:/[0-9a-fA-F-]+(?:/measurements)?)?|data-quality|master/(?:namespaces|references(?:/history)?)|evidence(?:/[0-9a-fA-F-]+/content)?|reviews(?:/[0-9a-fA-F-]+/approval)?|administration|export)(?:\\?.*)?|p[12]/v0\\.1(?:/[a-zA-Z0-9_-]+)*(?:\\?.*)?)$": {
+      "^/(?:auth/(?:preauth|session|login|logout|intents|memberships|mode|local-session)(?:\\?.*)?|local/v0\\.1/(?:setup|public-imports|intents/[0-9a-fA-F-]{36}/close)|demo/v0\\.1/(?:events(?:/[0-9a-fA-F-]+(?:/measurements)?)?|data-quality|master/(?:namespaces|references(?:/history)?)|evidence(?:/[0-9a-fA-F-]+/content)?|reviews(?:/[0-9a-fA-F-]+/approval)?|administration|export)(?:\\?.*)?|p[12]/v0\\.1(?:/[a-zA-Z0-9_-]+)*(?:\\?.*)?)$": {
         target: `https://127.0.0.1:${backendPort}`,
         secure: true,
         agent: tlsReady ? new Agent({ ca: readFileSync(tlsPaths[2]!), rejectUnauthorized: true }) : undefined,

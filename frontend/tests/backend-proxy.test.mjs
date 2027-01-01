@@ -82,6 +82,20 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
     for (const url of ["/demo/v0.1/evidence", "/demo/v0.1/reviews", "/auth/memberships", "/demo/v0.1/master/references", `/demo/v0.1/reviews/${target}/approval`, copilotPath]) {
       assert.equal((await fetch(origin + url, { method: "POST", headers: jsonHeaders, body: "{}" })).status, 200);
     }
+    // LOCAL_OPERATOR (ADR-005): exact routes and methods only. The backend still decides whether it runs in that mode.
+    const localReads = ["/auth/mode", "/local/v0.1/setup"];
+    const localWrites = ["/auth/local-session", "/local/v0.1/setup", "/local/v0.1/public-imports", `/local/v0.1/intents/${target}/close`];
+    for (const url of localReads) assert.equal((await fetch(origin + url, { headers: jsonHeaders })).status, 200);
+    for (const url of localWrites) assert.equal((await fetch(origin + url, { method: "POST", headers: jsonHeaders, body: "{}" })).status, 200);
+    for (const [url, method] of [["/auth/local-session", "GET"], ["/local/v0.1/public-imports", "GET"], ["/auth/mode", "POST"],
+      ["/local/v0.1/setup?unexpected=1", "GET"], ["/local/v0.1/public-imports?site_id=x", "POST"], ["/local/v0.1/other", "POST"], ["/local/v0.1/", "GET"],
+      [`/local/v0.1/intents/${target}/close`, "GET"], ["/local/v0.1/intents/not-a-uuid/close", "POST"], [`/local/v0.1/intents/${target}`, "POST"]]) {
+      assert.equal((await fetch(origin + url, { method, headers: jsonHeaders, body: method === "POST" ? "{}" : undefined })).status, 404);
+    }
+    assert.equal((await fetch(origin + "/local/v0.1/setup", { method: "PUT", headers: jsonHeaders })).status, 405);
+    assert.equal((await fetch(origin + "/auth/local-session", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 403);
+    assert.equal((await fetch(origin + "/auth/local-session", { method: "POST", headers: { ...jsonHeaders, origin: "https://evil.invalid" }, body: "{}" })).status, 403);
+    assert.equal((await fetch(origin + "/local/v0.1/public-imports", { method: "POST", headers: { ...jsonHeaders, "Content-Type": "text/csv" }, body: "a" })).status, 415);
     // New read routes do not grant arbitrary query keys or namespace/export writes.
     for (const url of ["/auth/memberships?unexpected=1", "/demo/v0.1/events?unexpected=1", "/demo/v0.1/export?unexpected=1",
       "/demo/v0.1/evidence?site_id=unapproved", "/demo/v0.1/reviews?unexpected=1",
@@ -103,7 +117,9 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
     assert.equal((await fetch(origin + "/demo/v0.1/events", { method: "POST", headers: { "content-type": "application/json", origin: "http://evil.example" }, body: "{}" })).status, 403);
     // Copilot: only the exact JSON POST forwards; query strings, GET, other paths and methods fail closed.
     assert.ok(received.every(r => (!r.headers.cookie || r.headers.cookie === '__Host-fwi-session=synthetic-test-only') && !r.headers.authorization && !r.headers["proxy-authorization"]));
-    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST", "POST"]);
+    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST", "POST",
+      ...localReads.map(() => "GET"), ...localWrites.map(() => "POST")]);
+    assert.deepEqual(received.slice(-(localReads.length + localWrites.length)).map(r => r.url), [...localReads, ...localWrites]);
   } finally {
     if (vite) await vite.close();
     backend.closeAllConnections();

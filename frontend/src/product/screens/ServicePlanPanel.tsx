@@ -3,6 +3,7 @@ import {authSnapshot,subscribeAuth,assertCurrent,permits} from '@/backend/auth';
 import {isUUID} from '@/backend/contract';
 import {readServiceMenus,type Menu,readServicePlan,writeServicePlan,reconcileServicePlan,loadPlanAttempt,type ServicePlan,type PlanAttempt} from '@/backend/service-plans';
 import {Section,Notice} from '../ui/primitives';
+import {initialOperationDate} from '../lib/operationDate';
 const control='w-full rounded border border-fx-line bg-white px-3 py-2 text-[15px] text-fx-ink outline-offset-2 focus-visible:outline-2';
 const button='rounded border border-fx-line bg-white px-3 py-2 text-[14px] font-semibold text-fx-ink focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50';
 const display=(v:number|null)=>v===null?'Belum tersedia (missing)':v.toLocaleString('id-ID')+' porsi';
@@ -13,8 +14,8 @@ export default function ServicePlanPanel(){
 }
 function PlanEditor(){
  const context=useRef(authSnapshot()).current,alive=useRef(true),serial=useRef(0);
- const restored=useRef((()=>{try{return loadPlanAttempt();}catch{return {path:'/p1/v0.1/service-plans',date:'2026-12-03',context} as PlanAttempt;}})()).current;
- const [date,setDate]=useState(restored?.date??'2026-12-03'),[id,setId]=useState(restored?.planId??''),[plan,setPlan]=useState<ServicePlan|null>(null);
+ const restored=useRef((()=>{try{return loadPlanAttempt();}catch{return {path:'/p1/v0.1/service-plans',date:initialOperationDate('2026-12-03'),context} as PlanAttempt;}})()).current;
+ const [date,setDate]=useState(restored?.date??initialOperationDate('2026-12-03')),[id,setId]=useState(restored?.planId??''),[plan,setPlan]=useState<ServicePlan|null>(null);
  const [service,setService]=useState(''),[menu,setMenu]=useState(''),[total,setTotal]=useState('');
  const [menus,setMenus]=useState<Menu[]>([]),[menuLoading,setMenuLoading]=useState(true),[menuError,setMenuError]=useState('');
  const [recipient,setRecipient]=useState(''),[allocation,setAllocation]=useState(''),[reference,setReference]=useState(''),[source,setSource]=useState('');

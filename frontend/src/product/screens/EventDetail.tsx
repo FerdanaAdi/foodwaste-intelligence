@@ -7,6 +7,7 @@ import { useResource } from '../adapters/useResource';
 import { newestFirst } from '../adapters/events';
 import { EDIBILITY, EVENT_TYPE, EVENT_TYPE_HINT, MASS_BASIS, OBSERVATION, OBSERVATION_HINT, stageLabel } from '../lib/vocab';
 import { formatDate, formatDateTime, formatKg, shortRef } from '../lib/format';
+import { dataOrigin } from '../lib/publicImport';
 import { Badge, ButtonLink, EmptyState, Facts, Loading, Notice, Section } from '../ui/primitives';
 
 const tone = (s: BackendMeasurement['observation_status']) =>
@@ -27,7 +28,8 @@ function MeasurementItem({ m }: { m: BackendMeasurement }) {
     </p>
     <p className="text-[14px] text-fx-ink3">{OBSERVATION_HINT[m.observation_status]}</p>
     {hasNumber && <p className="num mt-1 text-[14px] text-fx-ink2">Total dengan wadah {formatKg(m.gross)}, wadah {formatKg(m.tare)}, pangan {formatKg(m.net)}</p>}
-    <p className="mt-1 text-[14px] text-fx-ink2">Cara: {m.measurement_method}. Sumber: {m.provenance}.{m.instrument_ref ? ` Alat: ${m.instrument_ref}.` : ''}</p>
+    <p className="mt-1 text-[14px] text-fx-ink2"><Badge tone={dataOrigin(m.provenance) === 'PUBLIC' ? 'accent' : 'neutral'}>Asal data: {dataOrigin(m.provenance)}</Badge> Cara: {m.measurement_method}. Sumber: {m.provenance}.{m.instrument_ref ? ` Alat: ${m.instrument_ref}.` : ''}</p>
+    {m.sample_context && <p className="mt-0.5 text-[13px] text-fx-ink3">Konteks: {m.sample_context}</p>}
     <details className="mt-1 text-[13px] text-fx-ink3"><summary>Rincian teknis</summary>
       <p className="mono mt-1 break-all">ID pengukuran: {m.measurement_id}</p>
       <p className="mt-0.5">Dicatat sistem: {formatDateTime(m.recorded_at)}{m.original_value_lexeme ? `. Nilai diketik: ${m.original_value_lexeme}` : ''}</p>
