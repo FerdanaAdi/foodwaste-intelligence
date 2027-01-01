@@ -6,7 +6,7 @@ LOCAL_OPERATOR (ADR-005) lets one operator use FWI on one Windows computer witho
 
 - Windows with PowerShell 5.1.
 - Python 3.11 or newer with the project installed (`pip install -e .`). The launcher looks for `-Python`, then `FWI_PYTHON`, then `.venv` in the repository, then `..\foodwaste-intelligence\.venv`.
-- PostgreSQL 18 on 127.0.0.1:5432 with role `fwi_test` and database `fwi_demo_test`, authenticated through pgpass (`%APPDATA%\postgresql\pgpass.conf`). No password is passed on the command line.
+- PostgreSQL 18 on 127.0.0.1:5432 with role `fwi_dev` and operator database `fwi_demo_dev` (separate from `fwi_test` / `fwi_demo_test`), authenticated through pgpass (`%APPDATA%\postgresql\pgpass.conf`). No password is passed on the command line.
 - Node.js 20 or newer, and `npm ci` run once in `frontend`.
 - openssl (Git for Windows) and Chrome or Edge.
 - Ports 8000 and 5173 free.
@@ -22,7 +22,7 @@ powershell -NoProfile -File deploy\fwi-local.ps1 stop
 powershell -NoProfile -File deploy\fwi-local.ps1 restart
 ```
 
-`deploy\fwi-local.cmd start` (or double-clicking it) does the same. Options: `-NoBrowser`, `-DataDir <folder outside the repository>`, `-Schema fwi_local_<name>`, `-DatabaseUrl postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_demo_test`, `-Python <python.exe>`.
+`deploy\fwi-local.cmd start` (or double-clicking it) does the same. Options: `-NoBrowser`, `-DataDir <folder outside the repository>`, `-Schema fwi_local_<name>`, `-DatabaseUrl postgresql+psycopg://fwi_dev@127.0.0.1:5432/fwi_demo_dev`, `-Python <python.exe>`.
 
 Start runs these steps and stops at the first failure with a message:
 
@@ -37,9 +37,9 @@ Stop ends the backend, the frontend and the launcher's browser window, and delet
 
 ## Where data lives
 
-- PostgreSQL schema `fwi_local_operator` in database `fwi_demo_test` (change with `-Schema`).
+- PostgreSQL schema `fwi_local_operator` in operator database `fwi_demo_dev` (change with `-Schema`).
 - `%LOCALAPPDATA%\FWI\local-operator` (change with `-DataDir`), restricted to the current user: `evidence\` (uploaded evidence files, metadata removed), `logs\`, `browser-profile\`, `run\` (state and TLS of the current run).
-- Backup: `powershell -NoProfile -File deploy\fwi-ops.ps1 -Command Backup -Schema fwi_local_operator -Out <private folder outside the repository>`. Backups are not encrypted (BL-6); keep them on an encrypted disk. A restore goes into a new schema, which you can then open with `-Schema`.
+- Backup: `powershell -NoProfile -File deploy\fwi-ops.ps1 -Command Backup -Database fwi_demo_dev -PgUser fwi_dev -Schema fwi_local_operator -Out <private folder outside the repository>`. Backups are not encrypted (BL-6); keep them on an encrypted disk. A restore goes into a new schema, which you can then open with `-Schema`.
 
 ## Using the app from an empty database
 
@@ -81,15 +81,15 @@ If a save's result is unknown, the app shows "Ada penyimpanan yang hasilnya belu
 
 ## Verification journey (separate schema)
 
-The browser journey must use its own schema and folder so the operator's data is never touched:
+The browser journey must use its own schema and folder in the test database so the operator's data is never touched:
 
 ```powershell
 $d = 'D:\FWI-evidence\journey-data'; $e = 'D:\FWI-evidence\journey'
-powershell -NoProfile -File deploy\fwi-local.ps1 start -NoBrowser -Schema fwi_local_journey -DataDir $d
+powershell -NoProfile -File deploy\fwi-local.ps1 start -NoBrowser -DatabaseUrl postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_demo_test -Schema fwi_local_journey -DataDir $d
 node deploy\local-operator-journey.mjs create $d $e
-powershell -NoProfile -File deploy\fwi-local.ps1 restart -NoBrowser -Schema fwi_local_journey -DataDir $d
+powershell -NoProfile -File deploy\fwi-local.ps1 restart -NoBrowser -DatabaseUrl postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_demo_test -Schema fwi_local_journey -DataDir $d
 node deploy\local-operator-journey.mjs verify $d $e
-powershell -NoProfile -File deploy\fwi-local.ps1 stop -Schema fwi_local_journey -DataDir $d
+powershell -NoProfile -File deploy\fwi-local.ps1 stop -DatabaseUrl postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_demo_test -Schema fwi_local_journey -DataDir $d
 ```
 
 `create` checks the absence of any login form, the local session, setup, manual event and measurements, menu, service plan with a recipient code, procurement with partial receipt and lot, the public import, KPI HELD, CCP "needs validation" and axe (WCAG 2.1 A/AA) on each page. `verify`, after the restart, checks the same operator identity with a new session, every stored record and label, and closes the unconfirmed save left by the refused CCP approval. Results and screenshots go to the evidence folder.

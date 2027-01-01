@@ -7,7 +7,7 @@ FWI LOCAL_OPERATOR launcher (ADR-005): one operator on this computer, no account
   powershell -NoProfile -File deploy\fwi-local.ps1 restart   stop, then start
   (deploy\fwi-local.cmd <command> does the same.)  Options: -NoBrowser, -DataDir, -Schema, -DatabaseUrl, -Python.
 
-Data persists in the PostgreSQL schema (default fwi_local_operator in database fwi_demo_test) and in -DataDir (default
+Data persists in the PostgreSQL schema (default fwi_local_operator in operator database fwi_demo_dev; tests use fwi_demo_test) and in -DataDir (default
 %LOCALAPPDATA%\FWI\local-operator: evidence files, logs, browser profile). Stop and restart never delete data.
 Safety: both servers bind 127.0.0.1 only. The backend opens the no-login session only for a loopback peer with the exact
 local Host and the pinned origin https://127.0.0.1:5173, and keeps CSRF, site authorization and audit. TLS uses a
@@ -19,7 +19,7 @@ param(
   [Parameter(Position = 0)][ValidateSet('start', 'stop', 'restart', 'status')][string]$Command = 'start',
   [switch]$NoBrowser,
   [string]$DataDir = (Join-Path $env:LOCALAPPDATA 'FWI\local-operator'),
-  [string]$DatabaseUrl = 'postgresql+psycopg://fwi_test@127.0.0.1:5432/fwi_demo_test',
+  [string]$DatabaseUrl = 'postgresql+psycopg://fwi_dev@127.0.0.1:5432/fwi_demo_dev',
   [ValidatePattern('^fwi_local_[a-z0-9_]{1,40}$')][string]$Schema = 'fwi_local_operator',
   [string]$Python = '',
   [int]$ReadyTimeoutSeconds = 120
