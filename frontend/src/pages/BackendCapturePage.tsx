@@ -3,11 +3,11 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { BACKEND_MASS_BASES, BACKEND_STATUSES, isUUID, type BackendEvent, type BackendMeasurement } from "@/backend/contract";
 import { readBackendEvent, readBackendMeasurements } from "@/backend/client";
 import {
-  SYNTHETIC_ORG_ID, clearCaptureJournal, createBackendEvent, createBackendMeasurement,
+  clearCaptureJournal, createBackendEvent, createBackendMeasurement,
   eventErrors, measurementErrors, readCaptureJournal, saveCaptureJournal,
   type CaptureJournal, type EventInput, type MeasurementInput,
 } from "@/backend/write";
-import { authSnapshot, permits, subscribeAuth } from '@/backend/auth';
+import { authSnapshot, organizationId, permits, subscribeAuth } from '@/backend/auth';
 import { UncertainResultState } from '@/components/states/DisplayStates';
 
 import { PageHeading, EventContext, PolicyNotice, TimestampInput, observationLabels, basisLabels } from '@/components/operational/OperationalUI';
@@ -27,7 +27,7 @@ export default function BackendCapturePage() {
   const [eventId, setEventId] = useState<string | null>(null);
   const [confirmedEvent, setConfirmedEvent] = useState<BackendEvent | null>(null);
   const [history, setHistory] = useState<BackendMeasurement[] | null>(null);
-  const [eventInput, setEventInput] = useState<EventInput>({ organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, event_type: "" as EventInput["event_type"], occurred_at: "", stage_code: "", process_step: "", operation_date: "" });
+  const [eventInput, setEventInput] = useState<EventInput>({ organization_id: organizationId(), site_id: authSnapshot().site, event_type: "" as EventInput["event_type"], occurred_at: "", stage_code: "", process_step: "", operation_date: "" });
   const [measurement, setMeasurement] = useState<MeasurementInput>(initialMeasurement);
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [readFeedback, setReadFeedback] = useState<string | null>(null);
@@ -159,8 +159,9 @@ export default function BackendCapturePage() {
   }
 
   return <div className="ux-page space-y-6">
-    <PageHeading title={routeId ? 'Catat Pengukuran Sisa Pangan' : 'Catat Kejadian Sisa Pangan'}>{routeId ? 'Pengukuran ini ditambahkan pada kejadian yang sama, bukan membuat kejadian baru.' : 'Catat kejadian terlebih dahulu. Beratnya boleh ditambahkan setelah pengukuran.'} Data latihan tersimpan terpisah dari contoh sementara.</PageHeading>
-    <div className="ux-steps"><strong>1 · Kejadian</strong><span>→</span><strong>2 · Pengukuran</strong><span>→</span><Link to={eventId ? `/backend-demo/events/${eventId}` : '/backend-demo/ledger'}>3 · Riwayat &amp; pemeriksaan</Link></div>
+    <PageHeading title={routeId ? 'Catat Pengukuran Sisa Pangan' : 'Catat Kejadian Sisa Pangan'}>{routeId ? 'Pengukuran ini ditambahkan pada kejadian yang sama, bukan membuat kejadian baru.' : 'Catat kejadian terlebih dahulu. Beratnya boleh ditambahkan setelah pengukuran.'} Data latihan tersimpan terpisah dari contoh sementara.</PageHeading>    <ol className="work-capture-steps" aria-label="Tahapan pencatatan"><li aria-current={!eventId?'step':undefined}><span>1</span><b>Catat kejadian</b><small>Lokasi, jenis dan waktu sumber</small></li><li aria-current={eventId?'step':undefined}><span>2</span><b>Tambahkan pengukuran</b><small>Observasi tetap terpisah</small></li><li><span>3</span><Link to={eventId ? `/backend-demo/events/${eventId}` : '/backend-demo/ledger'}>Tinjau sumber</Link><small>Bukti dan usulan pemeriksaan</small></li></ol>
+    {Object.keys(fieldErrors).length>0&&<div role="alert" className="work-error-summary" tabIndex={-1}><strong>Periksa bagian berikut sebelum menyimpan</strong><ul>{Object.values(fieldErrors).map((message,i)=><li key={i}>{message}</li>)}</ul></div>}
+    <div className="work-capture-layout"><div className="work-capture-primary">
 
     {locked && !busy && <section className="rounded border-2 border-amber-600 bg-amber-50 p-4 space-y-3">
       <h2 className="font-semibold">Hasil penyimpanan belum dapat dipastikan (UNKNOWN)</h2>
@@ -247,6 +248,7 @@ export default function BackendCapturePage() {
       {fieldErrors.observation_status && <p id="capture-observation_status-error" role="alert" className="text-red-700">{fieldErrors.observation_status}</p>}{fieldErrors.mass_basis && <p id="capture-mass_basis-error" role="alert" className="text-red-700">{fieldErrors.mass_basis}</p>}
       <button type="submit" disabled={busy || locked} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Simpan pengukuran</button>
     </form>}
+    </div><aside className="work-capture-aside"><h2>{eventId?'Kejadian sudah teridentifikasi':'Mulai dari satu kejadian'}</h2><p>{eventId?'Setiap pengukuran di bawah ditambahkan pada kejadian yang sama. Tidak membuat event baru.':'Catat apa yang terjadi dan kapan. Berat boleh ditambahkan setelah kejadian dikonfirmasi server.'}</p>{eventId&&<Link to={`/backend-demo/events/${eventId}`}>Buka rincian sumber</Link>}<h3>Riwayat pengukuran</h3>{history===null?<p>Belum ada riwayat yang dimuat.</p>:history.length===0?<p>Belum ada pengukuran; bukan 0 kg.</p>:<ol>{history.map(m=><li key={m.measurement_id}><b>{observationLabels[m.observation_status]}</b><span>{m.net===null?'Nilai tidak tersedia':`${m.net} ${m.original_unit}`} · {basisLabels[m.mass_basis]}</span><small>{m.measured_at}</small></li>)}</ol>}<details><summary>Mengapa bruto, wadah, dan neto?</summary><p>Catatan sumber dipertahankan. Nilai kosong tidak menjadi nol; massa dari basis berbeda tidak dikonversi otomatis.</p></details></aside></div>
     <PolicyNotice />
   </div>;
 }

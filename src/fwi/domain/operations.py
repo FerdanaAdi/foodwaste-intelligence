@@ -8,6 +8,7 @@ DR-03). The lot quantity recorded at receipt is the implicit initial intake;
 later movements mutate the provisional observed stock from there.
 """
 from decimal import Decimal
+from fwi.domain.decimal_arithmetic import exact_sum
 
 PROVISIONAL_MOVEMENT_TYPES = frozenset({
     'issue_to_batch', 'return_from_batch', 'transfer', 'stock_correction',
@@ -39,20 +40,20 @@ def signed_stock(movements) -> Decimal:
     EXT-OD-05 is OPEN: this sum is descriptive input for validation, not an
     approved stock-keeping policy, and must never be reported as waste or loss.
     """
-    total = Decimal('0')
+    terms = []
     for movement in movements:
         if movement.direction == 'in':
-            total += movement.quantity
+            terms.append(movement.quantity)
         elif movement.direction == 'out':
-            total -= movement.quantity
+            terms.append(movement.quantity.copy_negate())
         else:
             raise ValueError('unsupported provisional movement direction')
-    return total
+    return exact_sum(terms)
 
 
 def observed_stock(lot_quantity: Decimal, movements) -> Decimal:
     """Lot receipt quantity plus the signed sum of later movements."""
-    return lot_quantity + signed_stock(movements)
+    return exact_sum((lot_quantity, signed_stock(movements)))
 
 
 def movement_allowed(stock: Decimal, direction: str, quantity: Decimal) -> bool:
@@ -60,5 +61,5 @@ def movement_allowed(stock: Decimal, direction: str, quantity: Decimal) -> bool:
     if direction not in PROVISIONAL_MOVEMENT_DIRECTIONS:
         return False
     if direction == 'out':
-        return stock - quantity >= 0
+        return stock >= quantity
     return True

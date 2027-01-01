@@ -1,0 +1,246 @@
+/* FWI product tokens, art direction "Field Ledger" (docs/product/FWI-ART-DIRECTION-v3.md).
+   Cool paper, graphite ink, one action colour (cobalt), vermilion only for attention, plum for held KPIs.
+   Structure by hairline rules and a status-coloured evidence rail, not boxes or shadows. */
+@font-face { font-family: "Source Sans 3"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url("@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Source Serif 4"; font-style: normal; font-weight: 200 900; font-display: swap;
+  src: url("@fontsource-variable/source-serif-4/files/source-serif-4-latin-wght-normal.woff2") format("woff2-variations"); }
+@theme {
+  --color-fx-canvas: #eff0ec;
+  --color-fx-surface: #f8f8f5;
+  --color-fx-sunken: #e6e8e2;
+  --color-fx-ink: #17191c;
+  --color-fx-ink2: #3b4046;
+  --color-fx-ink3: #565c63;
+  --color-fx-line: #c6c8c2;
+  --color-fx-line2: #9da19b;
+  --color-fx-accent: #244f82;
+  --color-fx-accent-hover: #1b3d66;
+  --color-fx-accent-soft: #e0e8f1;
+  --color-fx-warn: #8f3622;
+  --color-fx-warn-soft: #f6e4de;
+  --color-fx-warn-line: #d9a596;
+  --color-fx-danger: #a1260f;
+  --color-fx-danger-soft: #fce6e1;
+  --color-fx-danger-line: #e8a99c;
+  --color-fx-held: #62556e;
+  --color-fx-held-soft: #ebe7ef;
+  --font-fx: "Source Sans 3", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --font-fx-serif: "Source Serif 4", Georgia, "Times New Roman", serif;
+  --font-fx-mono: ui-monospace, "Cascadia Mono", "SFMono-Regular", Consolas, monospace;
+  --radius-fx: 3px;
+}
+@layer base {
+.fx {
+  font-family: var(--font-fx);
+  color: var(--color-fx-ink);
+  background: var(--color-fx-canvas);
+  font-size: 16px;
+  line-height: 1.5;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+.fx *, .fx *::before, .fx *::after { box-sizing: border-box; }
+:where(.fx) :is(h1, h2, h3, p, dl, dd, ul, ol, figure) { margin: 0; }
+.fx { font-variant-numeric: tabular-nums; }
+.fx .num { font-variant-numeric: tabular-nums; }
+.fx .fx-serif, .fx h1 { font-family: var(--font-fx-serif); }
+.fx .mono { font-family: var(--font-fx-mono); font-size: 12px; }
+:where(.fx) a { color: var(--color-fx-accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+:where(.fx) a:hover { color: var(--color-fx-accent-hover); }
+.fx :focus-visible { outline: 2px solid var(--color-fx-accent); outline-offset: 2px; border-radius: 4px; }
+.fx input, .fx select, .fx textarea {
+  font: inherit; color: inherit; background: var(--color-fx-surface);
+  border: 1px solid var(--color-fx-line2); border-radius: 3px; padding: 7px 10px; min-height: 36px; width: 100%;
+}
+.fx input:disabled, .fx select:disabled { background: var(--color-fx-sunken); color: var(--color-fx-ink3); }
+.fx input[aria-invalid="true"], .fx select[aria-invalid="true"] { border-color: var(--color-fx-danger); }
+:where(.fx) label { font-weight: 500; }
+:where(.fx) summary { cursor: pointer; }
+@media (prefers-reduced-motion: reduce) { .fx * { transition: none !important; animation: none !important; } }
+}
+
+@layer components {
+/* Table: dense desktop grid; below 640px every row becomes a labelled block (no horizontal scrolling). */
+.fx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.fx-table th { text-align: left; font-weight: 600; color: var(--color-fx-ink2); padding: 8px 12px; border-bottom: 1px solid var(--color-fx-line2); white-space: nowrap; }
+.fx-table td { padding: 10px 12px; border-bottom: 1px solid var(--color-fx-line); vertical-align: top; }
+.fx-table tbody tr[data-selected="true"] { background: var(--color-fx-accent-soft); }
+.fx-table tbody tr:hover { background: color-mix(in srgb, var(--color-fx-sunken) 55%, transparent); }
+.fx-table .fx-sort { all: unset; cursor: pointer; display: inline-flex; gap: 4px; align-items: center; font-weight: 600; min-height: 28px; padding-inline: 2px; box-sizing: border-box; }
+.fx-table .fx-sort:focus-visible { outline: 2px solid var(--color-fx-accent); outline-offset: 2px; }
+@media (max-width: 639px) {
+  .fx-table thead { display: none; }
+  .fx-table, .fx-table tbody, .fx-table tr, .fx-table td { display: block; width: 100%; }
+  .fx-table tr { padding: 10px 0; border-bottom: 1px solid var(--color-fx-line); }
+  .fx-table td { border: 0; padding: 3px 0; display: flex; gap: 12px; justify-content: space-between; }
+  .fx-table td::before { content: attr(data-label); color: var(--color-fx-ink3); font-weight: 500; flex: none; max-width: 40%; }
+  .fx-table td > * { text-align: right; }
+}
+
+/* Evidence rail on table rows: stripe colour follows measurement status; the status is also text in the row. */
+.fx-table { --rail: transparent; }
+.fx-table tbody tr td:first-child { border-left: 3px solid transparent; padding-left: 14px; }
+.fx-table tbody tr[data-rail="ok"] td:first-child { border-left-color: var(--color-fx-accent); }
+.fx-table tbody tr[data-rail="attention"] td:first-child { border-left-color: var(--color-fx-warn); }
+.fx-table tbody tr[data-rail="unknown"] td:first-child { border-left-color: var(--color-fx-line2); }
+.fx-table tbody tr[data-rail="held"] td:first-child { border-left-color: var(--color-fx-held); }
+.fx-table { font-size: 15px; }
+.fx-table th { font-size: 13px; color: var(--color-fx-ink3); padding-left: 12px; }
+.fx-table th:first-child { padding-left: 17px; }
+.fx-table td { padding-top: 14px; padding-bottom: 14px; }
+@media (max-width: 639px) { .fx-table tbody tr td:first-child { border-left: 0; padding-left: 0; } .fx-table tbody tr[data-rail] { border-left: 3px solid var(--color-fx-line2); padding-left: 12px; }
+  .fx-table tbody tr[data-rail="ok"] { border-left-color: var(--color-fx-accent); } .fx-table tbody tr[data-rail="attention"] { border-left-color: var(--color-fx-warn); } .fx-table tbody tr[data-rail="held"] { border-left-color: var(--color-fx-held); } }
+
+/* Hosted legacy workflows (Bukti, Tinjauan, Operasional, Laporan, Pengaturan): align type and controls only. */
+.fx-legacy h1 { font-size: 28px; font-weight: 500; line-height: 1.2; margin: 0 0 .4rem; }
+.fx-legacy h2 { font-size: 15px; font-weight: 600; line-height: 1.35; }
+.fx-legacy h3 { font-size: 14px; font-weight: 600; }
+.fx-legacy .ux-eyebrow, .fx-legacy .work-operational-path { display: none !important; }
+.fx-legacy .ux-heading { margin-bottom: 1rem; }
+.fx-legacy .ux-heading > p, .fx-legacy header > p { color: var(--color-fx-ink2); font-size: 13.5px; max-width: 42rem; }
+.fx-legacy button:not(.fx-sort) { font: inherit; font-size: 13px; font-weight: 500; border: 1px solid var(--color-fx-line2); border-radius: 3px; background: var(--color-fx-surface); color: var(--color-fx-ink); padding: 7px 14px; min-height: 36px; cursor: pointer; }
+.fx-legacy button:not(.fx-sort):hover:not(:disabled) { background: var(--color-fx-sunken); }
+.fx-legacy button:disabled { opacity: .5; cursor: not-allowed; }
+.fx-legacy .bg-sky-700 { background: var(--color-fx-accent) !important; border-color: transparent !important; color: #fff !important; }
+.fx-legacy .text-sky-700 { color: var(--color-fx-accent); }
+.fx-legacy .text-red-700 { color: var(--color-fx-danger); }
+.fx-legacy table { width: 100%; font-size: 13px; border-collapse: collapse; }
+.fx-legacy th { text-align: left; font-weight: 600; color: var(--color-fx-ink2); padding: 6px 10px; border-bottom: 1px solid var(--color-fx-line2); }
+.fx-legacy td { padding: 8px 10px; border-bottom: 1px solid var(--color-fx-line); vertical-align: top; }
+/* Hosted workflows: flatten boxed panels into ledger sections; notices become rails. */
+.fx-legacy .rounded.border:not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-slate"]):not([class*="bg-sky"]) {
+  border-width: 1px 0 0 0; border-color: var(--color-fx-line2); border-radius: 0; background: transparent; padding-left: 0; padding-right: 0; }
+.fx-legacy .rounded.border[class*="bg-amber"], .fx-legacy .rounded.border-2 { border-width: 0 0 0 3px; border-color: var(--color-fx-warn); border-radius: 0; background: var(--color-fx-warn-soft); }
+.fx-legacy .rounded.border[class*="bg-red"] { border-width: 0 0 0 3px; border-color: var(--color-fx-danger); border-radius: 0; background: var(--color-fx-danger-soft); }
+.fx-legacy .rounded.border[class*="bg-slate"] { border-width: 0 0 0 3px; border-color: var(--color-fx-line2); border-radius: 0; background: var(--color-fx-sunken); }
+.fx-legacy h2 { font-size: 18px; font-weight: 600; }
+.fx-legacy p, .fx-legacy li, .fx-legacy label, .fx-legacy dd, .fx-legacy dt { font-size: max(1em, 14px); }
+.fx-legacy .text-xs { font-size: 13px; }
+.fx-legacy .text-slate-500, .fx-legacy .text-slate-600, .fx-legacy .text-slate-700 { color: var(--color-fx-ink2); }
+.fx-legacy .rounded.bg-sky-700 { border-radius: 3px; }
+.fx-legacy .fx-note { border-left: 3px solid var(--color-fx-line2); padding-left: 14px; }
+.fx-legacy .ux-technical, .fx-legacy details { font-size: 13px; color: var(--color-fx-ink2); }
+.fx-legacy .text-amber-800 { color: var(--color-fx-warn); }
+.fx-legacy .bg-white { background: var(--color-fx-surface); }
+.fx-legacy input[type="checkbox"], .fx-legacy input[type="radio"] { width: auto; min-height: 0; }
+.fx-legacy label { display: block; }
+@media (max-width: 1023px) { .fx-legacy button:not(.fx-sort) { min-height: 44px; } .fx-legacy table { display: block; overflow-x: auto; } }
+
+/* Verified panels reused as-is (source, grounded context, Copilot): quieter frame, same content and behaviour. */
+.fx-panels section { border: 0 !important; border-top: 1px solid var(--color-fx-line) !important; border-radius: 0 !important; background: transparent !important; padding: 14px 0 !important; }
+.fx-panels section > div[class*="bg-"], .fx-panels section > p[class*="bg-"] { background: var(--color-fx-sunken) !important; border: 0 !important; border-radius: 3px !important; color: var(--color-fx-ink2) !important; }
+.fx-panels dl { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr); gap: 4px 14px; }
+.fx-panels dt { color: var(--color-fx-ink3); }
+.fx-panels dd { margin: 0; }
+.fx-panels section h2, .fx-panels section h3 { font-size: 14px; font-weight: 600; }
+.fx-panels section, .fx-panels section p, .fx-panels section li, .fx-panels section dd, .fx-panels section dt { font-size: 13px; }
+.fx-panels button { font: inherit; font-size: 13px; font-weight: 500; border: 1px solid var(--color-fx-line2); border-radius: 3px; background: var(--color-fx-surface); color: var(--color-fx-ink); padding: 7px 14px; min-height: 36px; cursor: pointer; }
+.fx-panels button:disabled { opacity: .5; cursor: not-allowed; }
+.fx-panels button[type=submit], .fx-panels button.bg-sky-700, .fx-panels button.bg-slate-900 { background: var(--color-fx-accent); color: #fff; border-color: transparent; }
+.fx-panels textarea { width: 100%; min-height: 72px; }
+
+/* Hosted legacy panels (Bukti, Tinjauan, Operasional, Laporan, Pengaturan). The legacy stylesheets are unlayered, so these
+   overrides use !important to win. Boxes become ledger sections, tiles become rows with a rail, notices become rails. */
+.fx-legacy .ux-page form,
+.fx-legacy .ux-panel,
+.fx-legacy .ux-context,
+.fx-legacy .ux-record,
+.fx-legacy .work-record-picker,
+.fx-legacy .work-lineage,
+.fx-legacy .ux-auth-session,
+.fx-legacy .ux-recovery,
+.fx-legacy .ux-steps,
+.fx-legacy .work-capture-steps,
+.fx-legacy .work-ledger-tools,
+.fx-legacy .work-capture-aside {
+  background: transparent !important; border: 0 !important; border-top: 1px solid var(--color-fx-line2) !important; border-radius: 0 !important;
+  box-shadow: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+.fx-legacy .work-record-picker li>a,
+.fx-legacy .work-record-picker li>button,
+.fx-legacy .work-evidence-list li,
+.fx-legacy .ux-counts>span,
+.fx-legacy .work-edge-list li,
+.fx-legacy .work-node-board button,
+.fx-legacy .ux-comparison>div,
+.fx-legacy .work-step-grid li {
+  background: transparent !important; border: 0 !important; border-left: 3px solid var(--color-fx-line2) !important; border-radius: 0 !important;
+  box-shadow: none !important; padding-left: 14px !important; }
+.fx-legacy .work-record-picker li>a:hover,
+.fx-legacy .work-record-picker li>button:hover,
+.fx-legacy .work-evidence-list li:hover,
+.fx-legacy .ux-counts>span:hover,
+.fx-legacy .work-edge-list li:hover,
+.fx-legacy .work-node-board button:hover,
+.fx-legacy .ux-comparison>div:hover,
+.fx-legacy .work-step-grid li:hover { background: var(--color-fx-sunken) !important; }
+.fx-legacy .work-node-board button[aria-pressed="true"] { border-left-color: var(--color-fx-accent) !important; background: var(--color-fx-accent-soft) !important; }
+.fx-legacy .ux-policy { background: var(--color-fx-warn-soft) !important; border: 0 !important; border-left: 3px solid var(--color-fx-warn) !important; border-radius: 0 !important; color: var(--color-fx-ink) !important; }
+.fx-legacy .work-error-summary { background: var(--color-fx-danger-soft) !important; border: 0 !important; border-left: 3px solid var(--color-fx-danger) !important; border-radius: 0 !important; color: var(--color-fx-ink) !important; }
+.fx-legacy .work-record-picker ul, .fx-legacy .work-evidence-list { gap: 0 !important; }
+.fx-legacy .work-record-picker li>a, .fx-legacy .work-record-picker li>button { margin-bottom: 8px; }
+.fx-legacy .ux-page h2, .fx-legacy .work-section-heading h2 { font-size: 18px !important; letter-spacing: 0 !important; }
+.fx-legacy .work-capture-steps li[aria-current="step"] { background: transparent !important; border-bottom: 3px solid var(--color-fx-accent); }
+.fx-legacy .work-capture-steps li[aria-current="step"] span { background: var(--color-fx-accent) !important; }
+.fx-legacy .work-summary-strip strong, .fx-legacy .ux-counts strong { color: var(--color-fx-ink) !important; letter-spacing: 0 !important; }
+.fx-legacy .ux-chip { background: var(--color-fx-accent-soft) !important; color: var(--color-fx-accent) !important; border-radius: 2px !important; }
+
+/* Utility-class panels in hosted pages (rounded border bg-white): utilities load after components, so !important is required. */
+.fx-legacy .rounded.border:not([class*="bg-amber"]):not([class*="bg-red"]):not([class*="bg-slate"]):not([class*="bg-sky"]):not([class*="bg-emerald"]) {
+  background: transparent !important; border-width: 1px 0 0 0 !important; border-color: var(--color-fx-line2) !important; border-radius: 0 !important; padding-left: 0 !important; padding-right: 0 !important; }
+.fx-legacy .rounded.border[class*="bg-amber"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-warn) !important; border-radius: 0 !important; background: var(--color-fx-warn-soft) !important; }
+.fx-legacy .rounded.border[class*="bg-red"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-danger) !important; border-radius: 0 !important; background: var(--color-fx-danger-soft) !important; }
+.fx-legacy .rounded.border[class*="bg-slate"], .fx-legacy .rounded.border[class*="bg-emerald"] { border-width: 0 0 0 3px !important; border-color: var(--color-fx-line2) !important; border-radius: 0 !important; background: var(--color-fx-sunken) !important; }
+.fx-legacy .product-start-task { border: 0 !important; border-left: 3px solid var(--color-fx-accent) !important; border-radius: 0 !important; background: transparent !important; padding: 8px 0 8px 18px !important; }
+.fx-legacy .product-start-task > img { display: none; }
+.fx-legacy .product-secondary { border-radius: 3px !important; }
+.fx-legacy [class*="border-dashed"] { border-style: solid !important; border-width: 1px 0 !important; border-radius: 0 !important; background: transparent !important; }
+
+/* Form controls and buttons that carry the same utility classes are not panels: keep a full field border. */
+.fx-legacy :is(input, select, textarea, button, a).rounded.border:not(#x) {
+  border: 1px solid var(--color-fx-line2) !important; border-radius: 3px !important; padding-left: 10px !important; padding-right: 10px !important; background: var(--color-fx-surface) !important; }
+.fx-legacy :is(input, select, textarea).rounded.border:not(#x) { min-height: 40px; }
+
+/* Touch targets (<1024px): controls reach 44px; text links gain a larger hit area without moving the layout. */
+@media (max-width: 1023px) {
+  .fx input:not([type="checkbox"]):not([type="radio"]), .fx select { min-height: 44px; }
+  .fx main a:not([class*="min-h-"]) { display: inline-block; padding-block: 11px; margin-block: -11px; }
+  .fx header a, .fx header select { min-height: 44px; display: inline-flex; align-items: center; }
+  .fx summary { min-height: 44px; display: flex; align-items: center; }
+}
+
+/* Hit areas for text links, disclosures and in-table actions (kept visually compact on desktop). */
+.fx main a:not([class*="min-h-"]):not(.fx-skip) { display: inline-block; padding-block: 4px; margin-block: -4px; }
+.fx main summary { min-height: 28px; display: flex; align-items: center; }
+.fx-table td button { padding-block: 4px; min-height: 28px; }
+@media (max-width: 1023px) {
+  .fx-panels button, .fx-legacy button:not(.fx-sort) { min-height: 44px; }
+}
+
+/* LAST on purpose (wins by source order): below 1024px every interactive target reaches 44px without moving the layout. */
+@media (max-width: 1023px) {
+  .fx main a:not([class*="min-h-"]):not(.fx-skip) { padding-block: 12px; margin-block: -12px; }
+  .fx main summary { min-height: 44px; }
+  .fx-table .fx-sort, .fx-table td button { min-height: 44px; }
+  .fx-panels button, .fx-legacy button:not(.fx-sort), .fx button { min-height: 44px; }
+  .fx input:not([type="checkbox"]):not([type="radio"]), .fx select { min-height: 44px; }
+
+}
+
+/* Task tabs inside hosted pages: product palette instead of the earlier saturated blue. */
+.product-task-navigation { border-bottom-color: var(--color-fx-line2) !important; background: transparent !important; border-radius: 0 !important; }
+.product-task-navigation button { background: transparent !important; border-radius: 0 !important; border-color: transparent !important; }
+.product-task-navigation button[aria-pressed=true] { border-bottom: 3px solid var(--color-fx-accent) !important; color: var(--color-fx-ink) !important; background: transparent !important; font-weight: 600; }
+.product-task-navigation button:focus-visible { outline: 2px solid var(--color-fx-accent) !important; }
+.fx-legacy .product-secondary-panel { border-color: var(--color-fx-line) !important; background: var(--color-fx-surface) !important; }
+.fx-legacy a.product-selected-record, .fx-legacy .product-selected-record { color: var(--color-fx-accent); }
+/* Pale tints only. A substring selector here also matched the solid primary bg-sky-700 (later in source, same specificity,
+   !important) and turned white button text into 1.24:1 on accent-soft. Solid primaries keep the accent rule above. */
+.fx-legacy .bg-sky-50, .fx-legacy .bg-sky-100, .fx-legacy .bg-blue-50, .fx-legacy .bg-blue-100 { background-color: var(--color-fx-accent-soft) !important; }
+.fx-legacy .bg-sky-700:hover:not(:disabled) { background: var(--color-fx-accent-hover) !important; }
+.fx-legacy [class*="border-sky-"], .fx-legacy [class*="border-blue-"] { border-color: var(--color-fx-line2) !important; }
+.fx-legacy [class*="text-sky-"], .fx-legacy [class*="text-blue-"], .fx-legacy [class*="text-indigo-"] { color: var(--color-fx-accent) !important; }
+.fx-legacy .product-start-task { background: var(--color-fx-sunken) !important; border-color: var(--color-fx-line2) !important; }
+.fx-legacy .product-start-task button, .fx-legacy .product-start-task a { color: var(--color-fx-accent) !important; }
+.product-task-navigation button[aria-pressed=true] { border-left-color: var(--color-fx-accent) !important; }
+}

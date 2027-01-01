@@ -82,6 +82,20 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
     for (const url of ["/demo/v0.1/evidence", "/demo/v0.1/reviews", "/auth/memberships", "/demo/v0.1/master/references", `/demo/v0.1/reviews/${target}/approval`, copilotPath]) {
       assert.equal((await fetch(origin + url, { method: "POST", headers: jsonHeaders, body: "{}" })).status, 200);
     }
+    // LOCAL_OPERATOR (ADR-005): exact routes and methods only. The backend still decides whether it runs in that mode.
+    const localReads = ["/auth/mode", "/local/v0.1/setup"];
+    const localWrites = ["/auth/local-session", "/local/v0.1/setup", "/local/v0.1/public-imports", `/local/v0.1/intents/${target}/close`];
+    for (const url of localReads) assert.equal((await fetch(origin + url, { headers: jsonHeaders })).status, 200);
+    for (const url of localWrites) assert.equal((await fetch(origin + url, { method: "POST", headers: jsonHeaders, body: "{}" })).status, 200);
+    for (const [url, method] of [["/auth/local-session", "GET"], ["/local/v0.1/public-imports", "GET"], ["/auth/mode", "POST"],
+      ["/local/v0.1/setup?unexpected=1", "GET"], ["/local/v0.1/public-imports?site_id=x", "POST"], ["/local/v0.1/other", "POST"], ["/local/v0.1/", "GET"],
+      [`/local/v0.1/intents/${target}/close`, "GET"], ["/local/v0.1/intents/not-a-uuid/close", "POST"], [`/local/v0.1/intents/${target}`, "POST"]]) {
+      assert.equal((await fetch(origin + url, { method, headers: jsonHeaders, body: method === "POST" ? "{}" : undefined })).status, 404);
+    }
+    assert.equal((await fetch(origin + "/local/v0.1/setup", { method: "PUT", headers: jsonHeaders })).status, 405);
+    assert.equal((await fetch(origin + "/auth/local-session", { method: "POST", headers: { "content-type": "application/json" }, body: "{}" })).status, 403);
+    assert.equal((await fetch(origin + "/auth/local-session", { method: "POST", headers: { ...jsonHeaders, origin: "https://evil.invalid" }, body: "{}" })).status, 403);
+    assert.equal((await fetch(origin + "/local/v0.1/public-imports", { method: "POST", headers: { ...jsonHeaders, "Content-Type": "text/csv" }, body: "a" })).status, 415);
     // New read routes do not grant arbitrary query keys or namespace/export writes.
     for (const url of ["/auth/memberships?unexpected=1", "/demo/v0.1/events?unexpected=1", "/demo/v0.1/export?unexpected=1",
       "/demo/v0.1/evidence?site_id=unapproved", "/demo/v0.1/reviews?unexpected=1",
@@ -103,7 +117,9 @@ test("W-25: only the exact scoped routes and methods forward, and unrelated secr
     assert.equal((await fetch(origin + "/demo/v0.1/events", { method: "POST", headers: { "content-type": "application/json", origin: "http://evil.example" }, body: "{}" })).status, 403);
     // Copilot: only the exact JSON POST forwards; query strings, GET, other paths and methods fail closed.
     assert.ok(received.every(r => (!r.headers.cookie || r.headers.cookie === '__Host-fwi-session=synthetic-test-only') && !r.headers.authorization && !r.headers["proxy-authorization"]));
-    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST", "POST"]);
+    assert.deepEqual(received.map(r => r.method), ["GET", "GET", "POST", "POST", ...addedReads.map(() => "GET"), "POST", "POST", "POST", "POST", "POST", "POST",
+      ...localReads.map(() => "GET"), ...localWrites.map(() => "POST")]);
+    assert.deepEqual(received.slice(-(localReads.length + localWrites.length)).map(r => r.url), [...localReads, ...localWrites]);
   } finally {
     if (vite) await vite.close();
     backend.closeAllConnections();
@@ -185,6 +201,53 @@ test('combined P0/P1/P2 allowlists preserve TLS, query and method boundaries', a
   assert.equal(probe('/p2/v0.1/recommendations/rules?unexpected=1'), 404);
   assert.equal(probe('/p1/v0.1/receipts', 'DELETE'), 405);
   // T3 Copilot POST: exact UUID path, no query; reads and other paths stay closed.
+  // Service plans: exact UUID/date/site reads and action-only POSTs, no generic wildcard.
+  const lookup = '/p1/v0.1/service-plans/lookup?site_id=' + site + '&operation_date=2026-12-03&service_ref=lunch&menu_id=' + site + '&business_operation_ref=SYN%2F1&intent_id=' + site;
+  assert.equal(probe('/p1/v0.1/menus?site_id=' + site), 503);
+  assert.equal(probe(lookup), 503);
+  assert.equal(probe(lookup.replace('service_ref=lunch', 'service_ref=' + encodeURIComponent('é'.repeat(120)))), 503);
+  assert.equal(probe(lookup.replace('business_operation_ref=SYN%2F1', 'business_operation_ref=' + encodeURIComponent('🍚'.repeat(120)))), 503);
+  for (const path of [lookup + '&extra=1', lookup.replace('&intent_id=' + site, ''), '/p1/v0.1/menus', '/p1/v0.1/menus?site_id=' + site + '&extra=1']) assert.equal(probe(path), 404);
+  assert.equal(probe(lookup, 'POST'), 404);
+  const plan = '/p1/v0.1/service-plans/' + site;
+  assert.equal(probe(plan + '?site_id=' + site + '&operation_date=2026-12-03'), 503);
+  assert.equal(probe('/p1/v0.1/service-plans', 'POST'), 503);
+  for (const action of ['total', 'allocations', 'finalize']) assert.equal(probe(plan + '/' + action, 'POST'), 503);
+  for (const path of [plan, plan + '?site_id=' + site, plan + '?site_id=' + site + '&operation_date=2026-12-03&extra=1',
+      plan + '?site_id=foreign&operation_date=2026-12-03', plan + '/operations', plan + '/finalize?retry=1']) {
+    assert.equal(probe(path), 404); assert.equal(probe(path, 'POST'), 404);
+  }
+  // Stage3C: existing routes only; unknown actions, invalid identifiers and queries fail closed.
+  const procurement = '/p1/v0.1/procurement/orders', execution = '/p1/v0.1/executions';
+  for (const root of [procurement, execution]) {
+    assert.equal(probe(root, 'POST'), 503);
+    assert.equal(probe(root + '/' + site + '?site_id=' + site + '&operation_date=2026-12-03'), 503);
+    for (const path of [root, root + '/invalid?site_id=' + site + '&operation_date=2026-12-03', root + '/' + site + '?site_id=' + site + '&operation_date=2026-12-03&extra=1']) assert.equal(probe(path), 404);
+  }
+  for (const suffix of ['/lines', '/lines/' + site, '/finalize', '/cancel', '/receipts']) assert.equal(probe(procurement + '/' + site + suffix, 'POST'), 503);
+  for (const suffix of ['/inputs', '/portions', '/dispatches', '/dispatches/' + site + '/observations', '/dispatches/' + site + '/finalize']) {
+    assert.equal(probe(execution + '/' + site + suffix, 'POST'), 503);
+    assert.equal(probe(execution + '/' + site + suffix + '?retry=1', 'POST'), 404);
+  }
+  const procurementLookup = procurement + '/lookup?site_id=' + site + '&order_ref=SYN&business_operation_ref=SYN&intent_id=' + site + '&action=create&subject_ref=';
+  const executionLookup = execution + '/lookup?site_id=' + site + '&batch_id=' + site + '&business_operation_ref=SYN&intent_id=' + site;
+  for (const path of [procurementLookup, executionLookup]) {assert.equal(probe(path), 503);assert.equal(probe(path + '&extra=1'), 404);assert.equal(probe(path, 'POST'), 404);}
+  // Stage4C: exact CCP/finance entity reads, lookups and action POSTs; no release/total/listing route.
+  const ccp = '/p1/v0.1/ccp', finance = '/p2/v0.1/finance';
+  for (const path of [ccp + '/sops/' + site + '?site_id=' + site, ccp + '/observations/' + site + '?site_id=' + site, finance + '/facts/' + site + '?site_id=' + site]) {
+    assert.equal(probe(path), 503); assert.equal(probe(path + '&extra=1'), 404); assert.equal(probe(path, 'POST'), 404);
+    assert.equal(probe(path.split('?')[0]), 404); assert.equal(probe(path.replace('?site_id=' + site, '?site_id=foreign')), 404);
+  }
+  for (const root of [ccp, finance]) {
+    const recordLookup = root + '/lookup?site_id=' + site + '&business_operation_ref=SYN&intent_id=' + site;
+    assert.equal(probe(recordLookup), 503); assert.equal(probe(recordLookup + '&extra=1'), 404); assert.equal(probe(recordLookup, 'POST'), 404);
+  }
+  for (const path of [ccp + '/sops', ccp + '/sops/' + site + '/approval', ccp + '/observations', ...['deviations', 'corrections', 'verifications'].map(s => ccp + '/observations/' + site + '/' + s),
+      finance + '/facts', ...['revisions', 'bindings', 'reviews'].map(s => finance + '/facts/' + site + '/' + s)]) {
+    assert.equal(probe(path, 'POST'), 503); assert.equal(probe(path + '?retry=1', 'POST'), 404);
+  }
+  for (const path of [ccp + '/observations/' + site + '/release', ccp + '/sops/invalid/approval', finance + '/facts/' + site + '/valuation', finance + '/totals', ccp + '/sops?site_id=' + site, finance + '/facts?site_id=' + site])
+    { assert.equal(probe(path, 'POST'), 404); assert.equal(probe(path), 404); }
   const copilot = `/p2/v0.1/recommendations/${site}/copilot`;
   assert.equal(probe(copilot, 'POST'), 503);
   assert.equal(probe(copilot), 404);

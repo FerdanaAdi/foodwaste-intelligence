@@ -24,7 +24,7 @@ describe("FR-002 backend master page", () => {
   it("shows provisional namespaces and empty-registry state honestly", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => response(url.endsWith("namespaces") ? namespaces : [])));
     mount();
-    expect(await screen.findByText(/Master Data — LIVE BACKEND/)).toBeInTheDocument();
+    expect(await screen.findByText(/Katalog operasional/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByText(/Registry kosong untuk filter ini/)).toBeInTheDocument());
     expect(screen.getByRole("button", { name: /stage \(0\)/ })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /kpi/ })).not.toBeInTheDocument();

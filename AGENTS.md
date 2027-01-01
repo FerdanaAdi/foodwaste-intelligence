@@ -1,41 +1,22 @@
-# FWI — agent contract (short / always-on)
+# FWI — shared agent contract
 
-## Goal
-Build a **synthetic-data-only prototype** of FoodWaste Intelligence (FWI), an independent measurement/analytics/decision-support layer for MBG/SPPG food loss/waste. **Not** an official BGN system or automatic integration with government APIs.
+## Purpose and precedence
+Build an independent food loss/waste prototype for MBG/SPPG; not an official BGN system. Data scope follows the runtime mode (Owner-approved ADR-005): **TEST** (CI, harness, previews, demos) uses synthetic data only; **LOCAL_OPERATOR** (one operator on one computer, loopback only, no account) holds only MANUAL aggregates typed by the operator and PUBLIC aggregates imported with their source; **FIELD/REMOTE** (any other network, user or site) keeps ADR-004 authentication, RBAC, the D07/D09 privacy rules and SOPs, and stays BLOCKED until its gates pass.
+Precedence is by concern: product → `docs/product/PRD-v0.1.md` / FWI-04 v0.1; methodology/KPI → FWI-03 v1.3; event semantics → FWI-02 v1.0 and `docs/domain/waste-event-measurement-v0.1.md`; technology → accepted `docs/architecture/adr/`. FWI-03 v1.3 is the G1-approved internal design baseline (single Owner; record: `docs/sources/FWI-03-G1-DECISION-RECORD.md`); FWI-02 and FWI-04 are prototype design baseline only (identity and gate status: `docs/sources/FWI-SOURCE-MANIFEST.md`). None of this is operational or field validation, pilot permission, external authority or KPI activation. Execution instructions cannot override accepted domain decisions. Accepted ADRs supersede historical OPEN statements. Missing source: disclose, do not guess.
 
-## Source precedence (by concern)
-Apply the source that governs the concern at hand; this is not a single global ranking:
-- Product scope/priorities -> PRD `docs/product/PRD-v0.1.md` / FWI-04 MVP Blueprint v0.1.
-- Methodology/KPI/mass rules -> FWI-03 Methodology v1.3 (measurement/KPI definitions).
-- Event/data semantics -> FWI-02 Architecture v1.0 + repo domain contract `docs/domain/waste-event-measurement-v0.1.md`.
-- Accepted technology choices -> accepted ADRs (`docs/architecture/adr/`).
-- Active task control files (e.g. this file, `docs/ai/TASK_TEMPLATE.md`) may constrain how files change but cannot override higher-level accepted decisions.
+## Domain and security
+- One actual generation occurrence has one stable event ID. Remeasurement, transfer, rescue and disposition are not new generation events.
+- Keep event, measurement, validation, evidence, transfer and disposition distinct. Preserve gross/tare/net, units, mass basis, method, provenance, precision and quality. Never conflate raw/cooked/served mass or invent conversions.
+- Measured zero, missing, not measured, N/A, estimated and blocked differ. Keep edibility, avoidability and food safety distinct; never trade nutrition/safety for waste reduction.
+- OP-08, FI-02, NI-03 remain HELD. Unapproved effective-measurement, correction application, allocation, yield, sampling and cost rules remain OPEN.
+- Never personal, student or children's data in any mode. Real operational data only as LOCAL_OPERATOR MANUAL or PUBLIC aggregates; TEST stays synthetic. No secrets, production/field-validation claims, assumed government API access (SIPGN/AKSIS/LPDH/Stop Boros Pangan), invented mandates or unapproved outbound transfer. Preserve auth, site scoping and UNKNOWN/no-auto-POST-replay; the only exception to login is the LOCAL_OPERATOR loopback session (ADR-005).
 
-Accepted ADRs supersede earlier `OPEN` technology statements in older architecture/context documents. Check latest approved versions. If a source is unavailable: report the gap; do not guess regulations/formulas.
-
-## Nonnegotiable domain constraints
-- A single actual waste-generation occurrence has **one stable event identity**. Remeasurement, transfer, rescue and disposal are **not** new generation events.
-- Separate waste event, measurement, material transfer and disposition concepts. Keep raw vs cooked vs served/leftover **mass basis** explicit; do not invent universal conversion factors.
-- For measurements, preserve gross/tare/net, units, method, provenance, precision and quality status. Distinguish **measured zero**, missing, not measured, N/A, estimated and blocked.
-- Preserve distinct edible/inedible, avoidability and food-safety attributes. Never optimize waste KPIs by compromising nutrition or safety.
-- Held KPIs **OP-08, FI-02, NI-03** remain disabled; do not activate unapproved KPIs.
-- No assumed authorization to read/write SIPGN, AKSIS, LPDH or Stop Boros Pangan. Do not invent daily regulatory mandates.
-- No production claims, field validation claims, personal student data, live SPPG data, hardcoded API keys or unapproved outbound transfer.
-
-## Execution / token economy
-1. Before editing: read task/acceptance criteria and relevant files only; name affected files and assumptions briefly.
-2. One implementer per task; isolated branch/worktree. Never rewrite another agent's concurrent workspace.
-3. Small, testable diffs. Avoid large unsolicited refactors, introducing dependencies, rewriting docs, or running commands with side effects.
-4. Run the narrowest relevant tests; for domain/KPI changes include applicable FWI-03 desk regression cases where available. Report exact commands and results, never invent passes.
-5. Ask for approval before new dependencies, architectural changes, external services, production deploy, destructive commands, license-sensitive copying or accessing sensitive data.
-6. Stop after **two evidence-free failed attempts**; record reproducible error, files, logs summary, and next hypothesis in `docs/ai/HANDOFF.md`.
-7. Responses and handoff: <= 10 concise lines unless user requests analysis. Cite file paths and unknowns.
-
-## Skills on demand
-- Domain/data logic: `.agents/skills/fwi-domain/SKILL.md`
-- UI/forms: `.agents/skills/fwi-ui/SKILL.md`
-- PR review: `.agents/skills/fwi-review/SKILL.md`
-- Open-source repo audit: `.agents/skills/fwi-oss-audit/SKILL.md`
-
-## Handoff
-Read `docs/ai/HANDOFF.md` only when resuming work; update after meaningful task completion. PR must include tests, risk, and human approval.
+## Execution and context
+1. Read task/allowlist, current `docs/ai/HANDOFF.md`, then only relevant context and source. Verify actual branch/HEAD/status; do not use historical SHA as current main.
+2. Use `docs/ai/TASK_ROUTER.md` to select resources. No mandatory all-tool invocation. `docs/ai/TOKEN_POLICY.md` controls retrieval; workflow entry is `docs/ai/FWI_AI_WORKFLOW_v3.md`.
+3. One implementer per task; authorized isolated workspace; preserve concurrent work. Small diffs; no unsolicited framework, dependency or architecture change.
+4. Ask before unapproved dependencies, services, paid use, sensitive access, destructive action, methodology changes, publication/merge/deployment. Existing scoped Owner approval remains valid.
+5. Run narrow relevant verification; expand for risk. CSS/interaction claims require actual browser evidence. Report command/result/skip/warnings. After two evidence-free failed attempts, stop that path and hand off reproduction plus next hypothesis.
+6. Repomix and UIUX `ui-styling` remain SECURITY_HOLD. No hooks, trust bypass, cloud inference or unrestricted indexing. USD 0 external API budget.
+7. Skills on demand: `.agents/skills/fwi-domain/SKILL.md`, `.agents/skills/fwi-ui/SKILL.md`, `.agents/skills/fwi-review/SKILL.md`, `.agents/skills/fwi-oss-audit/SKILL.md`. Accepted FWI decisions override generic suggestions.
+8. Update a concise current handoff after meaningful completion; history stays linked, not discarded. Responses normally <=10 concise lines; expand for requested analysis/evidence. PRs include tests, risks and human approval.

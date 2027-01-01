@@ -1,12 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import App from "@/App";
 
 function renderApp() {
   return render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter initialEntries={["/contoh"]}>
       <App />
     </MemoryRouter>,
   );
@@ -29,10 +29,19 @@ async function fillMeasurementForm(
   await user.selectOptions(screen.getByLabelText(/mass basis/i), "cooked");
   await user.selectOptions(screen.getByLabelText(/status observasi/i), "observed");
   await user.selectOptions(screen.getByLabelText(/status estimasi/i), "weighed");
-  await user.type(screen.getByLabelText(/^metode$/i), "digital_scale");
-  await user.type(screen.getByLabelText(/^gross \(kg\)$/i), values.gross ?? "2.1");
-  await user.type(screen.getByLabelText(/^tare \(kg\)$/i), values.tare ?? "0.25");
-  await user.type(screen.getByLabelText(/^net \(kg\)$/i), values.net ?? "1.85");
+  // This fixture supplies completed values, not a character-by-character typing contract.
+  // clear + paste dispatch real focus/beforeinput/input events and replace retained method text.
+  for (const [label, value] of [
+    [/^metode$/i, "digital_scale"],
+    [/^gross \(kg\)$/i, values.gross ?? "2.1"],
+    [/^tare \(kg\)$/i, values.tare ?? "0.25"],
+    [/^net \(kg\)$/i, values.net ?? "1.85"],
+  ] as const) {
+    const field = screen.getByLabelText(label);
+    await user.clear(field);
+    await user.paste(value);
+    expect(field).toHaveValue(value);
+  }
 }
 
 describe("App shell", () => {
@@ -175,4 +184,28 @@ describe("Review & audit preview", () => {
     await user.click(save);
     expect(screen.getAllByText(/Pilih status review terlebih dahulu/i)[0]).toBeInTheDocument();
   });
+});
+
+
+it("measurement fixture replaces retained method and captures two distinct observations on one event", async () => {
+  const user = userEvent.setup();
+  render(<MemoryRouter initialEntries={["/capture"]}><App /></MemoryRouter>);
+  // The event is setup, not this regression's subject; measurement interactions remain real user events.
+  for (const [label, value] of [
+    [/site/i, "SITE-DEMO-01"], [/stream\/tipe/i, "plate_leftover_stream"],
+    [/tahap operasional/i, "serving"], [/kategori material/i, "rice_mixed_meal"],
+    [/tanggal operasi/i, "2026-11-04"], [/waktu kejadian/i, "2026-11-04T12:00"],
+  ] as const) fireEvent.change(screen.getByLabelText(label), {target: {value}});
+  fireEvent.click(screen.getByRole("button", {name: "Buat event"}));
+  await fillMeasurementForm(user);
+  await user.click(screen.getByRole("button", {name: /Tambah pengukuran/i}));
+  expect(screen.getByLabelText(/^metode$/i)).toHaveValue("digital_scale");
+  await fillMeasurementForm(user, {gross: "1", tare: "0.5", net: "0.5"});
+  expect(screen.getByLabelText(/^metode$/i)).toHaveValue("digital_scale");
+  expect(screen.getByLabelText(/^gross \(kg\)$/i)).toHaveValue("1");
+  expect(screen.getByLabelText(/^tare \(kg\)$/i)).toHaveValue("0.5");
+  expect(screen.getByLabelText(/^net \(kg\)$/i)).toHaveValue("0.5");
+  await user.click(screen.getByRole("button", {name: /Tambah pengukuran/i}));
+  expect(within(screen.getByText(/Jumlah pengukuran pada event ini:/)).getByText("2")).toBeInTheDocument();
+  expect(screen.getAllByText(/EVT-DEMO-2026-0004/i).length).toBeGreaterThan(0);
 });

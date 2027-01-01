@@ -77,7 +77,7 @@ def test_integrated_fresh_and_existing_p0_preserve_history(upgrade_p0):
             verify_test_target(c, schema)
             config.attributes['connection'] = c
             command.upgrade(config, 'head')
-            assert list(c.scalars(text('SELECT version_num FROM alembic_version'))) == ['p0_0008']
+            assert list(c.scalars(text('SELECT version_num FROM alembic_version'))) == ['fin_0014']
             assert compare_metadata(MigrationContext.configure(c), Base.metadata) == []
             assert 'evidence_references' in inspect(c).get_table_names()
             assert 'p1_receipts' in inspect(c).get_table_names()

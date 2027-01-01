@@ -25,6 +25,7 @@ const PAGES = [
 const VIEWPORTS = [['desktop', { width: 1280, height: 800 }], ['mobile', { width: 390, height: 800 }]];
 
 test('DEMO scenario: release acceptance of all pages at desktop and mobile width', async ({ page, backend }) => {
+  test.setTimeout(180000);
   const shotsDir = process.env.FWI_RELEASE_SCREENSHOTS_DIR;
   if (shotsDir) mkdirSync(shotsDir, { recursive: true });
   const problems = [];

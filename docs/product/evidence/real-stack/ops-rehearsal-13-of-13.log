@@ -1,0 +1,18 @@
+source schema (isolated, harness-owned): fwi_demo_test_40ed588a10104bd3826810750a29c188
+preflight (tools, PG18, non-superuser, no secrets)   PASS
+GET /health is liveness only (200)                   PASS
+GET /ready is 200 ready:true on the migrated schema  PASS
+source digest: waste_events=4:5e879dcac0ed133ef276b874efbc3920;measurements=4:4c7a0ec4266bac04849e117c2a2f32e2;p1_deliveries=1:a0b3062b39e2e02d9052b0638ccdcb7c;p2_recommendations=3:6097bbe86c3268f5a554afb59ab48f2f;audit_events=22:f000dd0125a6376f096098ecc495d807;sites=2:0e50d38987baae519659ccff4c8675f2;organizations=1:e41659df20970cc8c86c93b544ee5cd9
+backup: dump + sha256 + archive readable             PASS
+restore into a NEW schema (single transaction)       PASS
+restored data identical to source (counts + row digests) PASS
+restore refuses to overwrite an existing schema      PASS
+restore refuses a tampered backup (checksum)         PASS
+app on the restored schema reports ready (200)       PASS
+simulated bad change is caught by /ready (503 behind) PASS
+rollback = restore pre-change backup into a new schema PASS
+rolled-back schema identical to the original and ready PASS
+source schema untouched by every step above          PASS
+harness closed=True cleanup_verified=True
+leftover rehearsal schemas: 0
+RESULT: 13/13 steps passed

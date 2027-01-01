@@ -1,0 +1,54 @@
+{
+  "source_candidate": "f2809a631d83a9db72362714623989c0db7e86c4",
+  "verified_at": "2026-12-18T08:01:39.032Z",
+  "postgresql": {
+    "passed": 121,
+    "failed": 0,
+    "warnings": 88,
+    "full_backend_suite": false
+  },
+  "tls_proxy": {
+    "passed": 4,
+    "failed": 0,
+    "skipped": 0
+  },
+  "first_chromium": {
+    "passed": 26,
+    "failed": 2,
+    "cause": "existing manual-lookup inputs were hidden in collapsed disclosure; no assertion removed"
+  },
+  "final_chromium": {
+    "startTime": "2026-12-18T08:01:39.032Z",
+    "duration": 401613.669,
+    "expected": 28,
+    "skipped": 0,
+    "unexpected": 0,
+    "flaky": 0
+  },
+  "authenticated_views": 52,
+  "viewports": [
+    1440,
+    1280,
+    768,
+    390
+  ],
+  "run_markers": [
+    "fb9c152a5cb74c41882a0632c74527be",
+    "e1aff3db4e874a3393e352152e08a303"
+  ],
+  "cleanup": {
+    "browser_schemas_removed": 56,
+    "preexisting_schema_count": 53,
+    "postexisting_schema_count": 53,
+    "preexisting_namespace_oid_owner_unchanged": true,
+    "additional_schema_names": [],
+    "temporary_tls_removed": true,
+    "system_trust_changed": false
+  },
+  "procedure_exception": {
+    "test": "tests/test_security_postgresql.py::test_migration_preserves_legacy_audit_and_reverses_only_without_security_evidence",
+    "explanation": "-k not downgrade did not match this historical test name. It ran a guarded auth_0002 to demo_0001 downgrade only in its newly created disposable UUID schema, plus a blocked downgrade check on the fixture. This exceeded the stated upgrade-only selection. The fixture cleaned its own schema; all preexisting namespace OIDs/owners remained identical. Future runner explicitly deselects this exact test; PostgreSQL tests were not rerun.",
+    "owner_disclosure_required": true
+  },
+  "application_backend_dependency_methodology_changes": false
+}

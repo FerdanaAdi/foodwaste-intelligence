@@ -8,11 +8,12 @@ generation event.
 from datetime import date
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
 from fwi.api import schemas_p1 as schemas
-from fwi.application import p1, security
+from fwi.application import p1, security, service_plans
+from fwi.api import schemas_service_plans as plans
 from fwi.api.routes.auth import authenticated, bind_context
 
 router = APIRouter(prefix='/p1/v0.1', tags=['p1 candidate'], dependencies=[Depends(authenticated)])
@@ -168,3 +169,47 @@ def read_dispositions(event_id: UUID, request: Request):
 @router.get('/trends', response_model=schemas.TrendsView)
 def trends(site_id: UUID, date_from: date, date_to: date, request: Request):
     return invoke(request, p1.trends, site_id, date_from, date_to)
+
+# Additive service planning; existing P1 auth, intent and transaction envelope unchanged.
+def _plan_write(request, response, operation, *args):
+    result = invoke(request, operation, *args)
+    response.status_code = 200 if result["deduplicated"] else 201
+    return result
+
+
+@router.get("/menus", response_model=list[schemas.MenuOutput])
+def read_menus(site_id: UUID, request: Request):
+    return invoke(request, service_plans.read_menus, site_id)
+
+
+@router.get("/service-plans/lookup", response_model=plans.LookupOutput)
+def lookup_service_plan(site_id: UUID, operation_date: date, service_ref: plans.Reference,
+                        menu_id: UUID, business_operation_ref: plans.Reference,
+                        intent_id: UUID, request: Request):
+    return invoke(request, service_plans.lookup_create, site_id, operation_date,
+                  service_ref, menu_id, business_operation_ref, intent_id)
+
+
+@router.post("/service-plans", response_model=plans.OperationOutput, status_code=201)
+def create_service_plan(body: plans.PlanInput, request: Request, response: Response):
+    return _plan_write(request, response, service_plans.create_plan, body.model_dump())
+
+
+@router.post("/service-plans/{plan_id}/total", response_model=plans.OperationOutput, status_code=201)
+def update_service_plan_total(plan_id: UUID, body: plans.TotalInput, request: Request, response: Response):
+    return _plan_write(request, response, service_plans.set_total, plan_id, body.model_dump())
+
+
+@router.post("/service-plans/{plan_id}/allocations", response_model=plans.OperationOutput, status_code=201)
+def allocate_service_plan(plan_id: UUID, body: plans.AllocationInput, request: Request, response: Response):
+    return _plan_write(request, response, service_plans.allocate, plan_id, body.model_dump())
+
+
+@router.post("/service-plans/{plan_id}/finalize", response_model=plans.OperationOutput, status_code=201)
+def finalize_service_plan(plan_id: UUID, body: plans.FinalizeInput, request: Request, response: Response):
+    return _plan_write(request, response, service_plans.finalize, plan_id, body.model_dump())
+
+
+@router.get("/service-plans/{plan_id}", response_model=plans.PlanOutput)
+def read_service_plan(plan_id: UUID, site_id: UUID, operation_date: date, request: Request):
+    return invoke(request, service_plans.read_plan, plan_id, site_id, operation_date)

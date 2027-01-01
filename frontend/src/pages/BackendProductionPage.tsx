@@ -1,10 +1,16 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import {TaskNavigation,ReferenceField} from '@/components/workspace/TaskNavigation';
+import {basisLabels,TimestampInput,TechnicalDetails} from '@/components/operational/OperationalUI';
+import {EventPicker} from '@/components/workspace/EventPicker';
+import { Link } from 'react-router';
+import LineageInspector from '@/components/workspace/LineageInspector';
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   createBackendBatch, createBackendBatchIO, createBackendLink, createBackendMenu, createBackendRecipe,
   readBatch, readLineage, type BatchDetail, type LineageView,
 } from "@/backend/p1";
 import { useSearchParams } from "react-router";
 import { BACKEND_MASS_BASES, isUUID } from "@/backend/contract";
+import { LotPicker } from "@/product/ui/LotPicker";
 import { permits } from "@/backend/auth";
 import { EmptyState, LoadingState } from "@/components/states/DisplayStates";
 
@@ -22,6 +28,7 @@ function FeedbackLine({ feedback }: { feedback: Feedback }) {
 }
 
 export default function BackendProductionPage() {
+  const [task,setTask]=useState<'recipes'|'batch'|'lineage'>('batch');
   const [params, setSearchParams] = useSearchParams();
   const [openId, setOpenId] = useState(params.get("batch") ?? "");
   const openedParamRef = useRef<string | null>(null);
@@ -39,6 +46,9 @@ export default function BackendProductionPage() {
       openedParamRef.current = null;
     };
   }, []);
+  const [menuName,setMenuName]=useState('');
+  const [recipeName,setRecipeName]=useState('');
+  const [useExistingRecipe,setUseExistingRecipe]=useState(false);
   const [menu, setMenu] = useState({ menu_code: "", name: "" });
   const [menuFeedback, setMenuFeedback] = useState<Feedback>(null);
   const [recipe, setRecipe] = useState({ recipe_code: "", version_no: "1", menu_id: "",
@@ -55,6 +65,8 @@ export default function BackendProductionPage() {
   const [linkFeedback, setLinkFeedback] = useState<Feedback>(null);
   const [lineage, setLineage] = useState<LineageView | null>(null);
   const [lineageLoading, setLineageLoading] = useState(false);
+  const lineageRequest=useRef(0);const lineageAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{lineageRequest.current++;lineageAbort.current?.abort()},[]);
   const [busy, setBusy] = useState(false);
   const canWrite = permits("menu.create") && permits("batch.create") && permits("link.create");
 
@@ -70,7 +82,7 @@ export default function BackendProductionPage() {
     setMenuFeedback(result.kind === "saved"
       ? { kind: "success", message: `Menu tersimpan: ${result.value.menu_code}.` }
       : { kind: result.kind === "rejected" ? "error" : "unknown", message: result.message });
-    if (result.kind === "saved") {setRecipe(v=>({...v,menu_id:result.value.menu_id}));setMenu({ menu_code: "", name: "" });}
+    if (result.kind === "saved") {setMenuName(result.value.menu_code);setRecipe(v=>({...v,menu_id:result.value.menu_id}));setMenu({ menu_code: "", name: "" });}
   }
 
   async function submitRecipe(event: React.FormEvent) {
@@ -86,7 +98,7 @@ export default function BackendProductionPage() {
       lines: [{ item_code: recipe.item_code, quantity: recipe.quantity, mass_basis: recipe.mass_basis }],
     });
     setBusy(false);
-    if(result.kind === "saved")setBatch(v=>({...v,recipe_id:result.value.recipe_id}));
+    if(result.kind === "saved"){setRecipeName(`${result.value.recipe_code} · versi ${result.value.version_no}`);setBatch(v=>({...v,recipe_id:result.value.recipe_id}));}
     setRecipeFeedback(result.kind === "saved"
       ? { kind: "success", message: `Resep v${result.value.version_no} tersimpan (${result.value.lines.length} baris). Versi lama tidak pernah diubah; perubahan resep = versi baru.` }
       : { kind: result.kind === "rejected" ? "error" : "unknown", message: result.message });
@@ -192,22 +204,23 @@ export default function BackendProductionPage() {
       return;
     }
     setBusy(true); setLinkFeedback(null);
+    const readAtDispatch=lineageRequest.current;
     const result = await createBackendLink(link);
     setBusy(false);
     if (result.kind === "saved") {
       setLinkFeedback({ kind: "success", message: "Link tersimpan. Link bukan event limbah baru." });
       if (link.source_id === link.target_id) return;
-      readLineage(link.target_type, link.target_id).then(setLineage)
-        .catch(() => setLineage(null));
+      if(readAtDispatch===lineageRequest.current)openLineage(link.target_type,link.target_id);
     } else setLinkFeedback({ kind: result.kind === "rejected" ? "error" : "unknown", message: result.message });
   }
 
   function openLineage(objectType: string, objectId: string) {
     if (!objectId) { setLinkFeedback({ kind: "error", message: "UUID objek wajib diisi." }); return; }
-    setLineageLoading(true); setLineage(null);
-    readLineage(objectType, objectId).then(setLineage)
-      .catch(reason => setLinkFeedback({ kind: "error", message: reason instanceof Error ? reason.message : "Lineage tidak dapat dibaca." }))
-      .finally(() => setLineageLoading(false));
+    const request=++lineageRequest.current;lineageAbort.current?.abort();const controller=new AbortController();lineageAbort.current=controller;
+    setLineageLoading(true);setLineage(null);setLinkFeedback(null);
+    readLineage(objectType,objectId,controller.signal).then(value=>{if(request===lineageRequest.current)setLineage(value)})
+      .catch(reason=>{if(request===lineageRequest.current&&!controller.signal.aborted)setLinkFeedback({kind:'error',message:reason instanceof Error?reason.message:'Lineage tidak dapat dibaca.'})})
+      .finally(()=>{if(request===lineageRequest.current)setLineageLoading(false)});
   }
 
   const visibleBatch = activeBatch && batchTargetRef.current === activeBatch.batch_id &&
@@ -215,11 +228,13 @@ export default function BackendProductionPage() {
 
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Produksi &amp; lineage — kandidat FR-102/FR-104</h1>
-      <p>Resep berversi (immutable), batch dengan input/output berbasis massa, yield hanya pada pasangan sepadan, dan flow link yang tidak menciptakan event limbah baru.</p>
-    </header>
+      <h1 className="text-2xl font-bold">Produksi dan ketertelusuran</h1>
+      <p>Siapkan resep, buka batch, lalu catat bahan masuk atau keluar. Telusuri hubungannya dari catatan tersimpan; perpindahan bahan tidak menjadi kejadian timbulan baru.</p>
+    </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
 
-    {canWrite && <section className={card}>
+    <TaskNavigation label="Pekerjaan produksi" value={task} onChange={value=>setTask(value as typeof task)} tasks={[{id:'recipes',title:'Menu & resep',description:'Siapkan menu dan versi resep'},{id:'batch',title:'Batch produksi',description:'Catat bahan masuk dan hasil'},{id:'lineage',title:'Telusuri aliran bahan',description:'Periksa hubungan tersimpan'}]}/>
+
+    {canWrite && <section hidden={task!=='recipes'} className={card}>
       <h2 className="text-lg font-semibold">Menu &amp; resep</h2>
       <form onSubmit={submitMenu} className="grid gap-3 sm:grid-cols-3" noValidate>
         <label className="block">Kode menu<input className={field} value={menu.menu_code} onChange={e => setMenu(v => ({ ...v, menu_code: e.target.value }))} placeholder="MENU-SYN-1" /></label>
@@ -230,65 +245,67 @@ export default function BackendProductionPage() {
       <form onSubmit={submitRecipe} className="grid gap-3 sm:grid-cols-6" noValidate>
         <label className="block">Kode resep<input className={field} value={recipe.recipe_code} onChange={e => setRecipe(v => ({ ...v, recipe_code: e.target.value }))} /></label>
         <label className="block">Versi<input className={field} value={recipe.version_no} onChange={e => setRecipe(v => ({ ...v, version_no: e.target.value }))} inputMode="numeric" /></label>
-        <label className="block">Menu ID (opsional)<input className={field} value={recipe.menu_id} onChange={e => setRecipe(v => ({ ...v, menu_id: e.target.value }))} /></label>
-        <label className="block">Item baris<input className={field} value={recipe.item_code} onChange={e => setRecipe(v => ({ ...v, item_code: e.target.value }))} /></label>
+        <ReferenceField label="Menu ID (opsional)" value={recipe.menu_id} onChange={value=>{setMenuName('');setRecipe(v=>({...v,menu_id:value}))}} selectedLabel={menuName} optional help="Menu yang baru disimpan dipakai otomatis. Katalog menu lengkap belum tersedia pada API; referensi lain harus berasal dari catatan berizin."/>
+        <label className="block">Kode bahan<input className={field} value={recipe.item_code} onChange={e => setRecipe(v => ({ ...v, item_code: e.target.value }))} /></label>
         <label className="block">Jumlah (kg)<input className={field} inputMode="decimal" value={recipe.quantity} onChange={e => setRecipe(v => ({ ...v, quantity: e.target.value }))} /></label>
         <label className="block">Basis baris
           <select className={field} value={recipe.mass_basis} onChange={e => setRecipe(v => ({ ...v, mass_basis: e.target.value }))}>
-            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
         </label>
         <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-6">Simpan resep (versi baru)</button>
       </form>
-      <FeedbackLine feedback={recipeFeedback} />
+      <FeedbackLine feedback={recipeFeedback} />{recipeName&&<button type="button" onClick={()=>setTask('batch')}>Lanjutkan ke batch produksi</button>}
     </section>}
 
-    <section className={card}>
+    <section hidden={task!=='batch'} className={card}>
       <h2 className="text-lg font-semibold">Batch produksi</h2>
-      <form onSubmit={submitOpenBatch} className="grid gap-2 sm:grid-cols-4" noValidate>
+      {!visibleBatch && !batch.recipe_id && <div className="product-start-task"><img src="/product-icons/clipboard-list.svg" alt=""/><div><h3>Mulai pencatatan produksi</h3><p>Siapkan menu dan resep. Resep tersimpan langsung diteruskan ke batch, tanpa menyalin ID.</p><button type="button" onClick={()=>setTask('recipes')}>Siapkan menu & resep</button><button type="button" className="product-secondary" onClick={()=>setUseExistingRecipe(true)}>Gunakan resep yang sudah ada</button></div></div>}
+      <details className="product-reference"><summary>Buka batch dari referensi tersimpan</summary><p>Gunakan referensi dari catatan produksi. API belum menyediakan katalog batch lengkap.</p><form onSubmit={submitOpenBatch} className="grid gap-2 sm:grid-cols-4" noValidate>
         <label className="block">UUID batch tersimpan<input className={field} value={openId} onChange={e => setOpenId(e.target.value)} placeholder="Tempel UUID batch" /></label>
         <button type="submit" disabled={batchLoading} className="self-end rounded border px-4 py-2 disabled:opacity-50">Buka batch tersimpan</button>
-      </form>
-      {canWrite && <form onSubmit={submitBatch} className="grid gap-3 sm:grid-cols-4" noValidate>
-        <label className="block">UUID resep<input className={field} value={batch.recipe_id} onChange={e => setBatch(v => ({ ...v, recipe_id: e.target.value }))} /></label>
+      </form></details>
+      {canWrite && <form hidden={!batch.recipe_id&&!useExistingRecipe} onSubmit={submitBatch} className="grid gap-3 sm:grid-cols-4" noValidate>
+        <ReferenceField label="UUID resep" value={batch.recipe_id} selectedLabel={recipeName} onChange={value=>{setRecipeName('');setBatch(v=>({...v,recipe_id:value}))}} help="Resep yang dibuat di langkah sebelumnya terpilih otomatis. Untuk resep lain, gunakan referensi tersimpan yang berizin."/>
         <label className="block">Tanggal operasi<input className={field} type="date" value={batch.operation_date} onChange={e => setBatch(v => ({ ...v, operation_date: e.target.value }))} /></label>
-        <label className="block">Planned output (kg, opsional)<input className={field} inputMode="decimal" value={batch.planned_output} onChange={e => setBatch(v => ({ ...v, planned_output: e.target.value }))} /></label>
+        <label className="block">Rencana hasil (kg, opsional)<input className={field} inputMode="decimal" value={batch.planned_output} onChange={e => setBatch(v => ({ ...v, planned_output: e.target.value }))} /></label>
         <label className="block">Basis output
           <select className={field} value={batch.mass_basis} onChange={e => setBatch(v => ({ ...v, mass_basis: e.target.value }))}>
-            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
         </label>
         <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-4">Buat batch</button>
       </form>}
       <FeedbackLine feedback={batchFeedback} />
       {visibleBatch && <div className="rounded border border-slate-300 bg-slate-50 p-3 text-sm space-y-2">
-        <p>Batch <span className="font-mono">{visibleBatch.batch_id}</span> · resep {visibleBatch.recipe_code} v{visibleBatch.recipe_version_no} · {visibleBatch.operation_date}</p>
+        <h3 className="product-subheading">Batch dari resep {visibleBatch.recipe_code} · versi {visibleBatch.recipe_version_no}</h3><p>Produksi tanggal {visibleBatch.operation_date}</p><TechnicalDetails><p>ID batch: {visibleBatch.batch_id}</p></TechnicalDetails>
         <ul className="list-disc pl-5">{visibleBatch.io.map(entry => <li key={entry.io_id}>
           {entry.io_kind} · {entry.quantity} {entry.original_unit} ({entry.mass_basis}){entry.source_lot_id ? ` · lot ${entry.source_lot_id.slice(0, 8)}…` : ""}
         </li>)}</ul>
-        <p>Yield: <strong>{visibleBatch.yield_view.status}</strong>
-          {visibleBatch.yield_view.value ? ` = ${visibleBatch.yield_view.value} (input ${visibleBatch.yield_view.input_total} → output ${visibleBatch.yield_view.primary_output_total}; rework ${visibleBatch.yield_view.rework_total ?? "N/A"} tidak dihitung dua kali)` : ` — ${visibleBatch.yield_view.reason}`}</p>
-        {canWrite && <form onSubmit={submitIO} className="grid gap-2 sm:grid-cols-6" noValidate>
+        <p>Perbandingan masukan dan hasil mengikuti catatan sumber; status dan batas perhitungannya tersedia di bawah.</p><details className="product-secondary-panel"><summary>Periksa status hasil produksi</summary>        <p>Yield: <strong>{visibleBatch.yield_view.status}</strong>
+          {visibleBatch.yield_view.value ? ` = ${visibleBatch.yield_view.value} (input ${visibleBatch.yield_view.input_total} → output ${visibleBatch.yield_view.primary_output_total}; rework ${visibleBatch.yield_view.rework_total ?? "N/A"} tidak dihitung dua kali)` : ` — ${visibleBatch.yield_view.reason}`}</p></details>
+        <h3 className="product-subheading">Catat bahan masuk atau hasil batch ini</h3>{canWrite && <form onSubmit={submitIO} className="grid gap-2 sm:grid-cols-6" noValidate>
           <select className={field} value={io.io_kind} onChange={e => setIo(v => ({ ...v, io_kind: e.target.value }))} aria-label="Jenis io">
-            <option value="">— io —</option><option value="input">input</option><option value="output_primary">output_primary</option><option value="output_rework">output_rework</option>
+            <option value="">— Pilih pencatatan —</option><option value="input">Bahan masuk</option><option value="output_primary">Hasil utama</option><option value="output_rework">Hasil olah ulang</option>
           </select>
           <input className={field} inputMode="decimal" placeholder="Jumlah (kg)" value={io.quantity} onChange={e => setIo(v => ({ ...v, quantity: e.target.value }))} aria-label="Jumlah kg" />
           <select className={field} value={io.mass_basis} onChange={e => setIo(v => ({ ...v, mass_basis: e.target.value }))} aria-label="Basis io">
-            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+            {BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
           </select>
-          <input className={field} placeholder="UUID lot sumber (opsional)" value={io.source_lot_id} onChange={e => setIo(v => ({ ...v, source_lot_id: e.target.value }))} aria-label="Lot sumber" />
-          <input className={field} placeholder="2026-11-05T08:00:00+08:00" value={io.occurred_at} onChange={e => setIo(v => ({ ...v, occurred_at: e.target.value }))} aria-label="Waktu io" />
-          <button type="submit" disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white disabled:opacity-50">Catat IO</button>
+          <LotPicker id="io-lot" label="Pilih lot sumber" value={io.source_lot_id} onChange={value=>setIo(v=>({...v,source_lot_id:value}))} disabled={busy}/>
+          <ReferenceField label="Lot sumber" value={io.source_lot_id} onChange={value=>setIo(v=>({...v,source_lot_id:value}))} selectedLabel={io.source_lot_id?"Referensi lot dilampirkan":undefined} optional help="Atau tempel referensi lot (misalnya dari tombol Gunakan lot pada produksi). Server memeriksa ulang izin lot saat pencatatan."/>
+          <TimestampInput label="Waktu pencatatan batch" rawLabel="Waktu io" value={io.occurred_at} onChange={value=>setIo(v=>({...v,occurred_at:value}))}/>
+          <button type="submit" disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white disabled:opacity-50">Simpan catatan batch</button>
         </form>}
         <FeedbackLine feedback={ioFeedback} />
       </div>}
       {batchLoading && <LoadingState label="Memuat batch…" />}
     </section>
 
-    <section className={card}>
-      <h2 className="text-lg font-semibold">Material lineage (FR-104)</h2>
+    <section hidden={task!=='lineage'} className={card}>
+      <h2 className="text-lg font-semibold">Ketertelusuran catatan</h2>{task==='lineage'&&<EventPicker title="Telusuri dari kejadian tersimpan" onSelect={event=>{setLink(v=>({...v,target_type:'waste_event',target_id:event.event_id}));openLineage('waste_event',event.event_id)}}/>}
       <p className="text-sm">Link menghubungkan objek ber-tipe; tidak boleh menunjuk diri sendiri atau membentuk siklus, dan tidak menaikkan jumlah event.</p>
-      {canWrite && <form onSubmit={submitLink} className="grid gap-2 sm:grid-cols-8" noValidate>
+      {canWrite && <details className="ux-technical"><summary>Tambahkan relasi manual (lanjutan)</summary><form onSubmit={submitLink} className="grid gap-2 sm:grid-cols-8" noValidate>
         <select className={field} value={link.source_type} onChange={e => setLink(v => ({ ...v, source_type: e.target.value }))} aria-label="Tipe sumber">
           {["waste_event", "lot", "batch", "delivery", "meal_service"].map(t => <option key={t} value={t}>{t}</option>)}
         </select>
@@ -303,7 +320,7 @@ export default function BackendProductionPage() {
         <input className={field} inputMode="decimal" placeholder="Jumlah (opsional)" value={link.quantity} onChange={e => setLink(v => ({ ...v, quantity: e.target.value }))} aria-label="Jumlah link" />
         <input className={field} placeholder="Waktu ISO" value={link.occurred_at} onChange={e => setLink(v => ({ ...v, occurred_at: e.target.value }))} aria-label="Waktu link" />
         <button type="submit" disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white disabled:opacity-50">Buat link</button>
-      </form>}
+      </form></details>}
       <FeedbackLine feedback={linkFeedback} />
       <form onSubmit={e => { e.preventDefault(); openLineage(link.target_type, link.target_id); }}
         className="flex flex-wrap items-end gap-2">
@@ -311,13 +328,13 @@ export default function BackendProductionPage() {
       </form>
       {lineageLoading && <LoadingState label="Memuat lineage…" />}
       {lineage && <div className="rounded border border-slate-300 bg-slate-50 p-3 text-sm space-y-1">
-        <p>{lineage.note}</p>
+        <LineageInspector key={JSON.stringify(lineage.links.map(l=>l.link_id))} data={lineage}/><details className="ux-technical"><summary>Rincian relasi dan sumber</summary><p>{lineage.note}</p>
         <p>Distinct source events: <strong>{lineage.distinct_source_event_count}</strong> — dua transfer dari event yang sama tetap satu event.</p>
         {lineage.links.length === 0 ? <EmptyState title="Belum ada link" /> : <ul className="list-disc pl-5">
           {lineage.links.map(item => <li key={item.link_id}>
             {item.source_type} → {item.relation_code} → {item.target_type}{item.quantity ? ` · ${item.quantity} ${item.original_unit} (${item.mass_basis})` : ""}
           </li>)}
-        </ul>}
+        </ul>}</details>
       </div>}
     </section>
   </div>;

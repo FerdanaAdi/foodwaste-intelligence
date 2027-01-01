@@ -15,3 +15,13 @@ export async function openSourceDetails(page) {
  const details=page.locator('details').filter({has:page.getByText('Instrumen, sampel & nilai sumber tambahan',{exact:true})});
  if(!(await details.evaluate(d=>d.open)))await details.locator('summary').click();
 }
+
+// Follow the same explicit advanced-lookup path as an operator; never force-fill hidden controls.
+export async function fillField(page,label,value){
+ const field=page.getByLabel(label,{exact:true});
+ await field.waitFor({state:'attached'});
+ for(const details of await field.locator('xpath=ancestor::details').all()){
+  if(!await details.evaluate(node=>node.open))await details.locator(':scope > summary').click();
+ }
+ await field.fill(value);
+}

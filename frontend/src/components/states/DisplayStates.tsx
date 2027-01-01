@@ -10,15 +10,16 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/Button";
+import { HelpCircle, Inbox, PlugZap, ShieldOff } from "lucide-react";
 
 type StateTone = "neutral" | "info" | "warn" | "danger" | "ok";
 
 const toneStyles: Record<StateTone, string> = {
-  neutral: "border-slate-200 bg-white text-slate-700",
-  info: "border-sky-200 bg-sky-50 text-sky-900",
-  warn: "border-amber-200 bg-amber-50 text-amber-900",
-  danger: "border-red-200 bg-red-50 text-red-900",
-  ok: "border-emerald-200 bg-emerald-50 text-emerald-900",
+  neutral: "border-dashed border-fx-line2 bg-transparent text-fx-ink2",
+  info: "border-fx-line bg-fx-sunken text-fx-ink2",
+  warn: "border-fx-warn-line bg-fx-warn-soft text-fx-warn",
+  danger: "border-fx-danger-line bg-fx-danger-soft text-fx-danger",
+  ok: "border-transparent bg-fx-accent-soft text-fx-accent",
 };
 
 interface StateShellProps {
@@ -37,12 +38,12 @@ function StateShell({ role, tone, icon, title, description, actions, className, 
     <div
       role={role}
       className={cn(
-        "flex flex-col items-center gap-2 rounded-lg border px-4 py-6 text-center sm:px-6",
+        "flex flex-col items-center gap-2 rounded-md border px-4 py-6 text-center sm:px-6",
         toneStyles[tone],
         className,
       )}
     >
-      <span aria-hidden="true" className="text-2xl leading-none">
+      <span aria-hidden="true" className="leading-none opacity-80">
         {icon}
       </span>
       <p className="text-sm font-semibold">{title}</p>
@@ -80,7 +81,7 @@ export function EmptyState({
     <StateShell
       role="status"
       tone="neutral"
-      icon="📭"
+      icon={<Inbox size={22} />}
       title={title}
       description={description}
       className={className}
@@ -100,7 +101,7 @@ export function AccessDeniedState({
     <StateShell
       role="alert"
       tone="danger"
-      icon="⛔"
+      icon={<ShieldOff size={22} />}
       title="Akses ditolak"
       description={reason ?? "Anda tidak memiliki izin untuk melihat bagian ini."}
       className={className}
@@ -122,7 +123,7 @@ export function ServiceUnavailableState({
     <StateShell
       role="alert"
       tone="warn"
-      icon="🔌"
+      icon={<PlugZap size={22} />}
       title="Layanan tidak tersedia"
       description={detail ?? "Koneksi ke layanan backend gagal atau terputus. Data lokal tidak diubah."}
       actions={
@@ -155,7 +156,7 @@ export function UncertainResultState({
     <StateShell
       role="alert"
       tone="warn"
-      icon="❓"
+      icon={<HelpCircle size={22} />}
       title="Hasil tidak diketahui (UNKNOWN)"
       description={
         <>

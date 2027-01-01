@@ -13,8 +13,8 @@ from fastapi.exceptions import RequestValidationError
 from sqlalchemy.exc import SQLAlchemyError
 
 from fwi import __version__
-from fwi.api.routes import auth, demo, health, p1, p2, completion
-from fwi.application import security
+from fwi.api.routes import auth, demo, health, local, p1, p2, completion, ready, procurement, execution, ccp, finance
+from fwi.application import local_operator, security
 from fwi.application.copilot_baseline import DeterministicBaselineProvider
 from fwi.application.copilot_contract import DEFAULT_TIMEOUT_SECONDS
 from fwi.infrastructure.database.session import (
@@ -32,6 +32,8 @@ def create_app() -> FastAPI:
     or starting the app does not require a live PostgreSQL server.
     """
     app = FastAPI(title=APP_TITLE, version=__version__)
+    # Read once per app: 'standard' (ADR-004 login) unless FWI_RUNTIME_MODE=local_operator (ADR-005).
+    app.state.runtime_mode = local_operator.runtime_mode()
 
     database_url = database_url_from_environment()
     app.state.database_url = database_url
@@ -43,11 +45,18 @@ def create_app() -> FastAPI:
     app.state.copilot_provider = DeterministicBaselineProvider()
     app.state.copilot_timeout = DEFAULT_TIMEOUT_SECONDS
     app.include_router(health.router)
+    app.include_router(ready.router)
     app.include_router(auth.router)
     app.include_router(demo.router)
     app.include_router(completion.router)
     app.include_router(p1.router)
     app.include_router(p2.router)
+    app.include_router(procurement.router)
+    app.include_router(execution.router)
+    app.include_router(ccp.router)
+    app.include_router(finance.router)
+    if app.state.runtime_mode == local_operator.LOCAL:
+        app.include_router(local.router)
     @app.exception_handler(RequestValidationError)
     async def invalid_input(request: Request, error):
         # Pydantic's default input echo can include credentials. Never return it.
@@ -69,8 +78,11 @@ def create_app() -> FastAPI:
     @app.middleware('http')
     async def private_response(request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(('/auth/', '/demo/', '/p1/', '/p2/')):
+        if request.url.path.startswith(('/auth/', '/demo/', '/p1/', '/p2/', '/local/')):
             response.headers['Cache-Control'] = 'no-store'
+            if app.state.runtime_mode == local_operator.LOCAL:
+                # Lets the browser open the no-login session after a 401 without an extra request (ADR-005).
+                response.headers['X-FWI-Runtime-Mode'] = local_operator.LOCAL
             identity = getattr(request.state, 'auth_context', None)
             if identity and response.status_code != 401:
                 response.headers['X-FWI-Principal'] = identity[0]

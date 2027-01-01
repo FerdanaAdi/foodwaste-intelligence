@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { readBackendDataQuality, validateDataQualityFilters, type DataQualityLive, type DataQualityFilters } from "@/backend/client";
 import { authSnapshot, permits, subscribeAuth } from "@/backend/auth";
 import { AccessDeniedState, EmptyState, LoadingState, ServiceUnavailableState } from "@/components/states/DisplayStates";
@@ -10,13 +10,16 @@ const EMPTY_FILTERS: DataQualityFilters = { operation_date_from: "", operation_d
 
 export default function BackendDataQualityPage() {
   const auth = useSyncExternalStore(subscribeAuth, authSnapshot);
-  const [filters, setFilters] = useState(EMPTY_FILTERS);
-  const [applied, setApplied] = useState(EMPTY_FILTERS);
+  const [params,setParams]=useSearchParams();
+  const initial={...EMPTY_FILTERS,...Object.fromEntries(['operation_date_from','operation_date_to','stage_code'].map(k=>[k,params.get(k)??'']))};
+  const [filters, setFilters] = useState<DataQualityFilters>(initial);
+  const [applied, setApplied] = useState<DataQualityFilters>(initial);
   const [filterError, setFilterError] = useState<string | null>(null);
   const [view, setView] = useState<{ key: string; data: DataQualityLive | null; error: string | null; loading: boolean }>(
     { key: '', data: null, error: null, loading: true });
+  useEffect(()=>{const next={...EMPTY_FILTERS,...Object.fromEntries(['operation_date_from','operation_date_to','stage_code'].map(k=>[k,params.get(k)??'']))};setFilters(next);setApplied(next)},[params]);
   const canRead = permits('event.read');
-  const requestKey = JSON.stringify([auth.generation, auth.site, applied]);
+  const requestKey = JSON.stringify([auth.generation, auth.site, applied, params.toString()]);
   // A new filter/site/session never renders the previous request's private result.
   const loading = view.key !== requestKey || view.loading;
   const data = view.key === requestKey ? view.data : null;
@@ -38,14 +41,14 @@ export default function BackendDataQualityPage() {
   const summary = data?.summary;
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Mutu Data — LIVE BACKEND (sintetis)</h1>
+      <h1 className="text-2xl font-bold">Mutu Data</h1>
       <p>Ringkasan hitungan dari PostgreSQL pada site berizin aktif. Ini bukan KPI limbah; tidak ada agregasi massa dan OP-08/FI-02/NI-03 tetap HELD.</p>
       <p className="text-sm text-slate-600">Denominator: jumlah event dalam scope site dan filter aktif. Event tanpa pengukuran dilaporkan terpisah, bukan dihitung sebagai nol pangan.</p>
     </header>
 
     <form className="rounded border bg-white p-4 space-y-3" aria-label="Filter mutu data" onSubmit={event => {
       event.preventDefault();
-      try { validateDataQualityFilters(filters); setFilterError(null); setApplied({ ...filters }); }
+      try { validateDataQualityFilters(filters); setFilterError(null);const query=new URLSearchParams();for(const k of ['operation_date_from','operation_date_to','stage_code'] as const)if(filters[k])query.set(k,filters[k]!);setParams(query); setApplied({ ...filters }); }
       catch (err) { setFilterError(err instanceof Error ? err.message : 'Filter tidak valid.'); }
     }}>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -61,7 +64,7 @@ export default function BackendDataQualityPage() {
       <div className="flex gap-2">
         <button type="submit" className="rounded border px-4 py-2">Terapkan filter</button>
         <button type="button" className="rounded border px-4 py-2" onClick={() => {
-          setFilters(EMPTY_FILTERS); setApplied({ ...EMPTY_FILTERS }); setFilterError(null);
+          setParams({});setFilters(EMPTY_FILTERS); setApplied({ ...EMPTY_FILTERS }); setFilterError(null);
         }}>Reset filter</button>
       </div>
       {filterError && <p role="alert">{filterError}</p>}

@@ -1,3 +1,6 @@
+import {TaskNavigation,ReferenceField} from '@/components/workspace/TaskNavigation';
+import {EventPicker} from '@/components/workspace/EventPicker';
+import {basisLabels,TimestampInput} from '@/components/operational/OperationalUI';
 import { useCallback, useEffect, useState, useRef, useSyncExternalStore } from "react";
 import { Link, useSearchParams } from "react-router";
 import { authSnapshot, permits, subscribeAuth } from "@/backend/auth";
@@ -94,12 +97,12 @@ function ReceivingSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Penerimaan &amp; lot (FR-101 kandidat)</h2>
-    <p className="text-sm">Satu penerimaan menghasilkan lot beridentitas; mutasi stok bukan timbulan limbah. Identitas duplikat ditolak server (HTTP 409).</p>
+    <h2 className="text-lg font-semibold">Penerimaan bahan &amp; lot</h2>
+    <p className="text-sm">Satu penerimaan menghasilkan lot beridentitas; mutasi stok bukan timbulan limbah. Penerimaan yang sama tidak bisa dicatat dua kali.</p>
     {!canWrite && <p className="text-sm text-slate-600">Anda tidak memiliki izin tulis P1 pada site aktif; formulir disembunyikan.</p>}
     {canWrite && <form onSubmit={submitReceipt} className="grid gap-3 sm:grid-cols-4" noValidate>
       <label className="block sm:col-span-1">Ref. penerimaan<input className={field} value={receiptForm.source_ref} onChange={e => setReceiptForm(v => ({ ...v, source_ref: e.target.value }))} placeholder="RCV-SYN-101" /></label>
-      <label className="block sm:col-span-1">Diterima pada (ISO+offset)<input className={field} value={receiptForm.received_at} onChange={e => setReceiptForm(v => ({ ...v, received_at: e.target.value }))} placeholder="2026-11-05T07:30:00+08:00" /></label>
+      <TimestampInput label="Waktu penerimaan bahan" rawLabel="Diterima pada (ISO+offset)" value={receiptForm.received_at} onChange={value=>setReceiptForm(v=>({...v,received_at:value}))}/>
       <label className="block sm:col-span-1">Catatan<input className={field} value={receiptForm.note} onChange={e => setReceiptForm(v => ({ ...v, note: e.target.value }))} /></label>
       <button type="submit" disabled={busy} className="self-end rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Catat penerimaan</button>
     </form>}
@@ -129,7 +132,7 @@ function ReceivingSection() {
         </select>
         <input className={field} inputMode="decimal" placeholder="Jumlah (kg)" value={movementForm.quantity} onChange={e => setMovementForm(v => ({ ...v, quantity: e.target.value }))} aria-label="Jumlah kg" />
         <input className={field} placeholder="Ref tujuan" value={movementForm.target_ref} onChange={e => setMovementForm(v => ({ ...v, target_ref: e.target.value }))} aria-label="Referensi tujuan" />
-        <input className={field} placeholder="2026-11-05T08:00:00+08:00" value={movementForm.occurred_at} onChange={e => setMovementForm(v => ({ ...v, occurred_at: e.target.value }))} aria-label="Waktu mutasi" />
+        <TimestampInput label="Waktu perpindahan bahan" rawLabel="Waktu mutasi" value={movementForm.occurred_at} onChange={value=>setMovementForm(v=>({...v,occurred_at:value}))}/>
         <button type="submit" disabled={busy} className="rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50 sm:col-span-5">Catat mutasi lot</button>
       </form>}
       <FeedbackLine feedback={movementFeedback} />
@@ -178,11 +181,17 @@ function LotPicker({ receiptId, onOpen }: {
 }
 
 function DispositionSection({ eventId }: { eventId: string }) {
+  const [selectedEventId,setSelectedEventId]=useState('');
+  const readSequence=useRef(0);const readAbort=useRef<AbortController|null>(null);
+  useEffect(()=>()=>{readSequence.current++;readAbort.current?.abort()},[]);
   const [form, setForm] = useState({ eventId, outcome_type: "", quantity: "", mass_basis: "", occurred_at: "", food_safety_status: "", handover_ref: "" });
   const [feedback, setFeedback] = useState<Feedback>(null);
   const [records, setRecords] = useState<Disposition[] | null>(null);
   const [busy, setBusy] = useState(false);
   const canWrite = permits("disposition.create");
+  function selectDispositionTarget(value:string,confirmed=false){
+    if(busy)return;readSequence.current++;readAbort.current?.abort();setRecords(null);setFeedback(null);setSelectedEventId(confirmed?value:'');setForm(v=>({...v,eventId:value}));
+  }
 
   async function submit(event: React.FormEvent) {
     event.preventDefault();
@@ -191,49 +200,52 @@ function DispositionSection({ eventId }: { eventId: string }) {
       setFeedback({ kind: "error", message: "Semua field kecuali ref serah terima wajib diisi; jumlah harus desimal." });
       return;
     }
+    readSequence.current++;readAbort.current?.abort();
     setBusy(true); setFeedback(null);
     const result = await createBackendDisposition(form.eventId, form);
     setBusy(false);
     if (result.kind === "saved") {
       setFeedback({ kind: "success", message: `Disposition tersimpan (${result.value.allocation_status}). Disposisi bukan event limbah baru.` });
-      setRecords(null);
+      readSequence.current++;readAbort.current?.abort();setRecords(null);
     } else setFeedback({ kind: result.kind === "rejected" ? "error" : "unknown", message: result.message });
   }
 
   async function loadDispositions(event: React.FormEvent) {
-    event.preventDefault();
+    event.preventDefault();if(busy)return;
     if (!form.eventId) { setFeedback({ kind: "error", message: "Isi UUID event terlebih dahulu." }); return; }
+    const sequence=++readSequence.current;readAbort.current?.abort();const controller=new AbortController();readAbort.current=controller;
     setRecords(null);
-    readDispositions(form.eventId).then(setRecords)
-      .catch(reason => setFeedback({ kind: "error", message: reason instanceof Error ? reason.message : "Disposisi tidak dapat dibaca." }));
+    readDispositions(form.eventId,controller.signal).then(value=>{if(sequence===readSequence.current&&!controller.signal.aborted)setRecords(value)})
+      .catch(reason => {if(sequence===readSequence.current&&!controller.signal.aborted)setFeedback({ kind: "error", message: reason instanceof Error ? reason.message : "Disposisi tidak dapat dibaca." })});
   }
 
   const rescueBlockedNotice = form.food_safety_status !== "assessed_safe"
     && (form.outcome_type === "animal_feed" || form.outcome_type === "redistribution_handover");
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Disposisi &amp; safety gate (FR-105 kandidat)</h2>
-    <p className="text-sm">Disposisi mencatat akhir material dari event yang sama — bukan event baru. Rescue/redistribusi memerlukan food safety <code>assessed_safe</code>; tidak ada endpoint eksekusi rescue.</p>
+    <h2 className="text-lg font-semibold">Penanganan akhir pangan</h2>
+    <fieldset disabled={busy}><EventPicker title="Pilih kejadian yang ditangani" onSelect={event=>selectDispositionTarget(event.event_id,true)}/></fieldset>
+    <p className="text-sm">Disposisi mencatat akhir material dari event yang sama — bukan event baru. Penyelamatan atau redistribusi hanya boleh jika keamanan pangan sudah dinilai aman. FWI tidak menjalankan penyelamatan.</p>
     {!canWrite && <p className="text-sm text-slate-600">Anda tidak memiliki izin pencatatan disposisi; formulir disembunyikan.</p>}
     {canWrite && <form onSubmit={submit} className="grid gap-3 sm:grid-cols-3" noValidate>
-      <label className="block">UUID event sumber<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="UUID event" /></label>
-      <label className="block">Outcome provisional
+      <ReferenceField disabled={busy} label="UUID event sumber" value={form.eventId} selectedLabel={form.eventId&&form.eventId===selectedEventId?"Kejadian dipilih untuk penanganan akhir":undefined} onChange={value=>selectDispositionTarget(value)} help="Pilih kejadian dari daftar. Pengukuran dan penanganan akhir tetap mengacu pada kejadian yang sama."/>
+      <label className="block">Jenis penanganan
         <select className={field} value={form.outcome_type} onChange={e => setForm(v => ({ ...v, outcome_type: e.target.value }))}>
           <option value="">— Pilih outcome —</option>{PROVISIONAL_OUTCOMES.map(o => <option key={o} value={o}>{o}</option>)}
         </select>
       </label>
-      <label className="block">Status food safety
+      <label className="block">Status keamanan pangan
         <select className={field} value={form.food_safety_status} onChange={e => setForm(v => ({ ...v, food_safety_status: e.target.value }))}>
           <option value="">— Pilih status —</option>{SAFETY_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
         </select>
       </label>
       <label className="block">Jumlah (kg)<input className={field} inputMode="decimal" value={form.quantity} onChange={e => setForm(v => ({ ...v, quantity: e.target.value }))} /></label>
-      <label className="block">Mass basis
+      <label className="block">Basis massa
         <select className={field} value={form.mass_basis} onChange={e => setForm(v => ({ ...v, mass_basis: e.target.value }))}>
-          <option value="">— Pilih basis —</option>{BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{b}</option>)}
+          <option value="">— Pilih basis —</option>{BACKEND_MASS_BASES.map(b => <option key={b} value={b}>{basisLabels[b]}</option>)}
         </select>
       </label>
-      <label className="block">Waktu (ISO+offset)<input className={field} value={form.occurred_at} onChange={e => setForm(v => ({ ...v, occurred_at: e.target.value }))} placeholder="2026-11-05T10:00:00+08:00" /></label>
+      <TimestampInput label="Waktu penanganan akhir" rawLabel="Waktu (ISO+offset)" value={form.occurred_at} onChange={value=>setForm(v=>({...v,occurred_at:value}))}/>
       <label className="block">Ref serah terima (opsional)<input className={field} value={form.handover_ref} onChange={e => setForm(v => ({ ...v, handover_ref: e.target.value }))} /></label>
       <button type="submit" disabled={busy} className="self-end rounded bg-sky-700 px-4 py-2 text-white disabled:opacity-50">Catat disposisi</button>
     </form>}
@@ -241,8 +253,8 @@ function DispositionSection({ eventId }: { eventId: string }) {
       Safety gate: outcome rescue-like dengan status <code>{form.food_safety_status || "kosong"}</code> akan ditolak server (HTTP 422). Status tidak berubah otomatis menjadi aman.</p>}
     <FeedbackLine feedback={feedback} />
     <form onSubmit={loadDispositions} className="flex flex-wrap items-end gap-2">
-      <label className="block">Baca disposisi event<input className={field} value={form.eventId} onChange={e => setForm(v => ({ ...v, eventId: e.target.value }))} placeholder="UUID event" /></label>
-      <button type="submit" className="rounded border px-4 py-2">Baca (GET)</button>
+      <label className="block">Baca disposisi event<input disabled={busy} className={field} value={form.eventId} onChange={e=>selectDispositionTarget(e.target.value)} placeholder="Referensi kejadian" /></label>
+      <button type="submit" disabled={busy} className="rounded border px-4 py-2">Baca (GET)</button>
     </form>
     {records?.length === 0 && <EmptyState title="Belum ada disposisi" description="Event ini belum memiliki catatan outcome." />}
     {records && records.length > 0 && <ul className="list-disc pl-5 text-sm">
@@ -278,7 +290,7 @@ function KpiCatalogueSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Katalog KPI terkontrol (FR-201 kandidat)</h2>
+    <h2 className="text-lg font-semibold">Status indikator operasional</h2>
     <p className="text-sm">Status desain FWI-03; lulus desain rumus ≠ tervalidasi operasional. KPI HELD tidak memiliki nilai numerik di UI, API, maupun ekspor.</p>
     {loading && <LoadingState label="Memuat katalog…" />}
     {!loading && error && <ServiceUnavailableState detail={error} onRetry={() => window.location.reload()} />}
@@ -325,7 +337,7 @@ function TrendsSection() {
   }
 
   return <section className={card}>
-    <h2 className="text-lg font-semibold">Tren operasional deskriptif (FR-106 kandidat)</h2>
+    <h2 className="text-lg font-semibold">Perbandingan catatan operasional</h2>
     <p className="text-sm">Per basis dan status, tanpa rasio campuran; residual delivery adalah selisih deskriptif untuk direview, bukan waste otomatis.</p>
     <form onSubmit={load} className="flex flex-wrap items-end gap-2" noValidate>
       <label className="block">Dari<input className={field} value={dateFrom} onChange={e => setDateFrom(e.target.value)} placeholder="2026-11-04" /></label>
@@ -363,21 +375,23 @@ export default function BackendOperationsPage() {
   const auth = useSyncExternalStore(subscribeAuth, authSnapshot);
   const [params] = useSearchParams();
   const eventId = params.get("event") ?? "";
+  const [task,setTask]=useState(eventId?'disposition':'inventory');
+  useEffect(()=>{if(eventId)setTask('disposition')},[eventId]);
   if (auth.phase !== "ready" || !auth.site) {
     return <section role="status" className={card}>
-      <h1 className="text-xl font-bold">Operasi P1 kandidat</h1>
+      <h1 className="text-xl font-bold">Penerimaan dan persediaan</h1>
       <p>Sesi/site backend belum siap. Halaman ini tidak memakai fixture sebagai ganti backend.</p>
     </section>;
   }
   return <div className="space-y-6">
     <header className="space-y-2">
-      <h1 className="text-2xl font-bold">Operasi P1 — kandidat terisolasi</h1>
-      <p>Kandidat P1 PRD extension (PROPOSED): penerimaan/lot/mutasi, disposisi dengan safety gate, katalog KPI, tren deskriptif. Semua tulisan memakai intent sekali pakai dan tidak pernah retry otomatis.</p>
+      <h1 className="text-2xl font-bold">Penerimaan dan persediaan</h1>
+      <p>Telusuri penerimaan dan lot, catat perpindahan bahan, lalu periksa penanganan akhirnya. Pilih langkah kerja dari catatan yang tersedia.</p><details className="ux-technical"><summary>Status implementasi dan pengaman</summary><p>Kandidat P1 PRD extension (PROPOSED): penerimaan/lot/mutasi, disposisi dengan safety gate, katalog KPI, tren deskriptif. Semua tulisan memakai intent sekali pakai dan tidak pernah retry otomatis.</p></details>
       <p className="text-sm text-amber-800">Data sintetis saja. Bukan sistem resmi BGN; tidak ada KPI HELD yang dihitung; tidak ada keputusan otomatis keamanan pangan.</p>
-    </header>
-    <ReceivingSection />
-    <DispositionSection key={eventId} eventId={eventId} />
-    <KpiCatalogueSection />
-    <TrendsSection />
+    </header>    <nav className="work-operational-path" aria-label="Alur kerja operasional"><Link to="/backend-operations">Penerimaan &amp; persediaan</Link><Link to="/backend-production">Produksi &amp; ketertelusuran</Link><Link to="/backend-distribution">Distribusi &amp; pelayanan</Link><Link to="/backend-demo/ledger">Kejadian pangan</Link></nav>
+    <TaskNavigation label="Pekerjaan persediaan" value={task} onChange={setTask} tasks={[{id:'inventory',title:'Penerimaan & lot',description:'Catat bahan dan pergerakan stok'},{id:'disposition',title:'Penanganan akhir',description:'Hubungkan ke kejadian asal'},{id:'analytics',title:'Analitik operasional',description:'Periksa basis dan keterbatasan'}]}/>
+    <div hidden={task!=='inventory'}><ReceivingSection /></div>
+    <div hidden={task!=='disposition'}><DispositionSection key={eventId} eventId={eventId} /></div>
+    <div hidden={task!=='analytics'}><TrendsSection /><details className="product-secondary-panel"><summary>Definisi indikator dan status metodologi</summary><KpiCatalogueSection /></details></div>
   </div>;
 }

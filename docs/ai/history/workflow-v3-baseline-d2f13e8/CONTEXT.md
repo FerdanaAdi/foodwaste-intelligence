@@ -1,0 +1,21 @@
+# FWI — concise project context
+Updated: 2026-11-07 | **Working reference; synthetic-data-only; not a regulatory, field-validation or production authorization.**
+
+## Domain and source precedence
+- FWI is independent decision support for food loss/waste in the MBG/SPPG context, **not** an official BGN system. Use only synthetic data; do not assume government integrations or actual SPPG permissions.
+- Domain/source baseline by concern: FWI-01 Research Foundation v1.0; FWI-02 Critical Reconciliation/Architecture Baseline v1.0; FWI-03 Consolidated Methodology v1.3; FWI-04 MVP Blueprint v0.1; controlled `docs/product/PRD-v0.1.md`; `docs/architecture/FWI-ARCH-001_System_Data_Architecture_v0.2.md`; accepted ADR and implemented Git `main`. External research files may not be present in coding-agent workspaces; verify versions before methodology decisions.
+- One real generation occurrence = one stable event ID; 0..n measurements per event. Event, measurement, validation, evidence, material transfer, and disposition are distinct. No double-counting; missing != measured zero; preserve gross/tare/net, original units, method, provenance, quality, timestamps and mass basis. Do not equate raw/cooked/as-served mass without justified conversion.
+- FWI-03 methodological gates (G0–G5) are **not** passed by software CI. KPI OP-08, FI-02 and NI-03 remain HELD/DISABLED. Safety and nutrition take precedence over waste minimization.
+
+## Accepted technology and active Git baseline
+- ADR-001: FastAPI + Python 3.14.x + SQLAlchemy 2.1 sync Session + Alembic; domain is framework-independent. ADR-002: PostgreSQL 18.x is canonical database. ADR-003: React 19/TypeScript/Vite/Tailwind/selected shadcn-ui, React Router, Vitest/RTL, **owner-approved for implementation and present in `main`**; do not infer production approval.
+- **Verified as of 2026-11-07:** PR #15 FWI-INT-005 merged/closed. Source HEAD `2f3107baf93877af2d9f1e369f691c73e361dd4d`; `main` merge commit `1fa344a9498ecded139a7e350a8e999b0feced79` (https://github.com/FerdanaAdi/foodwaste-intelligence/pull/15).
+- `main` includes FastAPI demo routes, PostgreSQL demo models/Alembic, React demo UI, read-only detail, and **isolated** persistent event/measurement capture at `/backend-demo/capture`. Existing QuickCapture/DemoStore is separate; do not describe the full P0 workflow as persistent or authenticated.
+- Pre-merge final-head GitHub Actions `42238190973` at `2f3107b`: `synthetic-tests`, `frontend-tests`, and `chromium-browser-integrity` all SUCCESS; W-20–W-25 6/6 PASS, zero retries on Linux Chromium. This is **not** evidence of a separate post-merge run on merge commit. Browser W-24 exercises five observation statuses with `mass_basis=as_served`; six mass bases are supported by the provisional contract, but not each browser-tested.
+- CI browser security: synthetic public fixture password, positive/negative authentication probes, runner loopback PostgreSQL port, guarded UUID/OID/owner schema cleanup. No Windows Chrome writer E2E claim, no cross-client idempotency claim, no production security claim.
+
+## Work in progress / decision boundaries
+- FR-001 demo authentication, server-enforced organization/site membership and permissions: **not implemented**. FR-002 master data/versioning, FR-005 evidence storage, FR-006 validation/correction lifecycle, FR-007 persistent site-scoped DQ dashboard, FR-008 authorized persistent export: incomplete/OPEN. FR-003/004 demo API and persistent capture are implemented but not a complete permissioned P0 journey.
+- OPEN: identity/session design and role/site rules (ADR-004 candidate); evidence storage and retention (ADR-005 candidate); selected measurement/supersession; final vocabulary; offline/sync; deployment/hosting; government integration permissions. Treat `OPEN-01`..`OPEN-12` in PRD according to their actual statuses; do not silently close them.
+- See `docs/ai/FWI-INT-005_POST_MERGE_RISK_REGISTER.md` for residual-risk boundaries and `docs/ai/FWI-SEC-01_DECISION_PACKET_v0_1.md` for **proposed, not approved** FR-001 options.
+- Next: separate docs-only post-merge review/PR; then Owner decision on FWI-SEC-01 architecture **before coding** any login or permissions. Keep new implementation on a fresh branch/worktree from verified `main`; no automatic merge, deployment, real data, or KPI activation.

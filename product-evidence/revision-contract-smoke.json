@@ -1,0 +1,297 @@
+{
+  "mode": "BROWSER_CONTRACT_FIXTURE_NOT_BACKEND_ACCEPTANCE",
+  "results": [
+    {
+      "width": 1440,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Ringkasan dapur"
+    },
+    {
+      "width": 1440,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 1440,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 1440,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 1440,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Penerimaan dan persediaan"
+    },
+    {
+      "width": 1440,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi dan ketertelusuran"
+    },
+    {
+      "width": 1440,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 1440,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Rekomendasi dan Copilot"
+    },
+    {
+      "width": 1440,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 1280,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Ringkasan dapur"
+    },
+    {
+      "width": 1280,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1280,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 1280,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 1280,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 1280,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 1280,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 1280,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Penerimaan dan persediaan"
+    },
+    {
+      "width": 1280,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi dan ketertelusuran"
+    },
+    {
+      "width": 1280,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 1280,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Rekomendasi dan Copilot"
+    },
+    {
+      "width": 1280,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 768,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Ringkasan dapur"
+    },
+    {
+      "width": 768,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 768,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 768,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 768,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 768,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 768,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 768,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Penerimaan dan persediaan"
+    },
+    {
+      "width": 768,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi dan ketertelusuran"
+    },
+    {
+      "width": 768,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 768,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Rekomendasi dan Copilot"
+    },
+    {
+      "width": 768,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 390,
+      "name": "overview",
+      "overflow": 0,
+      "heading": "Ringkasan dapur"
+    },
+    {
+      "width": 390,
+      "name": "ledger",
+      "overflow": 0,
+      "heading": "Riwayat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "measurement",
+      "overflow": 0,
+      "heading": "Catat Pengukuran Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "capture",
+      "overflow": 0,
+      "heading": "Catat Kejadian Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "review",
+      "overflow": 0,
+      "heading": "Periksa Catatan Sisa Pangan"
+    },
+    {
+      "width": 390,
+      "name": "evidence",
+      "overflow": 0,
+      "heading": "Informasi Bukti Pendukung"
+    },
+    {
+      "width": 390,
+      "name": "quality",
+      "overflow": 0,
+      "heading": "Mutu Data — LIVE BACKEND (sintetis)"
+    },
+    {
+      "width": 390,
+      "name": "operations",
+      "overflow": 0,
+      "heading": "Penerimaan dan persediaan"
+    },
+    {
+      "width": 390,
+      "name": "production",
+      "overflow": 0,
+      "heading": "Produksi dan ketertelusuran"
+    },
+    {
+      "width": 390,
+      "name": "distribution",
+      "overflow": 0,
+      "heading": "Distribusi & layanan — kandidat FR-103"
+    },
+    {
+      "width": 390,
+      "name": "insights",
+      "overflow": 0,
+      "heading": "Rekomendasi dan Copilot"
+    },
+    {
+      "width": 390,
+      "name": "report",
+      "overflow": 0,
+      "heading": "Ekspor CSV — LIVE BACKEND (sintetis)"
+    }
+  ],
+  "pageErrors": [],
+  "unmatched": [],
+  "mutations": [],
+  "localFilter": 1
+}

@@ -37,9 +37,6 @@ _LINK_MODEL_MAP = {
     'delivery': P1Delivery,
     'meal_service': P1MealService,
 }
-_P1_ID_COLUMNS = ('receipt_id', 'lot_id', 'movement_id', 'menu_id', 'recipe_id', 'batch_id',
-                  'io_id', 'run_id', 'delivery_id', 'service_id', 'link_id', 'disposition_id',
-                  'recommendation_id')
 _BOUND = 500
 
 
@@ -51,12 +48,13 @@ def snapshot(record):
     return {column.name: getattr(record, column.name) for column in record.__table__.columns}
 
 
-def audit(session, record, actor=None, event_id=None):
+def audit(session, record, actor=None, event_id=None, *, entity_id: UUID):
+    """Record the caller's explicit entity PK; never infer a target from FK names."""
     session.flush()
-    data = snapshot(record)
-    entity_id = next((data[name] for name in _P1_ID_COLUMNS if data.get(name) is not None), None)
-    if entity_id is None:
-        raise ValueError('p1 audit record has no identity column')
+    primary_key = tuple(record.__table__.primary_key.columns)
+    if (len(primary_key) != 1 or not isinstance(entity_id, UUID)
+            or getattr(record, primary_key[0].key) != entity_id):
+        raise ValueError('p1 audit target must be the explicit single UUID entity primary key')
     add_audit(session, entity_type=record.__tablename__, entity_id=entity_id, action='created',
               actor=actor, event_id=event_id)
     session.flush()
@@ -110,7 +108,8 @@ def create_receipt(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1Receipt(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.receipt_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.receipt_id, None)
@@ -149,7 +148,8 @@ def create_lot(factory, receipt_id, values, access=None, intent=None):
         record = P1Lot(receipt_id=receipt.receipt_id, organization_id=receipt.organization_id,
                        site_id=receipt.site_id, recorded_at=datetime.now(timezone.utc), **values)
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.lot_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.lot_id, None)
@@ -187,6 +187,48 @@ def read_lot(factory, lot_id, access=None, intent=None):
         return result
 
 
+def _batch_reference(value):
+    """Recognize UUID spelling aliases without reinterpreting opaque legacy labels."""
+    try:
+        return UUID(str(value).strip())
+    except (ValueError, TypeError, AttributeError):
+        return None
+
+
+def _legacy_batch_issue_exists(session, batch):
+    """Caller holds this batch's lock; subsequent query sees preceding committed issues."""
+    references = session.scalars(select(P1InventoryMovement.target_ref).where(
+        P1InventoryMovement.site_id == batch.site_id,
+        P1InventoryMovement.organization_id == batch.organization_id,
+        P1InventoryMovement.movement_type == 'issue_to_batch',
+        P1InventoryMovement.direction == 'out',
+        P1InventoryMovement.target_ref.is_not(None))).all()
+    return any(_batch_reference(reference) == batch.batch_id for reference in references)
+
+
+def _lock_legacy_issue_batch(session, lot, values):
+    """Both boundaries acquire known batch -> lot, then check compatibility under lock."""
+    if values['movement_type'] != 'issue_to_batch' or values['direction'] != 'out':
+        return
+    identifier = _batch_reference(values.get('target_ref'))
+    if identifier is None:
+        return  # Historical opaque labels retain their original, unbound meaning.
+    batch = session.get(P1ProductionBatch, identifier)
+    if batch is None:
+        return  # An unresolved UUID remains an opaque reference, never an invented batch.
+    if batch.site_id != lot.site_id or batch.organization_id != lot.organization_id:
+        raise security.Denied(404)
+    batch = session.scalar(select(P1ProductionBatch).where(P1ProductionBatch.batch_id == identifier,
+        P1ProductionBatch.site_id == lot.site_id,
+        P1ProductionBatch.organization_id == lot.organization_id)
+        .with_for_update().execution_options(populate_existing=True))
+    if batch is None:
+        raise NotFound('batch not found in context')
+    from fwi.infrastructure.database.models_execution import Execution
+    if session.scalar(select(Execution.execution_id).where(Execution.batch_id == identifier)):
+        raise security.Denied(409)  # Use the atomic execution boundary, never a second legacy deduction.
+
+
 def add_movement(factory, lot_id, values, access=None, intent=None):
     operations_domain.validate_movement(values['movement_type'], values['direction'])
     with unit(factory, access) as session:
@@ -196,6 +238,10 @@ def add_movement(factory, lot_id, values, access=None, intent=None):
         if access:
             security.permit(access, lot.site_id, 'movement.create', conceal=True)
             security.consume_intent(access, intent, 'p1', lot.site_id)
+        _lock_legacy_issue_batch(session, lot, values)
+        # Serialize read-check-insert per lot, including distinct principals.
+        # Refresh before reading movements under READ COMMITTED.
+        session.refresh(lot, with_for_update=True)
         movements = session.scalars(select(P1InventoryMovement)
                                     .where(P1InventoryMovement.lot_id == lot_id)).all()
         stock = operations_domain.observed_stock(lot.quantity, movements)
@@ -206,7 +252,8 @@ def add_movement(factory, lot_id, values, access=None, intent=None):
                                      site_id=lot.site_id, recorded_at=datetime.now(timezone.utc),
                                      **values)
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.movement_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.movement_id, None)
@@ -224,7 +271,8 @@ def create_menu(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1Menu(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.menu_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.menu_id, None)
@@ -255,7 +303,8 @@ def create_recipe(factory, values, access=None, intent=None):
             if line_values['line_no'] is None:
                 line_values['line_no'] = number
             session.add(P1RecipeLine(recipe_id=record.recipe_id, **line_values))
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.recipe_id)
         result = snapshot(record)
         result['lines'] = [snapshot(line) for line in session.scalars(
             select(P1RecipeLine).where(P1RecipeLine.recipe_id == record.recipe_id)
@@ -294,7 +343,8 @@ def create_batch(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1ProductionBatch(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.batch_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.batch_id, None)
@@ -307,7 +357,8 @@ def add_batch_io(factory, batch_id, values, access=None, intent=None):
     if values['io_kind'] not in production_domain.PROVISIONAL_IO_KINDS:
         raise ValueError('unsupported provisional batch io kind')
     with unit(factory, access) as session:
-        batch = session.get(P1ProductionBatch, batch_id)
+        batch = session.scalar(select(P1ProductionBatch).where(P1ProductionBatch.batch_id == batch_id)
+                               .with_for_update().execution_options(populate_existing=True))
         if batch is None:
             raise NotFound('batch not found')
         if access:
@@ -318,9 +369,13 @@ def add_batch_io(factory, batch_id, values, access=None, intent=None):
             if lot is None or lot.organization_id != batch.organization_id \
                     or lot.site_id != batch.site_id:
                 raise security.Denied(403) if access else NotFound('source lot does not belong to site')
+        from fwi.infrastructure.database.models_execution import Execution
+        if values['io_kind'] == 'input' and session.scalar(select(Execution.execution_id).where(Execution.batch_id == batch_id)):
+            raise security.Denied(409)  # Managed batch inputs require atomic stock/input binding.
         record = P1BatchIO(batch_id=batch_id, recorded_at=datetime.now(timezone.utc), **values)
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.io_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.io_id, None)
@@ -356,7 +411,8 @@ def create_run(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1DistributionRun(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.run_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.run_id, None)
@@ -384,7 +440,8 @@ def create_delivery(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1Delivery(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.delivery_id)
         result = snapshot(record)
         result['reconciliation_status'] = distribution_domain.delivery_reconciliation(
             record.dispatch_quantity, record.received_quantity)
@@ -465,7 +522,8 @@ def create_service(factory, values, access=None, intent=None):
             security.consume_intent(access, intent, 'p1', values['site_id'])
         record = P1MealService(**values, recorded_at=datetime.now(timezone.utc))
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.service_id)
         result = _service_view(record)
         if access:
             security.complete_intent(access, record.service_id, None)
@@ -515,7 +573,8 @@ def create_link(factory, values, access=None, intent=None):
             organization_id=source.organization_id, site_id=source.site_id, recorded_at=datetime.now(timezone.utc),
             **values)
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, entity_id=record.link_id)
         result = snapshot(record)
         if access:
             security.complete_intent(access, record.link_id, None)
@@ -595,7 +654,8 @@ def create_disposition(factory, values, access=None, intent=None):
         record = P1Disposition(organization_id=event.organization_id, site_id=event.site_id,
                                recorded_at=datetime.now(timezone.utc), **values)
         session.add(record)
-        audit(session, record, access.principal.principal_id if access else None, event_id=event.event_id)
+        session.flush()
+        audit(session, record, access.principal.principal_id if access else None, event_id=event.event_id, entity_id=record.disposition_id)
         result = snapshot(record)
         result['allocation_status'] = 'reference_unresolved'
         result['allocation_note'] = ('no accepted policy selects the effective reference measurement '

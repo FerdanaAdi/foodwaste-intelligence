@@ -2,7 +2,9 @@
 import { isUUID } from './contract';
 
 export type Identity = { principal_id: string; auth_context_id: string };
-export type Session = Identity & { csrf_token: string; sites: { site_id: string; permissions: string[] }[] };
+export type Session = Identity & { csrf_token: string; sites: { site_id: string; permissions: string[] }[];
+  /** Present only in LOCAL_OPERATOR mode (ADR-005): one operator, no account, loopback only. */
+  runtime_mode?: 'local_operator'; organization_id?: string };
 export type Intent = { intent_id: string; site_id: string; kind: 'event' | 'measurement' | 'p1';
   event_id: string | null; result_id: string | null; state: 'registered' | 'committed'; registered_at: string };
 type State = { phase: 'checking' | 'anonymous' | 'ready' | 'blocked'; session: Session | null;
@@ -12,6 +14,10 @@ export class AuthFailure extends Error {
 }
 export const AUTH_ORIGIN = 'https://127.0.0.1:5173';
 let state: State = { phase: 'checking', session: null, site: '', generation: 0, message: '', intents: null };
+/** The frontend writes for one organization: a LOCAL_OPERATOR session names it (ADR-005); otherwise it is the
+ * synthetic fixture organization of the standard demo. Writes and response checks both use this value. */
+const FIXTURE_ORGANIZATION = '11111111-1111-4111-8111-111111111111';
+export const organizationId = () => state.session?.organization_id ?? FIXTURE_ORGANIZATION;
 const listeners = new Set<() => void>();
 const active = new Set<AbortController>();
 let channel: BroadcastChannel | null = null;
@@ -39,6 +45,8 @@ export function parseSession(raw: unknown, response: Response): Session {
   const value = raw as Session;
   const owner = identity(response);
   if (!value || !same(value, owner) || !/^[a-f0-9]{64}$/.test(value.csrf_token) || !Array.isArray(value.sites) ||
+      (value.runtime_mode !== undefined && value.runtime_mode !== 'local_operator') ||
+      (value.organization_id !== undefined && (value.runtime_mode !== 'local_operator' || !isUUID(value.organization_id))) ||
       value.sites.some(s => !s || !isUUID(s.site_id) || !Array.isArray(s.permissions) ||
         s.permissions.some(p => !KNOWN_PERMISSIONS.includes(p))))
     throw new AuthFailure(401);
@@ -72,10 +80,23 @@ export async function checkSession(): Promise<void> {
   if (typeof BroadcastChannel === 'undefined') { invalidateAuth('Koordinasi tab tidak tersedia.', 'blocked'); return; }
   const expectedGeneration = state.generation;
   try {
-    const response = await wire('/auth/session');
+    let response = await wire('/auth/session');
+    // LOCAL_OPERATOR (ADR-005): no login form. A local-mode backend marks its responses, so standard mode makes no
+    // extra request. The server issues the session only to a loopback browser at the pinned origin; the same cookie,
+    // CSRF and identity checks then apply as for any other session.
+    if (response.status === 401 && response.headers.get(RUNTIME_HEADER) === 'local_operator') {
+      localSeen = true;
+      await response.json().catch(() => null);
+      await localSignIn();
+      if (state.generation !== expectedGeneration) return;
+      response = await wire('/auth/session');
+      if (!response.ok) throw new AuthFailure(response.status === 401 ? 403 : response.status,
+        `Sesi operator lokal belum terverifikasi (HTTP ${response.status}). Jalankan ulang aplikasi lewat launcher lokal.`);
+    }
     if (!response.ok) throw new AuthFailure(response.status);
     const session = parseSession(await response.json(), response);
     if (state.generation !== expectedGeneration) return;
+    if (session.runtime_mode === 'local_operator') localSeen = true;
     const changed = state.session !== null && (!same(state.session, session) || JSON.stringify(state.session.sites) !== JSON.stringify(session.sites));
     if (changed) invalidateAuth('Sesi atau izin berubah. Data lama ditutup.', 'checking');
     const site = session.sites.some(s => s.site_id === state.site) ? state.site : session.sites[0]?.site_id ?? '';
@@ -87,6 +108,21 @@ export async function checkSession(): Promise<void> {
       error instanceof AuthFailure && error.status === 401 ? 'anonymous' : 'blocked');
   }
 }
+/** Response header set by a LOCAL_OPERATOR backend (ADR-005). Never set in standard mode. */
+export const RUNTIME_HEADER = 'X-FWI-Runtime-Mode';
+let localSeen = false;
+/** True once this page has talked to a LOCAL_OPERATOR backend; sign-in screens then show no account form. */
+export const localOperatorSeen = () => localSeen;
+async function localSignIn() {
+  const response = await wire('/auth/local-session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' });
+  if (!response.ok) throw new AuthFailure(response.status === 401 ? 403 : response.status,
+    `Sesi operator lokal belum dapat dibuka (HTTP ${response.status}). Jalankan ulang aplikasi lewat launcher lokal.`);
+  identity(response);
+  const value = await response.json() as { csrf_token?: unknown };
+  if (typeof value?.csrf_token !== 'string' || !/^[a-f0-9]{64}$/.test(value.csrf_token)) throw new AuthFailure(403);
+}
+/** Test seam: forget the runtime mode seen by this page. */
+export function resetRuntimeMode() { localSeen = false; }
 export function selectSite(site: string) {
   if (!state.session?.sites.some(s => s.site_id === site)) throw new AuthFailure(403);
   active.forEach(c => c.abort());

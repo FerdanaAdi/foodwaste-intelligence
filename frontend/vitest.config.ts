@@ -4,9 +4,10 @@ import path from "node:path";
 
 export default defineConfig({
   plugins: [react()],
+  cacheDir: '.cache/product-tests',
   resolve: {
     alias: {
-      "@": path.resolve(__dirname, "./src"),
+      "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
   test: {

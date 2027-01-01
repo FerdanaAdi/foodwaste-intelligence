@@ -164,6 +164,7 @@ describe("BackendProductionPage (FR-102/104)", () => {
 
   it("records a menu through the intent write path", async () => {
     render(<MemoryRouter><BackendProductionPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button",{name:"Menu & resep"}));
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/Kode menu/i), "MENU-SYN-1");
     await user.type(screen.getByLabelText(/^Nama/i), "Menu sintetis");
@@ -180,7 +181,7 @@ describe("BackendProductionPage (FR-102/104)", () => {
     await user.selectOptions(screen.getByLabelText("Jenis io"), "input");
     await user.type(screen.getByLabelText("Jumlah kg"), "12.5");
     await user.type(screen.getByLabelText("Waktu io"), "2026-11-05T08:00:00+08:00");
-    await user.click(screen.getByRole("button", { name: /Catat IO/i }));
+    await user.click(screen.getByRole("button", { name: /Simpan catatan batch/i }));
     await waitFor(() => expect(createBackendBatchIO).toHaveBeenCalledWith(UAT_BATCH_ID,
       expect.objectContaining({ io_kind: "input", quantity: "12.5" })));
     expect(createBackendBatch).not.toHaveBeenCalled();
@@ -208,7 +209,7 @@ describe("BackendProductionPage (FR-102/104)", () => {
     await user.type(screen.getByLabelText("Lot sumber"), "LOT-UAT-02");
     await user.type(screen.getByLabelText("Jumlah kg"), "1");
     await user.type(screen.getByLabelText("Waktu io"), "2026-11-05T08:00:00+08:00");
-    await user.click(screen.getByRole("button", { name: /Catat IO/i }));
+    await user.click(screen.getByRole("button", { name: /Simpan catatan batch/i }));
     expect(await screen.findByRole("alert")).toHaveTextContent(/UUID lot sumber tidak valid/);
     expect(createBackendBatchIO).not.toHaveBeenCalled();
   });
@@ -229,15 +230,16 @@ describe("BackendDistributionPage (FR-103)", () => {
     render(<MemoryRouter><BackendDistributionPage /></MemoryRouter>);
     const user = userEvent.setup();
     await user.type(screen.getByLabelText(/UUID site tujuan/i), SITE);
-    await user.type(screen.getByLabelText(/Dispatch \(kg\)/i), "100");
-    await user.type(screen.getByLabelText(/Dispatched at/i), "2026-11-05T06:00:00+08:00");
-    await user.click(screen.getByRole("button", { name: /Catat delivery/i }));
+    await user.type(screen.getByLabelText(/Jumlah dikirim \(kg\)/i), "100");
+    await user.type(screen.getByLabelText('Waktu pengiriman (ISO+offset)'), "2026-11-05T06:00:00+08:00");
+    await user.click(screen.getByRole("button", { name: /Simpan pengiriman/i }));
     expect(await screen.findByText(/Delivery tersimpan/)).toBeInTheDocument();
     expect(screen.getByText("not_received")).toBeInTheDocument();
-    await user.type(screen.getByLabelText("UUID delivery"), DELIVERY_ID);
-    await user.type(screen.getByLabelText(/Received \(kg\)/i), "95");
-    await user.type(screen.getByLabelText(/Received at/i), "2026-11-05T09:00:00+08:00");
-    await user.click(screen.getByRole("button", { name: /Catat receiving/i }));
+    fireEvent.click(screen.getByRole("button",{name:"Terima pengiriman"}));
+    expect(screen.getByLabelText("UUID delivery")).toHaveValue(DELIVERY_ID);
+    await user.type(screen.getByLabelText(/Jumlah diterima \(kg\)/i), "95");
+    await user.type(screen.getByLabelText('Waktu penerimaan (ISO+offset)'), "2026-11-05T09:00:00+08:00");
+    await user.click(screen.getByRole("button", { name: /Simpan penerimaan/i }));
     expect(await screen.findByText(/Receiving dicatat/)).toBeInTheDocument();
     expect(screen.getByText(/perlu review, bukan waste otomatis/)).toBeInTheDocument();
     expect(readBatch).not.toHaveBeenCalled();
@@ -245,11 +247,12 @@ describe("BackendDistributionPage (FR-103)", () => {
 
   it("labels an unframed sample and never presents a population estimate", async () => {
     render(<MemoryRouter><BackendDistributionPage /></MemoryRouter>);
+    fireEvent.click(screen.getByRole("button",{name:"Catat pelayanan"}));
     const user = userEvent.setup();
-    await user.type(screen.getByLabelText(/Served count/i), "190");
-    await user.type(screen.getByLabelText(/Sample size/i), "5");
+    await user.type(screen.getByLabelText(/Jumlah porsi tersaji/i), "190");
+    await user.type(screen.getByLabelText(/Jumlah sampel/i), "5");
     await user.type(screen.getByLabelText(/Metode sampling/i), "visual_tray");
-    await user.click(screen.getByRole("button", { name: /Catat meal service/i }));
+    await user.click(screen.getByRole("button", { name: /Simpan pelayanan/i }));
     expect(await screen.findByText(/unframed_sample/)).toBeInTheDocument();
     expect(screen.getByText(/no population estimate is computed/)).toBeInTheDocument();
   });
@@ -399,7 +402,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     expect(screen.queryByText(/RACE-A-OLD|stale A error/)).not.toBeInTheDocument();
     expect(screen.getByLabelText('Lokasi batch uji')).toHaveTextContent('?batch=' + RACE_B);
     expect(screen.getByLabelText(/UUID batch tersimpan/)).toHaveValue(RACE_B);
-    fillRaceIO();fireEvent.click(screen.getByRole('button', { name: 'Catat IO' }));
+    fillRaceIO();fireEvent.click(screen.getByRole('button', { name: 'Simpan catatan batch' }));
     await waitFor(() => expect(createBackendBatchIO).toHaveBeenCalledTimes(1));
     expect(createBackendBatchIO).toHaveBeenCalledWith(RACE_B, expect.objectContaining({ quantity: '1' }));
     expect(createBackendBatch).not.toHaveBeenCalled();
@@ -414,7 +417,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     expect(screen.queryByText('stale A error')).not.toBeInTheDocument();
     expect(screen.getByText('Memuat batch…')).toBeVisible();
     expect(screen.getByRole('button', { name: 'Buka batch tersimpan' })).toBeDisabled();
-    expect(screen.queryByRole('button', { name: 'Catat IO' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Simpan catatan batch' })).not.toBeInTheDocument();
     await act(async () => b.resolve(savedBatch(RACE_B, 'RACE-B')));
     expect(screen.getByRole('button', { name: 'Buka batch tersimpan' })).toBeEnabled();
   });
@@ -438,7 +441,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     mountBatchRace();
     expect(await screen.findByRole('alert')).toHaveTextContent('Respons batch tidak sesuai target');
     expect(screen.queryByText(/WRONG-RESPONSE/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Catat IO' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Simpan catatan batch' })).not.toBeInTheDocument();
     expect(createBackendBatchIO).not.toHaveBeenCalled();
   });
 
@@ -447,7 +450,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     mountBatchRace();fireEvent.click(screen.getByRole('button', { name: 'Navigasi ' + destination }));
     await act(async () => a.resolve(savedBatch(RACE_A, 'RACE-A-OLD')));
     expect(screen.queryByText(/RACE-A-OLD/)).not.toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Catat IO' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Simpan catatan batch' })).not.toBeInTheDocument();
     expect(readBatch).toHaveBeenCalledTimes(1);expect(createBackendBatchIO).not.toHaveBeenCalled();
     expect(screen.getByLabelText('Lokasi batch uji').textContent).toBe(destination === 'invalid' ? '?batch=invalid' : '');
   });
@@ -455,7 +458,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
   it('does not reopen A or reset B draft after an in-flight IO POST to A settles', async () => {
     const post = deferred<{ kind: string; value: { io_id: string } }>();createBackendBatchIO.mockImplementationOnce(() => post.promise);
     mountBatchRace();await screen.findByText(/resep RACE-A/);fillRaceIO();
-    fireEvent.click(screen.getByRole('button', { name: 'Catat IO' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan catatan batch' }));
     expect(createBackendBatchIO).toHaveBeenCalledWith(RACE_A, expect.any(Object));
     fireEvent.click(screen.getByRole('button', { name: 'Navigasi B' }));await screen.findByText(/resep RACE-B/);fillRaceIO('2');
     await act(async () => post.resolve({ kind: 'saved', value: { io_id: BATCH_ID } }));
@@ -463,7 +466,7 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     expect(screen.getByLabelText('Jumlah kg')).toHaveValue('2');
     expect(readBatch).toHaveBeenCalledTimes(2);
     expect(screen.queryByText(/IO tersimpan/)).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Catat IO' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Simpan catatan batch' }));
     await waitFor(() => expect(createBackendBatchIO).toHaveBeenCalledTimes(2));
     expect(createBackendBatchIO.mock.calls.map(call => call[0])).toEqual([RACE_A, RACE_B]);
     expect(createBackendBatchIO.mock.calls[1][1].quantity).toBe('2');
@@ -502,4 +505,53 @@ describe('production batch request ordering (T1 P1 regression)', () => {
     expect(screen.queryByText(/RACE-A-OLD/)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Buka batch tersimpan' })).toBeEnabled();
   });
+});
+
+
+it('keeps the latest lineage target when an earlier GET resolves late, without any link POST',async()=>{
+ let late!:(value:unknown)=>void;
+ readLineage.mockImplementationOnce(()=>new Promise(resolve=>{late=resolve})).mockResolvedValueOnce({object_type:'batch',object_id:BATCH_ID,links:[],distinct_source_event_count:0,note:'B-current'});
+ render(<MemoryRouter><BackendProductionPage/></MemoryRouter>);
+ fireEvent.click(screen.getByRole('button',{name:'Telusuri aliran bahan'}));
+ fireEvent.click(screen.getByText('Tambahkan relasi manual (lanjutan)'));
+ fireEvent.change(screen.getByLabelText('UUID target'),{target:{value:COST_ID}});
+ fireEvent.click(screen.getByRole('button',{name:'Baca lineage target (GET)'}));
+ fireEvent.change(screen.getByLabelText('UUID target'),{target:{value:BATCH_ID}});
+ fireEvent.click(screen.getByRole('button',{name:'Baca lineage target (GET)'}));
+ expect(await screen.findByText('B-current')).toBeInTheDocument();
+ await act(async()=>late({object_type:'batch',object_id:COST_ID,links:[],distinct_source_event_count:0,note:'A-late'}));
+ expect(screen.queryByText('A-late')).not.toBeInTheDocument();expect(screen.getByText('B-current')).toBeInTheDocument();expect(createBackendLink).not.toHaveBeenCalled();
+});
+
+describe('Final product workflow continuity',()=>{
+ it('carries confirmed menu and recipe identities to batch creation without typing an ID',async()=>{
+  render(<MemoryRouter><BackendProductionPage/></MemoryRouter>);
+  fireEvent.click(screen.getByRole('button',{name:'Siapkan menu & resep'}));
+  fireEvent.change(screen.getByLabelText('Kode menu'),{target:{value:'MENU-SYN-1'}});
+  fireEvent.change(screen.getByLabelText('Nama'),{target:{value:'Menu sintetis'}});
+  fireEvent.click(screen.getByRole('button',{name:'Simpan menu'}));
+  await screen.findByText(/Menu tersimpan/);
+  expect(screen.getByLabelText('Menu ID (opsional)')).not.toBeVisible();
+  fireEvent.change(screen.getByLabelText('Kode resep'),{target:{value:'RECIPE-SYN'}});
+  fireEvent.change(screen.getByLabelText('Kode bahan'),{target:{value:'ITEM-SYN'}});
+  fireEvent.change(screen.getByLabelText('Jumlah (kg)'),{target:{value:'3'}});
+  fireEvent.click(screen.getByRole('button',{name:'Simpan resep (versi baru)'}));
+  fireEvent.click(await screen.findByRole('button',{name:'Lanjutkan ke batch produksi'}));
+  const recipeIdentity=screen.getByLabelText('UUID resep');
+  expect(recipeIdentity).not.toBeVisible();expect(recipeIdentity).toHaveValue(BATCH_ID);
+  expect(createBackendBatch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button',{name:'Buat batch'}));
+  await waitFor(()=>expect(createBackendBatch).toHaveBeenCalledWith(expect.objectContaining({recipe_id:BATCH_ID})));
+ });
+ it('retains delivery and service drafts across task changes and never POSTs on navigation',()=>{
+  render(<MemoryRouter><BackendDistributionPage/></MemoryRouter>);
+  fireEvent.change(screen.getByLabelText('Jumlah dikirim (kg)'),{target:{value:'100'}});
+  fireEvent.click(screen.getByRole('button',{name:'Catat pelayanan'}));
+  fireEvent.change(screen.getByLabelText('Jumlah porsi tersaji'),{target:{value:'95'}});
+  fireEvent.click(screen.getByRole('button',{name:'Kirim pangan'}));
+  expect(screen.getByLabelText('Jumlah dikirim (kg)')).toHaveValue('100');
+  fireEvent.click(screen.getByRole('button',{name:'Catat pelayanan'}));
+  expect(screen.getByLabelText('Jumlah porsi tersaji')).toHaveValue('95');
+  expect(createBackendDelivery).not.toHaveBeenCalled();expect(createBackendService).not.toHaveBeenCalled();
+ });
 });

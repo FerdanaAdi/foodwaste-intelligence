@@ -113,3 +113,6 @@ export const HELD_KPIS = ["OP-08", "FI-02", "NI-03"] as const;
 
 export const DEMO_BANNER =
   "SYNTHETIC / DEMO — NOT OFFICIAL BGN SYSTEM";
+/** LOCAL_OPERATOR mode (ADR-005): manual or cited public aggregate data, one operator, no account. */
+export const LOCAL_BANNER =
+  "OPERATOR LOKAL — DATA MANUAL / PUBLIK AGREGAT, TANPA DATA PRIBADI — NOT OFFICIAL BGN SYSTEM";

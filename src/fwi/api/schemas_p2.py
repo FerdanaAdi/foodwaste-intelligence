@@ -13,6 +13,7 @@ from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validato
 from fwi.application.copilot_contract import Refusal
 
 from fwi.api.schemas_demo import Mass, Text
+from fwi.api.schemas_finance import Nominal
 
 ShortCode = Annotated[str, Field(min_length=1, max_length=16, pattern=r'\S')]
 
@@ -47,7 +48,7 @@ class CostReferenceInput(BaseModel):
     scope_type: str
     scope_ref: UUID
     currency: Annotated[str, Field(min_length=3, max_length=3, pattern=r'^[A-Z]{3}$')]
-    amount: Optional[Mass] = None  # missing price stays absent; never inferred as Rp0
+    amount: Optional[Annotated[Nominal, Field(ge=0)]] = None  # missing price stays absent; never inferred as Rp0
     unit_basis: Annotated[str, Field(min_length=1, max_length=60, pattern=r'\S')]
     price_source: Text
     price_date: Optional[date] = None

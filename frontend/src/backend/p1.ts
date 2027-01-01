@@ -1,10 +1,10 @@
 /** Provisional P1/P2 candidate client. Strict reads; one-intent POSTs that never retry. */
 import { isUUID } from './contract';
-import { assertCurrent, authSnapshot, permits, protectedJson } from './auth';
+import { AuthFailure, assertCurrent, authSnapshot, organizationId, permits, protectedJson } from './auth';
 
 export type WriteResult<T> =
   | { kind: 'saved'; value: T }
-  | { kind: 'rejected'; message: string }
+  | { kind: 'rejected'; message: string; status?: number }
   | { kind: 'unknown'; message: string };
 
 export type Receipt = { receipt_id: string; organization_id: string; site_id: string;
@@ -319,9 +319,11 @@ export function readTrends(siteId: string, dateFrom: string, dateTo: string,
 }
 
 /** One single-use 'p1' intent plus one domain POST; never retried automatically. */
-async function p1PostOnce<T>(path: string, permission: string, body: Record<string, unknown>,
+export async function p1PostOnce<T>(path: string, permission: string, body: Record<string, unknown>,
                              parse: (value: unknown) => T, eventId: string | null = null,
-                             expectedStatus = 201): Promise<WriteResult<T>> {
+                             expectedStatus: number | readonly number[] = 201,
+                              onRegistered?: (intentId: string) => void,
+                              onDefinitive?: (status: number | undefined) => void): Promise<WriteResult<T>> {
   const auth = authSnapshot();
   if (!permits(permission) || (body.site_id !== undefined && body.site_id !== auth.site))
     return { kind: 'rejected', message: 'Tidak ada izin untuk operasi/site aktif.' };
@@ -330,6 +332,15 @@ async function p1PostOnce<T>(path: string, permission: string, body: Record<stri
     if (sessionStorage.getItem(journalKey)) return {kind:'unknown',message:'Operasi pada target ini belum terkonfirmasi; jangan kirim ulang.'};
     sessionStorage.setItem(journalKey,'pending');
   } catch { return {kind:'unknown',message:'Penyimpanan pengaman tidak tersedia; POST tidak dikirim.'}; }
+  // Opt-in (onDefinitive): an outcome is definitive only when the domain POST was never sent, or the
+  // server answered it with an identity-verified 403 (authorization runs before any commit). Keys were
+  // captured from the original context, so cleanup does not depend on the auth state that follows.
+  let domainSent = false;
+  const definitive = (status: number | undefined, message: string): WriteResult<T> => {
+    try { sessionStorage.removeItem(journalKey); } catch { /* Journal stays fail-closed. */ }
+    onDefinitive?.(status);
+    return { kind: 'rejected', ...(status === undefined ? {} : { status }), message };
+  };
   try {
     const registration = await protectedJson('/auth/intents', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -337,10 +348,14 @@ async function p1PostOnce<T>(path: string, permission: string, body: Record<stri
     });
     assertCurrent(auth);
     if (registration.response.status !== 201)
-      return { kind: 'unknown', message: 'Registrasi intent belum terkonfirmasi; domain POST tidak dikirim.' };
+      return onDefinitive ? definitive(registration.response.status, `Registrasi intent ditolak (HTTP ${registration.response.status}); domain POST tidak dikirim.`)
+        : { kind: 'unknown', message: 'Registrasi intent belum terkonfirmasi; domain POST tidak dikirim.' };
     const intent = registration.value as { intent_id: string; state: string };
     if (!intent || !isUUID(intent.intent_id) || intent.state !== 'registered')
-      return { kind: 'unknown', message: 'Respons intent tidak valid; tidak ada domain POST dikirim.' };
+      return onDefinitive ? definitive(undefined, 'Respons intent tidak valid; tidak ada domain POST dikirim.')
+        : { kind: 'unknown', message: 'Respons intent tidak valid; tidak ada domain POST dikirim.' };
+    onRegistered?.(intent.intent_id);
+    domainSent = true;
     const { response, value: raw } = await protectedJson(path, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-FWI-Intent': intent.intent_id },
       body: JSON.stringify(body),
@@ -349,16 +364,21 @@ async function p1PostOnce<T>(path: string, permission: string, body: Record<stri
     if ([400, 404, 409, 422].includes(response.status)) {
       sessionStorage.removeItem(journalKey);
       const detail = recordOf(raw).detail;
-      return { kind: 'rejected', message: `Server menolak operasi (HTTP ${response.status}): ` +
+      return { kind: 'rejected', ...(onRegistered ? { status: response.status } : {}), message: `Server menolak operasi (HTTP ${response.status}): ` +
         (typeof detail === 'string' && detail ? detail : STATUS_DETAIL[response.status] ?? 'periksa input.') };
     }
-    if (response.status !== expectedStatus)
+    if (!(Array.isArray(expectedStatus) ? expectedStatus.includes(response.status) : response.status === expectedStatus))
       return { kind: 'unknown', message: `HTTP ${response.status}; hasil commit tidak dapat dipastikan. Jangan kirim ulang.` };
     try { const value = parse(raw);
     sessionStorage.removeItem(journalKey);
     return { kind: 'saved', value }; }
     catch { return { kind: 'unknown', message: 'Respons sukses tidak valid; hasil commit belum dapat dipastikan.' }; }
-  } catch {
+  } catch (error) {
+    const status = error instanceof AuthFailure ? error.status : undefined;
+    if (onDefinitive && !domainSent)
+      return definitive(status, 'Registrasi intent gagal sebelum domain POST; tidak ada perubahan server dari operasi ini.');
+    if (onDefinitive && status === 403)
+      return definitive(403, 'Server menolak otorisasi (HTTP 403) sebelum commit. Sesi ditutup sesuai kebijakan; draft dipertahankan; tidak ada POST ulang.');
     return { kind: 'unknown', message: 'Respons POST tidak diterima (jaringan/timeout); mungkin sudah commit. Jangan kirim ulang.' };
   }
 }
@@ -369,10 +389,10 @@ export type MovementInput = { movement_type: string; direction: 'in' | 'out'; qu
 export type DispositionInput = { outcome_type: string; quantity: string; mass_basis: string;
   occurred_at: string; food_safety_status: string; handover_ref: string };
 
-const SYNTHETIC_ORG_ID = '11111111-1111-4111-8111-111111111111';
+export const SYNTHETIC_ORG_ID = '11111111-1111-4111-8111-111111111111';
 
 export async function createBackendReceipt(input: ReceiptInput): Promise<WriteResult<Receipt>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     source_ref: input.source_ref, received_at: input.received_at, note: input.note || null };
   return p1PostOnce('/p1/v0.1/receipts', 'receipt.create', body, parseReceipt);
 }
@@ -403,7 +423,7 @@ export async function createBackendMovement(lotId: string, input: MovementInput)
 
 export async function createBackendDisposition(eventId: string,
                                                input: DispositionInput): Promise<WriteResult<Disposition>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, event_id: eventId,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, event_id: eventId,
     outcome_type: input.outcome_type, quantity: input.quantity, original_unit: 'kg',
     mass_basis: input.mass_basis, occurred_at: input.occurred_at,
     food_safety_status: input.food_safety_status, handover_ref: input.handover_ref || null };
@@ -583,7 +603,7 @@ export function parseAlertRules(value: unknown): AlertRule[] {
 
 export async function createBackendMenu(input: { menu_code: string; name: string,
 }): Promise<WriteResult<{ menu_id: string; menu_code: string }>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input };
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input };
   return p1PostOnce('/p1/v0.1/menus', 'menu.create', body, value => {
     const record = recordOf(value);
     return { menu_id: uuidField(record, 'menu_id'), menu_code: stringField(record, 'menu_code') };
@@ -594,7 +614,7 @@ export async function createBackendRecipe(input: {
   recipe_code: string; version_no: string; menu_id: string;
   lines: { item_code: string; quantity: string; mass_basis: string }[],
 }): Promise<WriteResult<Recipe>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     recipe_code: input.recipe_code, version_no: Number(input.version_no),
     menu_id: input.menu_id || null,
     lines: input.lines.map(line => ({ ...line, original_unit: 'kg' })) };
@@ -604,7 +624,7 @@ export async function createBackendRecipe(input: {
 export async function createBackendBatch(input: {
   recipe_id: string; operation_date: string; planned_output: string; mass_basis: string,
 }): Promise<WriteResult<{ batch_id: string; recipe_id: string }>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input,
     planned_output: input.planned_output || null, original_unit: 'kg' };
   return p1PostOnce('/p1/v0.1/batches', 'batch.create', body, value => {
     const record = recordOf(value);
@@ -636,7 +656,7 @@ export function readService(serviceId: string, signal?: AbortSignal): Promise<Se
 export async function createBackendDelivery(input: {
   to_site_id: string; dispatch_quantity: string; mass_basis: string; dispatched_at: string,
 }): Promise<WriteResult<Delivery>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, run_id: null,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, run_id: null,
     from_site_id: authSnapshot().site, ...input, original_unit: 'kg' };
   return p1PostOnce('/p1/v0.1/deliveries', 'delivery.create', body, parseDelivery);
 }
@@ -652,7 +672,7 @@ export async function createBackendService(input: {
   delivery_id: string; served_count: string; served_mass: string; mass_basis: string;
   sampling_frame: string; sample_size: string; sampling_method: string,
 }): Promise<WriteResult<Service>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site,
     delivery_id: input.delivery_id || null,
     served_count: input.served_count === '' ? null : Number(input.served_count),
     served_mass: input.served_mass || null,
@@ -685,7 +705,7 @@ export async function createBackendCostReference(input: {
   scope_type: string; scope_ref: string; currency: string; amount: string; unit_basis: string;
   price_source: string; price_date: string; method_version: string,
 }): Promise<WriteResult<CostReference>> {
-  const body = { organization_id: SYNTHETIC_ORG_ID, site_id: authSnapshot().site, ...input,
+  const body = { organization_id: organizationId(), site_id: authSnapshot().site, ...input,
     amount: input.amount || null, price_date: input.price_date || null };
   return p1PostOnce('/p2/v0.1/cost-references', 'costref.create', body, parseCostReference);
 }

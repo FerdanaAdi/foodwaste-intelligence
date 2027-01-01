@@ -159,8 +159,9 @@ describe("BackendOperationsPage (P1 candidate)", () => {
   it("warns that rescue-like outcomes are gated before submitting", async () => {
     renderPage();
     const user = userEvent.setup();
-    await user.selectOptions(screen.getByLabelText(/Outcome provisional/i), "redistribution_handover");
-    await user.selectOptions(screen.getByLabelText(/Status food safety/i), "not_assessed");
+    await user.click(screen.getByRole("button",{name:"Penanganan akhir"}));
+    await user.selectOptions(screen.getByLabelText(/Jenis penanganan/i), "redistribution_handover");
+    await user.selectOptions(screen.getByLabelText(/Status keamanan pangan/i), "not_assessed");
     expect(await screen.findByText(/Safety gate:/i)).toBeInTheDocument();
     expect(screen.getByText(/ditolak server \(HTTP 422\)/)).toBeInTheDocument();
   });
@@ -168,6 +169,7 @@ describe("BackendOperationsPage (P1 candidate)", () => {
   it("renders trends as descriptive with blocked mixed ratio and residual for review", async () => {
     renderPage();
     const user = userEvent.setup();
+    await user.click(screen.getByRole("button",{name:"Analitik operasional"}));
     await user.click(screen.getByRole("button", { name: /Muat tren/i }));
     expect(await screen.findByText(/Rasio campuran raw\/cooked:/i)).toBeInTheDocument();
     expect(screen.getByText(/blocked/i)).toBeInTheDocument();
@@ -188,6 +190,7 @@ it("shows missing scope mass without a fabricated zero when no measurement exist
     mass_reporting: { status: 'incomplete_observation', reason: 'Event belum memiliki observasi', reportable_mass: null },
     completeness: { events_total: 1, events_with_measurement: 0, events_without_measurement: 1, measurements_total: 0 } });
   renderPage();
+  await userEvent.setup().click(screen.getByRole('button',{name:'Analitik operasional'}));
   await userEvent.setup().click(screen.getByRole('button', { name: /Muat tren/i }));
   expect(await screen.findByText(/Event belum memiliki observasi/)).toBeInTheDocument();
   expect(screen.queryByText(/0 kg/)).not.toBeInTheDocument();

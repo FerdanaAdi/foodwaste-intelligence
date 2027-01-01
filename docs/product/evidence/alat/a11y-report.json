@@ -1,0 +1,504 @@
+[
+ {
+  "w": 1440,
+  "path": "/ringkasan",
+  "unnamed": [],
+  "small": [
+   "a:Lihat semua riwayat:28px",
+   "a:7 Nov 2026, 14.30 (UTC+08:00:28px",
+   "a:7 Nov 2026, 13.40 (UTC+08:00:28px",
+   "a:7 Nov 2026, 12.50 (UTC+08:00:28px",
+   "a:7 Nov 2026, 12.00 (UTC+08:00:28px",
+   "a:Buka mutu data:28px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/riwayat",
+  "unnamed": [],
+  "small": [
+   "a:7 Nov 2026, 14.30 (UTC+08:00:28px",
+   "a:7 Nov 2026, 13.40 (UTC+08:00:28px",
+   "a:7 Nov 2026, 12.50 (UTC+08:00:28px",
+   "a:7 Nov 2026, 12.00 (UTC+08:00:28px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/riwayat/<id>",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/catat",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/catat?kejadian=<id>",
+  "unnamed": [],
+  "small": [
+   "a:Lihat di riwayat:28px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/mutu-data",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/rekomendasi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/rekomendasi?pilih=<id>",
+  "unnamed": [],
+  "small": [
+   "a:Buka pengiriman terkait:28px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/analitik",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/bukti",
+  "unnamed": [],
+  "small": [
+   "a:Buka seluruh riwayat:26px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/tinjauan",
+  "unnamed": [],
+  "small": [
+   "a:Buka seluruh riwayat:26px"
+  ],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/operasional/penerimaan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/operasional/produksi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/operasional/distribusi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/laporan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/pengaturan/akses",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "/pengaturan/referensi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 1440,
+  "path": "KEYBOARD",
+  "walk": [
+   "a:Lompat ke konten utama|ring=true",
+   "a:FWI|ring=true",
+   "a:Ringkasan|ring=true",
+   "a:Catat kejadian|ring=true",
+   "a:Riwayat|ring=true",
+   "a:Mutu data|ring=true",
+   "a:Bukti|ring=true",
+   "a:Tinjauan|ring=true",
+   "a:Rekomendasi|ring=true",
+   "a:Analitik|ring=true",
+   "a:Penerimaan & stok|ring=true",
+   "a:Produksi|ring=true",
+   "a:Distribusi|ring=true",
+   "a:Laporan|ring=true"
+  ]
+ },
+ {
+  "w": 390,
+  "path": "/ringkasan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/riwayat",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/riwayat/<id>",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/catat",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/catat?kejadian=<id>",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/mutu-data",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/rekomendasi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/rekomendasi?pilih=<id>",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/analitik",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/bukti",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/tinjauan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/operasional/penerimaan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/operasional/produksi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/operasional/distribusi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/laporan",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/pengaturan/akses",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "/pengaturan/referensi",
+  "unnamed": [],
+  "small": [],
+  "dup": [],
+  "landmarks": {
+   "main": 1,
+   "h1": 1,
+   "lang": "id",
+   "title": "FWI — Sintetis/Demo (bukan sistem resmi BGN)"
+  }
+ },
+ {
+  "w": 390,
+  "path": "KEYBOARD",
+  "walk": [
+   "a:Lompat ke konten utama|ring=true",
+   "a:FWI|ring=true",
+   "a:Catat kejadian|ring=true",
+   "a:Cakupan pengukuran kejad|ring=true",
+   "a:Cakupan pengukuran kejad|ring=true",
+   "a:Perbedaan pengiriman dan|ring=true",
+   "a:Surplus berisiko terbuan|ring=true",
+   "a:Surplus berisiko terbuan|ring=true",
+   "a:Lihat semua riwayat|ring=true",
+   "select:Urutan bawaanWaktu, naik|ring=true",
+   "a:7 Nov 2026, 14.30 (UTC+0|ring=true",
+   "a:7 Nov 2026, 13.40 (UTC+0|ring=true",
+   "a:7 Nov 2026, 12.50 (UTC+0|ring=true",
+   "a:7 Nov 2026, 12.00 (UTC+0|ring=true"
+  ]
+ }
+]

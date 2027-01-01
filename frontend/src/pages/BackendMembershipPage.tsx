@@ -48,7 +48,8 @@ export default function BackendMembershipPage() {
     {message && <p role="status">{message}</p>}
     {rows === null && !message && <p role="status">Memuat daftar akses…</p>}
     {rows?.length === 0 && <p>Belum ada anggota atau roster yang tersedia.</p>}
-    <fieldset disabled={busy || rows === null || loadedContext !== context} className="space-y-3">
+    <fieldset disabled={busy || rows === null || loadedContext !== context} className="min-w-0 space-y-3">
+      {rows&&loadedContext===context&&<div className="product-roster"><h2>Roster lokasi aktif</h2><p>Kelola satu anggota. Hak administrator tetap terpisah dari peran operasional.</p><div className="product-table-scroll"><table><thead><tr><th>Akun sintetis</th><th>Peran operasional</th><th>Status akses</th><th><span className="sr-only">Tindakan</span></th></tr></thead><tbody>{rows.map(row=><tr key={row.principal_id}><td>{row.username}</td><td>{row.role==='reader'?'Pembaca':row.role==='writer'?'Penulis':'Belum diberi akses'}</td><td>{row.active===null?'Belum terdaftar':row.active?'Aktif':'Dicabut'}</td><td><button type="button" onClick={()=>{setTarget(row.principal_id);setMessage('')}}>Kelola {row.username}</button></td></tr>)}</tbody></table></div></div>}
       <label className="block">Anggota roster lokasi<select value={target} onChange={e => { setTarget(e.target.value); setMessage(''); }}>
         <option value="">Pilih anggota</option>{rows?.map(row => <option key={row.principal_id} value={row.principal_id}>{row.username}</option>)}
       </select></label>

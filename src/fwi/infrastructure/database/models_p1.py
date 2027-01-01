@@ -85,6 +85,7 @@ class P1Menu(Base):
     __table_args__ = (
         ForeignKeyConstraint(['site_id', 'organization_id'], ['sites.site_id', 'sites.organization_id']),
         UniqueConstraint('site_id', 'organization_id', 'menu_code', name='p1_menu_identity'),
+        UniqueConstraint('menu_id', 'site_id', 'organization_id', name='p1_menu_scope_key'),
     )
     menu_id: Mapped[UUID] = mapped_column(Uuid, primary_key=True, default=uuid4)
     organization_id: Mapped[UUID] = mapped_column(ForeignKey('organizations.organization_id'))
@@ -358,3 +359,14 @@ class P2AlertSetting(Base):
     rule_code: Mapped[str] = mapped_column(String(40))
     disabled: Mapped[bool] = mapped_column(Boolean, default=False)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+import fwi.infrastructure.database.models_service_plans  # noqa: E402,F401; additive metadata registration
+
+import fwi.infrastructure.database.models_procurement  # noqa: E402,F401; additive registration
+
+import fwi.infrastructure.database.models_execution  # noqa: E402,F401; additive registration
+
+import fwi.infrastructure.database.models_ccp  # noqa: E402,F401; additive CCP registration
+
+import fwi.infrastructure.database.models_finance  # noqa: E402,F401; additive nominal facts

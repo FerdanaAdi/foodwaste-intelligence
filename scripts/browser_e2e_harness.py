@@ -32,6 +32,15 @@ from test_demo_postgresql import verify_test_target, drop_created_schema
 EVIDENCE = ROOT / 'frontend/browser-evidence'
 MANIFESTS = EVIDENCE / 'manifests'
 TOKEN = os.environ.get('FWI_BROWSER_RUN_TOKEN')
+def _backend_port():
+    """Pinned 8000 unless a local synthetic test run asks for an isolated loopback port (never 8000, never privileged)."""
+    raw = os.environ.get('FWI_TEST_BACKEND_PORT')
+    if raw is None or os.environ.get('FWI_LOCAL_SYNTHETIC_DEMO') != '1' or not os.environ.get('FWI_TEST_ISOLATION_TOKEN'):
+        return 8000
+    if not raw.isdigit() or not 1024 <= int(raw) <= 65535 or int(raw) == 8000:
+        raise RuntimeError('FWI_TEST_BACKEND_PORT must be an unprivileged port other than 8000')
+    return int(raw)
+BACKEND_PORT = _backend_port()
 
 
 def guard_environment():
@@ -149,7 +158,7 @@ def serve():
             config.attributes['connection'] = connection
             command.upgrade(config, 'head')
             revision = connection.scalar(text('SELECT version_num FROM alembic_version'))
-            if revision != 'p0_0008':
+            if revision != 'fin_0014':
                 raise RuntimeError('unexpected migration baseline')
             identity = dict(connection.execute(text('SELECT current_user AS role,current_database() AS database,version() AS version')).mappings().one())
         seed_demo(factory)
@@ -208,7 +217,7 @@ def serve():
                 if scope['type'] == 'http' and scope['method'] == 'POST' and (scope['path'].startswith('/demo/v0.1/') or scope['path'] == '/auth/memberships'):
                     posts.append({'path': scope['path'], 'status': status})
 
-        server_config = local_server_config(observed_app, port=8000,
+        server_config = local_server_config(observed_app, port=BACKEND_PORT,
             ssl_certfile=tls['FWI_TLS_CERTFILE'], ssl_keyfile=tls['FWI_TLS_KEYFILE'])
         # Bound test teardown even if an HTTP client retains a TLS connection.
         # Cleanup still refuses while the server thread remains alive.

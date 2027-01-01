@@ -1,5 +1,7 @@
+import {ReferenceField} from '@/components/workspace/TaskNavigation';
+import { EventPicker } from '@/components/workspace/EventPicker';
 import { EvidenceFilePanel } from "@/components/operational/CompletionTools";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { listBackendEvidence, createBackendEvidence, evidenceInputErrors,
          readEvidencePending,
          type EvidenceInput, type EvidenceRecord, type EvidenceTargetKind } from "@/backend/evidence";
@@ -26,6 +28,7 @@ export default function BackendEvidencePage() {
   const [input, setInput] = useState<EvidenceInput>(INITIAL);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState<{ tone: "ok" | "error" | "unknown"; message: string } | null>(null);
+  const [recordSearch,setRecordSearch]=useState(''); const requestSeq=useRef(0); const queryAbort=useRef<AbortController|null>(null);
   const [busy, setBusy] = useState(false);
   // DEC-P0-ACCESS-05 (tightened per Codex blocker fix): once an evidence POST
   // outcome is UNKNOWN, the marker stays LOCKED. A successful GET can never
@@ -35,12 +38,13 @@ export default function BackendEvidencePage() {
   const [pending, setPending] = useState(() => readEvidencePending() !== null);
 
   async function runQuery(kind: EvidenceTargetKind, id: string) {
-    setError(null); setLoading(true);
-    try { setRecords(await listBackendEvidence(kind, id, new AbortController().signal)); }
-    catch (err) { setRecords(null); setError(err instanceof Error ? err.message : "Pembacaan bukti gagal."); }
-    finally { setLoading(false); }
+    const seq=++requestSeq.current;queryAbort.current?.abort();const controller=new AbortController();queryAbort.current=controller;
+    setError(null);setRecords(null);setLoading(true);
+    try {const result=await listBackendEvidence(kind,id,controller.signal);if(seq===requestSeq.current)setRecords(result)}
+    catch(err){if(seq===requestSeq.current&&!controller.signal.aborted){setRecords(null);setError(err instanceof Error?err.message:'Pembacaan bukti gagal.')}}
+    finally{if(seq===requestSeq.current)setLoading(false)}
   }
-
+  useEffect(()=>()=>{requestSeq.current++;queryAbort.current?.abort()},[]);
   useEffect(() => {
     // Re-run only on the initial mount and auth-generation changes; explicit
     // queries are user-driven (GET only, never a POST replay).
@@ -73,7 +77,7 @@ export default function BackendEvidencePage() {
       <p className="text-sm text-slate-600">Ketersediaan “Belum diketahui” tidak berarti bukti tersedia. Pemeriksaan bukti bukan persetujuan hasil pengukuran.</p>
     </header>
 
-    <form className="rounded border bg-white p-4 space-y-3" onSubmit={e => { e.preventDefault(); if (queryId.trim()) void runQuery(queryKind, queryId.trim()); }}>
+    <fieldset disabled={busy}><EventPicker title="Bukti untuk catatan mana?" onSelect={event=>{if(busy)return;setQueryKind('event');setQueryId(event.event_id);setInput(v=>({...v,target_kind:'event',target_id:event.event_id}));void runQuery('event',event.event_id)}}/></fieldset><details className="ux-technical"><summary>Pencarian ID manual untuk kejadian atau pengukuran</summary><form className="rounded border bg-white p-4 space-y-3" onSubmit={e => { e.preventDefault(); if(busy)return; if (queryId.trim()) void runQuery(queryKind, queryId.trim()); }}>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block">Jenis target
           <select className={field} value={queryKind} onChange={e => setQueryKind(e.target.value as EvidenceTargetKind)}>
@@ -85,7 +89,7 @@ export default function BackendEvidencePage() {
         </label>
       </div>
       <p className="text-sm">Salin ID dari Detail Teknis pada rincian kejadian atau pengukurannya. Gunakan ID yang sama untuk membaca atau menambahkan informasi bukti.</p><button type="submit" className="rounded border px-4 py-2">Baca daftar bukti (GET)</button>
-    </form>
+    </form></details>
 
     {loading && <LoadingState label="Memuat metadata bukti…" />}
     {!loading && error && <ServiceUnavailableState detail={error} />}
@@ -93,12 +97,12 @@ export default function BackendEvidencePage() {
       description="Belum ada informasi bukti untuk catatan ini. Ini tidak membuktikan ada atau tidaknya berkas fisik." />}
     {!loading && !error && records !== null && records.length > 0 && <section className="space-y-2">
       <p role="status" className="text-sm">{records.length} metadata bukti (sumber: PostgreSQL berizin).</p>
-      <ul className="space-y-2">
-        {records.map(row => <li key={row.evidence_id} className="rounded border bg-white p-3 text-sm">
-          <p className="font-semibold">{row.title}</p>
+      <label>Cari judul atau sumber bukti<input type="search" value={recordSearch} onChange={e=>setRecordSearch(e.target.value)} /></label><ul className="work-evidence-list">
+        {records.filter(row=>`${row.title} ${row.source}`.toLowerCase().includes(recordSearch.toLowerCase())).map(row => <li key={row.evidence_id} className="rounded border bg-white p-3 text-sm">
+          <details className="work-evidence-inspection"><summary><strong>{row.title}</strong><span>{availabilityLabels[row.availability] || 'Status dari sumber'}</span><small>Periksa informasi dan lampiran</small></summary>
           {row.kind === "attachment" && <EvidenceFilePanel identifier={row.evidence_id} />}
           <p>{kindLabels[row.kind] || 'Jenis lain dari sumber'} · sumber: {row.source} · ketersediaan: {availabilityLabels[row.availability] || 'Status lain dari sumber'} · pemeriksaan: {verificationLabels[row.verification] || 'Status lain dari sumber'}</p>
-          <p className="text-slate-600">Dicatat pada {row.recorded_at}{row.note ? ` · ${row.note}` : ""}</p><TechnicalDetails><p>ID bukti: {row.evidence_id}</p><p>Pencatat: {row.recorded_by}</p><p>Kode jenis: {row.kind} · ketersediaan: {row.availability} · pemeriksaan: {row.verification}</p></TechnicalDetails>
+          <p className="text-slate-600">Dicatat pada {row.recorded_at}{row.note ? ` · ${row.note}` : ""}</p><TechnicalDetails><p>ID bukti: {row.evidence_id}</p><p>Pencatat: {row.recorded_by}</p><p>Kode jenis: {row.kind} · ketersediaan: {row.availability} · pemeriksaan: {row.verification}</p></TechnicalDetails></details>
         </li>)}
       </ul>
     </section>}
@@ -108,13 +112,11 @@ export default function BackendEvidencePage() {
       <p className="text-sm">Bagian opsional boleh dikosongkan. Formulir ini mencatat informasi bukti; tidak mengunggah berkas.</p>
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">Jenis target
-          <select className={field} value={input.target_kind} onChange={e => setInput(v => ({ ...v, target_kind: e.target.value as EvidenceTargetKind }))}>
+          <select disabled={busy} className={field} value={input.target_kind} onChange={e => setInput(v => ({ ...v, target_kind: e.target.value as EvidenceTargetKind }))}>
             <option value="event">Kejadian</option><option value="measurement">Pengukuran</option>
           </select>
         </label>
-        <label className="block">UUID target (tulis){fieldErrors.target_id && <span className="text-red-700"> — {fieldErrors.target_id}</span>}
-          <input className={field} value={input.target_id} onChange={e => setInput(v => ({ ...v, target_id: e.target.value }))} aria-invalid={!!fieldErrors.target_id} />
-        </label>
+        <div><ReferenceField disabled={busy} error={fieldErrors.target_id} label="UUID target (tulis)" value={input.target_id} selectedLabel={records!==null&&!error&&!loading&&input.target_kind===queryKind&&input.target_id===queryId&&input.target_id ? "Catatan terpilih dari lokasi aktif" : undefined} onChange={value=>setInput(v=>({...v,target_id:value}))} help="Pilih catatan pada daftar di atas. Referensi manual tetap tersedia untuk kejadian atau pengukuran yang memiliki izin."/></div>
         <label className="block">Jenis bukti
           <select className={field} value={input.kind} onChange={e => setInput(v => ({ ...v, kind: e.target.value as EvidenceInput["kind"] }))}>
             <option value="reference">Referensi</option><option value="attachment">Lampiran</option>

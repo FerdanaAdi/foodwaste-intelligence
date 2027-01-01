@@ -238,3 +238,59 @@ def test_invalid_mass_basis_is_explicit_not_available():
 def test_exact_raw_sum_rejects_invalid_operands(invalid):
     with pytest.raises(ValueError):
         aggregation.exact_decimal_sum([Decimal(invalid)])
+
+
+def test_major_stock_exact_under_low_context_without_mutating_context():
+    from decimal import localcontext, getcontext
+    from types import SimpleNamespace
+    big=Decimal("10000000000000000000000000000")
+    plus_one=Decimal("10000000000000000000000000001")
+    changes=[SimpleNamespace(direction="in",quantity=big),SimpleNamespace(direction="in",quantity=Decimal("1")),
+             SimpleNamespace(direction="out",quantity=big)]
+    with localcontext() as ctx:
+        ctx.prec=7
+        assert operations.signed_stock(changes)==Decimal("1")
+        assert operations.observed_stock(plus_one,[])==plus_one
+        assert getcontext().prec==7
+
+
+@pytest.mark.parametrize("values",[
+    [],["1e28","1"],["1e28","1","-1e28"],
+    ["0.1234567890123456789012345678901234","0.0000000000000000000000000000000001"],
+    ["1e-10000","1e10000","-1e10000"],["9"*1000,"1"],["1.00","-1.00"]])
+def test_exact_decimal_operand_derived_precision_and_context_isolation(values):
+    from decimal import localcontext, Inexact, Rounded, getcontext
+    from fractions import Fraction
+    from fwi.domain.decimal_arithmetic import exact_sum, exact_difference
+    operands=[Decimal(v) for v in values]
+    expected=sum((Fraction(v) for v in operands),Fraction(0))
+    with localcontext() as ctx:
+        ctx.prec=2;ctx.Emax=9;ctx.Emin=-9;ctx.traps[Inexact]=True;ctx.traps[Rounded]=True
+        original=(ctx.prec,ctx.Emax,ctx.Emin,ctx.flags.copy(),ctx.traps.copy())
+        result=exact_sum(iter(operands))
+        assert isinstance(result,Decimal) and Fraction(result)==expected
+        if operands:
+            assert Fraction(exact_difference(result,operands[0]))==expected-Fraction(operands[0])
+        assert (getcontext().prec,getcontext().Emax,getcontext().Emin,getcontext().flags,getcontext().traps)==original
+
+
+@pytest.mark.parametrize("value",[1.1,True,Decimal("NaN"),Decimal("Infinity")])
+def test_exact_decimal_refuses_float_bool_and_nonfinite(value):
+    from fwi.domain.decimal_arithmetic import exact_sum
+    with pytest.raises((TypeError,ValueError)):
+        exact_sum([value])
+
+
+def test_exact_decimal_concurrent_contexts_do_not_interfere():
+    from concurrent.futures import ThreadPoolExecutor
+    from decimal import localcontext,getcontext
+    from fwi.domain.decimal_arithmetic import exact_sum
+    def calculate(precision):
+        with localcontext() as ctx:
+            ctx.prec=precision
+            result=exact_sum([Decimal("1e28"),Decimal("1")])
+            assert getcontext().prec==precision
+            return str(result)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results=list(pool.map(calculate,[2,7,28,60]))
+    assert all(Decimal(v)==Decimal("10000000000000000000000000001") for v in results)

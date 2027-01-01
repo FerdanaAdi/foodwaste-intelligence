@@ -160,3 +160,8 @@ it('uses the correct kitchen-date label without deriving a date or hiding repeat
  expect(screen.getByText('Jumlah kejadian').querySelector('strong')).toHaveTextContent('1');
  expect(screen.getByText('Jumlah pengukuran').querySelector('strong')).toHaveTextContent('2');
 });
+
+it('keeps the visible advanced source label identical to its accessible input name',()=>{
+ render(<TimestampInput label="Waktu pencatatan batch" rawLabel="Waktu io" value="" onChange={()=>{}}/>);
+ const field=screen.getByLabelText('Waktu io');expect(field).toHaveAccessibleName(field.closest('label')!.textContent!.trim());
+});

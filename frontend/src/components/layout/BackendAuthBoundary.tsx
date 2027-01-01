@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Link, Outlet, useNavigate } from 'react-router';
 import { authSnapshot, subscribeAuth, checkSession, invalidateAuth, listenForAuthChanges,
-  login, logout, readIntents, selectSite } from '@/backend/auth';
+  localOperatorSeen, login, logout, readIntents, selectSite } from '@/backend/auth';
 import { CAPTURE_JOURNAL_KEY } from '@/backend/write';
 import { isUUID } from '@/backend/contract';
 
@@ -58,11 +58,13 @@ export default function BackendAuthBoundary() {
   }, [auth.generation, auth.phase]);
   if (legacyBlocked) return <p role="alert">Journal lama belum terikat actor. Akses ditutup untuk rekonsiliasi terotorisasi; detail tidak ditampilkan dan bukti tidak dihapus.</p>;
   if (auth.phase !== 'ready') return <section className="ux-login space-y-4" aria-label="Autentikasi backend sintetis">
-    <h1 className="text-2xl font-bold">Masuk ke FWI</h1>
-    <p>Cookie sesi HttpOnly; hanya HTTPS lokal yang disetujui. Data DemoStore tetap terpisah.</p>
+    <div className="work-login-intro"><span>FoodWaste Intelligence</span><h1 className="text-2xl font-bold">Masuk ke FWI</h1><p>Catat kejadian, lengkapi pengukuran, dan telusuri tindak lanjut di dapur Anda.</p></div>
+    <details className="ux-technical"><summary>Tentang keamanan sesi latihan</summary><p>Cookie sesi HttpOnly; hanya HTTPS lokal yang disetujui. Data DemoStore tetap terpisah.</p></details>
     {auth.message && <p role="alert">{auth.message}</p>}
     {loginNotice && <p role="status">{loginNotice}</p>}
-    {auth.phase === 'checking' ? <p role="status">Memverifikasi sesi…</p> : <form className="space-y-3" onSubmit={e => {
+    {auth.phase === 'checking' ? <p role="status">Memverifikasi sesi…</p> : localOperatorSeen()
+      ? <p role="status">Mode operator lokal tidak memakai akun atau kata sandi. Klik Periksa sesi untuk membuka sesi lokal.</p>
+      : <form className="space-y-3" onSubmit={e => {
       e.preventDefault(); setLoginNotice(''); const credential = password, account = username; setPassword(''); setUsername('');
       void login(account, credential).then(() => navigate('/backend-demo', { replace: true })).catch(() => {});
     }}>
@@ -73,13 +75,13 @@ export default function BackendAuthBoundary() {
     <button className="rounded border px-4 py-2" onClick={() => { invalidateAuth('', 'checking'); void checkSession(); }}>Periksa sesi (GET saja)</button>
   </section>;
   return <div ref={privateRoot} className="space-y-5">
-    <section className="ux-auth-session" aria-label="Sesi backend aktif">
-      <details className="ux-technical"><summary>Identitas sesi teknis</summary><p className="break-all">Principal sintetis: {auth.session!.principal_id}</p></details>
+    <section className="ux-auth-session work-session-toolbar" aria-label="Sesi backend aktif">
+      <details className="ux-technical"><summary>Identitas sesi teknis</summary><p className="break-all">Principal sintetis: {auth.session!.principal_id}</p><p>Draft hanya di memory dan ditutup saat sesi/site berubah atau halaman kehilangan fokus.</p></details>
       <label className="block">Lokasi dapur yang dapat diakses<select className="block w-full rounded border p-2" value={auth.site} onChange={e => selectSite(e.target.value)}>
         {auth.session!.sites.map((s, index) => <option key={s.site_id} value={s.site_id}>Lokasi dapur {index + 1}</option>)}
       </select></label>
       <button className="rounded border px-4 py-2" onClick={() => { setUsername(''); setPassword(''); navigate('/backend-demo', { replace: true }); void logout(); }}>Keluar</button>
-      <p className="text-sm">Draft hanya di memory dan ditutup saat sesi/site berubah atau halaman kehilangan fokus.</p>
+
     </section>
     {recoveryError && <p role="alert">{recoveryError}</p>}
     {auth.intents === null ? <p role="status">Memeriksa intent privat sebelum membuka data…</p> : <>
